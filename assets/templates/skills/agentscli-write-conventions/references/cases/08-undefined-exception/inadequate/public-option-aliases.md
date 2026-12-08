@@ -1,5 +1,9 @@
 ---
-trigger: Read when renaming or adding aliases for public command options.
+trigger:
+  - Read when choosing or renaming the canonical spelling of a public command option.
+  - Read when deciding whether to add or retain a compatibility alias for an old option spelling.
+  - Read when deciding when an existing option alias should be removed.
+  - Read when updating option documentation or changing callers that still use an old spelling.
 ---
 
 # Public option aliases

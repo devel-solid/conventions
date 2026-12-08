@@ -1,5 +1,7 @@
 ---
-trigger: Read when creating or changing reusable test fixture factories.
+trigger:
+  - Read when creating or changing reusable test fixture factories.
+  - Read when diagnosing shared mutable state between fixture results.
 ---
 
 # Fixture independence

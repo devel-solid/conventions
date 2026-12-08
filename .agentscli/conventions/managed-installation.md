@@ -1,5 +1,8 @@
 ---
-trigger: Read when changing resource ownership, installation recognition, or replacement plans.
+trigger:
+  - Read when changing which resources installation may replace and which authored inputs it must preserve.
+  - Read when recognizing an installation, recovering missing product skills, or replacing managed drift.
+  - Read when planning installation preflight, destination safety, or handling foreign and ambiguous collisions.
 reviewedHash: 'cb66c54d6f5e260c401b62bfda76ee1ad027121995c0a8d170f1501cbe54f6ff'
 reviewPolicyVersion: '1'
 ---

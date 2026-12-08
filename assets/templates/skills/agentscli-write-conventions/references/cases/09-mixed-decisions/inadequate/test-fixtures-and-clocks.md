@@ -1,5 +1,7 @@
 ---
-trigger: Read when creating reusable test fixtures or testing elapsed-time behavior.
+trigger:
+  - Read when creating or changing reusable test fixtures.
+  - Read when arranging elapsed-time tests or changing shared clock setup.
 ---
 
 # Test fixtures and clocks

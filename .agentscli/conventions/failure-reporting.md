@@ -1,5 +1,8 @@
 ---
-trigger: Read when reporting validation results, operational failures, or completion evidence.
+trigger:
+  - Read when reporting changed files, validation results, or completion evidence.
+  - Read when reporting an operational failure, including failures before any planned effect completes.
+  - Read when explaining what a check proves and what work or evidence remains missing.
 reviewedHash: 'fe7d2d3fca02db2a511f928e5025ad93d2cdcd0620dcf8bfd42649b47323e3e4'
 reviewPolicyVersion: '1'
 ---

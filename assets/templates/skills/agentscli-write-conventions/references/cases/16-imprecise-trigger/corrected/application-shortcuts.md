@@ -1,5 +1,8 @@
 ---
-trigger: Read when adding or changing application keyboard shortcuts.
+trigger:
+  - Read when adding or changing an application keyboard shortcut or its menu-command mapping.
+  - Read when displaying or updating shortcut key hints beside menu items.
+  - Read when changing whether application shortcuts run while an editable text field has focus.
 ---
 
 # Application shortcuts

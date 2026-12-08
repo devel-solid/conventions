@@ -1,5 +1,9 @@
 ---
-trigger: Read when selecting, recording, or invalidating convention review state.
+trigger:
+  - Read when selecting conventions for refactoring review or deciding whether a receipt permits skipping one.
+  - Read when changing review hash inputs, review criteria, or the policy version.
+  - Read before recording a completed review or handling stale content and policy expectations.
+  - Read when reopening a reviewed convention or invalidating a receipt for an unresolved review.
 reviewedHash: 'c2bc11a79c6935831740dfed8baf62902b7a996fd091c167c0599c265906b544'
 reviewPolicyVersion: '1'
 ---

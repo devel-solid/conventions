@@ -20,6 +20,27 @@ export function decode(bytes, path) {
 export function parseMarkdown(text) {
   return unified().use(remarkParse).parse(text);
 }
+export function triggerList(items) {
+  return items
+    .map((item) => {
+      const text = inlineTrigger(item);
+      const tree = parseMarkdown('- ' + text);
+      // A trigger is inline content in one bullet. Neutralize a leading block
+      // marker without escaping ordinary links, emphasis or inline code.
+      const first = tree.children[0];
+      const paragraph =
+        first?.type === 'list' &&
+        first.children[0]?.children[0]?.type === 'paragraph';
+      let inline = text;
+      if (!paragraph) {
+        inline = /^\d{1,9}[.)](?:\s|$)/u.test(text)
+          ? text.replace(/^(\d{1,9})([.)])/u, '$1\\$2')
+          : text.replace(/^([#_*+>~`\[<-])/u, '\\$1');
+      }
+      return '- ' + inline;
+    })
+    .join('\n');
+}
 function structure(input, path) {
   const text = normalizeText(input),
     tree = parseMarkdown(text);
@@ -102,7 +123,7 @@ export function validateConvention(input, path) {
   if (!header) {
     throw new EngineError(
       'SOURCE_TRIGGER',
-      `${path}: Expected leading YAML frontmatter with a nonempty trigger.`,
+      `${path}: Expected leading YAML frontmatter with a nonempty trigger list.`,
       2,
       path,
     );
@@ -113,16 +134,35 @@ export function validateConvention(input, path) {
     ['reviewedHash', 'reviewPolicyVersion'],
     path,
   );
-  if (
-    typeof header.fields.trigger !== 'string' ||
-    !header.fields.trigger.trim()
-  )
+  if (!Array.isArray(header.fields.trigger) || !header.fields.trigger.length)
     throw new EngineError(
       'SOURCE_TRIGGER',
-      `${path}: trigger must be nonempty text.`,
+      `${path}: trigger must be a nonempty list of nonempty texts. Convert a single trigger to a YAML list, for example:\ntrigger:\n  - Read when changing tests.`,
       2,
       path,
     );
+  header.fields.trigger.forEach((item, index) => {
+    if (typeof item !== 'string' || !item.trim())
+      throw new EngineError(
+        'SOURCE_TRIGGER',
+        `${path}: trigger item ${index + 1} must be nonempty text.`,
+        2,
+        path,
+      );
+    if (
+      ['Discovery: ' + inlineTrigger(item), triggerList([item])].some((text) =>
+        activeNodes(text).some(
+          (node) => node.type === 'html' && /<!--/u.test(node.value),
+        ),
+      )
+    )
+      throw new EngineError(
+        'SOURCE_TRIGGER',
+        `${path}: trigger item ${index + 1} cannot contain HTML comments.`,
+        2,
+        path,
+      );
+  });
   for (const [field, pattern, description] of [
     [
       'reviewedHash',
@@ -147,17 +187,6 @@ export function validateConvention(input, path) {
         path,
       );
   }
-  if (
-    activeNodes('Discovery: ' + inlineTrigger(header.fields.trigger)).some(
-      (node) => node.type === 'html' && /<!--/u.test(node.value),
-    )
-  )
-    throw new EngineError(
-      'SOURCE_TRIGGER',
-      `${path}: trigger cannot contain HTML comments.`,
-      2,
-      path,
-    );
   const parsed = structure(header.body, path);
   return {
     title: parsed.title,

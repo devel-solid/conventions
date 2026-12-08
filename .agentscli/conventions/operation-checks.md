@@ -1,5 +1,8 @@
 ---
-trigger: Read when assigning validation to an agent operation or defining its evidence.
+trigger:
+  - Read when assigning a check to a skill operation or defining when its failures block continuation.
+  - Read when separating input validation, authorized input repair, and index-ownership checks.
+  - Read when deciding which operation may select, record, or invalidate convention review state.
 reviewedHash: 'd023aaa5b77c9d4800e0aaa6ad469a2726f47a5333c51ad9c75f34f07ef7b608'
 reviewPolicyVersion: '1'
 ---

@@ -1,5 +1,9 @@
 ---
-trigger: Read when changing background job retries or cancellation handling.
+trigger:
+  - Read when changing which background-job failures may be retried or how many attempts are allowed.
+  - Read when scheduling recovery of unfinished jobs or handling cancellation before another attempt.
+  - Read when assigning or preserving a job's deduplication token across attempts.
+  - Read when recording the outcome of an attempt that was already running when cancellation arrived.
 ---
 
 # Job retries

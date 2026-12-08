@@ -7,6 +7,7 @@ import {
   frontmatter,
   inlineTrigger,
   parseMarkdown,
+  triggerList,
   validateConvention,
   validateConventionFilename,
 } from './markdown.mjs';
@@ -297,11 +298,15 @@ export function validateResources({ conventions = [], skills = [] }) {
       skillRoots,
     };
     validateResourceLinks(parsed.body, c.path, opts);
-    validateResourceLinks(
-      'Discovery: ' + inlineTrigger(parsed.trigger),
-      'AGENTS.md',
-      opts,
-    );
+    // Keep inspecting active syntax in the authored inline text as well as the
+    // rendered list, whose leading block markers may have been escaped.
+    for (const item of parsed.trigger)
+      validateResourceLinks(
+        'Discovery: ' + inlineTrigger(item),
+        'AGENTS.md',
+        opts,
+      );
+    validateResourceLinks(triggerList(parsed.trigger), 'AGENTS.md', opts);
     const key = portableKey(c.path);
     if (seenConventions.has(key))
       fail('RESOURCE_COLLISION', `Duplicate convention ${key}.`, c.path);

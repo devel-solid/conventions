@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="493" viewBox="0 0 1000 493" fill="none" role="img" aria-labelledby="title description">
   <title id="title">Initialize, write conventions, then build the index</title>
-  <desc id="description">Step 1: Run agentscli init to prepare the conventions folder and install three project skills. Step 2: Ask your agent: Create a test-focus convention: one behavior per test. The agent creates .agentscli/conventions/test-focus.md. Step 3: Ask your agent: Generate AGENTS.md from our conventions. Step 4: Open AGENTS.md. Its Test focus link opens the convention; the full rule remains in test-focus.md.</desc>
+  <desc id="description">Step 1: Run agentscli init to prepare the conventions folder and install three project skills. Step 2: Ask your agent: Create a test-focus convention: one behavior per test. The agent creates .agentscli/conventions/test-focus.md with a trigger list. Step 3: Ask your agent: Generate AGENTS.md from our conventions. Step 4: Open AGENTS.md. Its Test focus section shows the convention file path and trigger list; the full rule remains in test-focus.md.</desc>
   <style>
     .panel { fill: #ffffff; stroke: #d1d9e0; }
     .bar { fill: #eef1f4; }
@@ -45,11 +45,13 @@
   <text class="ink mono" x="44" y="253" font-size="14.5">.agentscli/conventions/test-focus.md</text>
   <path class="line" d="M25 270H471"/>
   <g class="mono" font-size="16.5">
-    <text class="muted mono" x="44" y="302">---</text>
-    <text class="ink mono" x="44" y="328"><tspan class="blue">trigger:</tspan> Read when defining test cases.</text>
-    <text class="muted mono" x="44" y="354">---</text>
-    <text class="ink mono" x="44" y="396"><tspan class="purple">#</tspan> Test focus</text>
-    <text class="ink mono" x="44" y="438">- Test one behavior at a time.</text>
+    <text class="muted mono" x="44" y="296">---</text>
+    <text class="ink mono" x="44" y="320"><tspan class="blue">trigger:</tspan></text>
+    <text class="ink mono" x="64" y="344" font-size="14.5">- Read when defining test cases.</text>
+    <text class="ink mono" x="64" y="368" font-size="14.5">- Read when grouping test assertions.</text>
+    <text class="muted mono" x="44" y="392">---</text>
+    <text class="ink mono" x="44" y="426"><tspan class="purple">#</tspan> Test focus</text>
+    <text class="ink mono" x="44" y="458">- Test one behavior at a time.</text>
   </g>
   </g>
 
@@ -72,8 +74,12 @@
   <path class="line" d="M529 302H975"/>
   <text class="ink" x="548" y="346" font-size="26" font-weight="600">AGENTS.md</text>
   <path class="line" d="M548 362H954"/>
-  <circle class="ink" cx="554" cy="396" r="2.5"/>
-  <text class="ink" x="570" y="402" font-size="16.5"><tspan class="blue" text-decoration="underline">Test focus</tspan>: Read when defining test cases.</text>
+  <text class="ink" x="548" y="382" font-size="18" font-weight="600">Test focus</text>
+  <text class="ink" x="548" y="411" font-size="12.5">File: <tspan class="mono">.agentscli/conventions/test-focus.md</tspan></text>
+  <circle class="ink" cx="554" cy="436" r="2.5"/>
+  <text class="ink" x="570" y="442" font-size="14.5">Read when defining test cases.</text>
+  <circle class="ink" cx="554" cy="460" r="2.5"/>
+  <text class="ink" x="570" y="466" font-size="14.5">Read when grouping test assertions.</text>
   </g>
   </g>
 </svg>

@@ -1,5 +1,7 @@
 ---
-trigger: Read when rendering ranked report rows.
+trigger:
+  - Read when implementing or changing the sort order of ranked report rows.
+  - Read when resolving equal-score ordering or provider-dependent differences in ranked row order.
 ---
 
 # Ranked row order

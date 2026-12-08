@@ -1,5 +1,9 @@
 ---
-trigger: Read when teaching a convention decision or reviewing whether its examples are sufficient.
+trigger:
+  - Read when assessing whether a convention needs examples or whether its existing examples are sufficient.
+  - Read when writing or reviewing examples that teach a convention's decision, boundaries, or exceptions.
+  - Read when deciding whether an example adds useful evidence or merely repeats a rule.
+  - Read when replacing project-specific incidents and identifiers with generic teaching situations.
 reviewedHash: 'de5161ef20cf66031eec6d3ae36f92bcf6804d15112594c512fde1507fe9bcb7'
 reviewPolicyVersion: '1'
 ---

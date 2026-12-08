@@ -8,7 +8,9 @@ The request approves preserving a test-focus agreement while correcting its file
 
 ```markdown
 ---
-trigger: Read when defining test cases.
+trigger:
+  - Read when defining test cases.
+  - Read when grouping assertions about different behaviors in one test.
 ---
 
 # Test focus
@@ -22,7 +24,9 @@ Strict preflight reports SOURCE_FILENAME and the expected `test-focus.md` basena
 
 ```markdown
 ---
-trigger: Read when defining test cases.
+trigger:
+  - Read when defining test cases.
+  - Read when grouping assertions about different behaviors in one test.
 ---
 
 # Test focus
@@ -36,7 +40,7 @@ Only the path changes. Preserve the original bytes, including its line endings. 
 
 ## Restore a known trigger without inventing policy
 
-The fictional team has approved the trigger `Read when naming text snapshot fixture files.` for this existing agreement. Before, `snapshot-extensions.md` lacks metadata:
+The fictional team has approved a one-item trigger list containing `Read when naming text snapshot fixture files.` for this existing agreement. Before, `snapshot-extensions.md` lacks metadata:
 
 ```markdown
 # Snapshot extensions
@@ -48,7 +52,8 @@ After the authoring agent applies the approved metadata repair:
 
 ```markdown
 ---
-trigger: Read when naming text snapshot fixture files.
+trigger:
+  - Read when naming text snapshot fixture files.
 ---
 
 # Snapshot extensions

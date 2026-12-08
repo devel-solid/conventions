@@ -8,7 +8,9 @@ The fictional team requires fresh nested fixture state and per-test clocks for e
 
 ```markdown
 ---
-trigger: Read when creating fixtures or testing elapsed time.
+trigger:
+  - Read when creating or changing reusable test fixture factories.
+  - Read when testing behavior that depends on elapsed time.
 ---
 
 # Testing
@@ -23,7 +25,9 @@ After, `fixture-independence.md`:
 
 ```markdown
 ---
-trigger: Read when creating or changing reusable test fixture factories.
+trigger:
+  - Read when creating or changing reusable test fixture factories.
+  - Read when diagnosing shared mutable state between fixture results.
 ---
 
 # Fixture independence
@@ -38,7 +42,9 @@ After, `fixed-test-clocks.md`:
 
 ```markdown
 ---
-trigger: Read when testing behavior that depends on elapsed time.
+trigger:
+  - Read when testing behavior that depends on elapsed time.
+  - Read when choosing how a test supplies a clock without changing global time.
 ---
 
 # Fixed test clocks
@@ -56,7 +62,10 @@ The fictional compatibility agreement chooses canonical public option spellings 
 
 ```markdown
 ---
-trigger: Read when renaming or adding aliases for public command options.
+trigger:
+  - Read when renaming public command options or adding aliases.
+  - Read when deciding whether a shipped alias must remain for supported callers or can be removed.
+  - Read when updating documentation or callers to the canonical option spelling.
 ---
 
 # Public option aliases
@@ -72,7 +81,10 @@ After: keep the same file and add decision examples where useful:
 
 ```markdown
 ---
-trigger: Read when renaming or adding aliases for public command options.
+trigger:
+  - Read when renaming public command options or adding aliases.
+  - Read when deciding whether a shipped alias must remain for supported callers or can be removed.
+  - Read when updating documentation or callers to the canonical option spelling.
 ---
 
 # Public option aliases
@@ -95,7 +107,8 @@ Two fictional sources say the same thing with compatible scope. Before:
 
 ```markdown
 ---
-trigger: Read when writing diagnostic logs.
+trigger:
+  - Read when writing diagnostic logs.
 ---
 
 # Token logging
@@ -105,7 +118,8 @@ Never include access token values in diagnostic logs. Identify the option instea
 
 ```markdown
 ---
-trigger: Read when writing diagnostic logs.
+trigger:
+  - Read when writing diagnostic logs.
 ---
 
 # Diagnostic credentials
@@ -118,7 +132,8 @@ After, one `token-logging.md` owns the decision:
 
 ```markdown
 ---
-trigger: Read when writing diagnostic logs.
+trigger:
+  - Read when writing diagnostic logs.
 ---
 
 # Token logging
@@ -142,7 +157,10 @@ Before, a fictional migration file contains:
 
 ```markdown
 ---
-trigger: Read when modifying an applied migration.
+trigger:
+  - Read before changing a migration that may have run in a shared environment.
+  - Read when correcting schema changes introduced by an applied migration.
+  - Read when preparing or verifying a migration deployment.
 ---
 
 # Migration immutability
@@ -155,7 +173,9 @@ The first agreement controls whether a file can change. The last sentence is an 
 
 ```markdown
 ---
-trigger: Read when modifying an applied migration.
+trigger:
+  - Read before changing a migration that may have run in a shared environment.
+  - Read when correcting schema changes introduced by an applied migration.
 ---
 
 # Migration immutability

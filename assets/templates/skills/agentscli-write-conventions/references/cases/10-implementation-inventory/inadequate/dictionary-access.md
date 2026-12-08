@@ -1,5 +1,7 @@
 ---
-trigger: Read when changing dictionary loading or phrase selection.
+trigger:
+  - Read when adding, changing, or replacing a dictionary source.
+  - Read when wiring dictionary access into phrase selection.
 ---
 
 # Dictionary access

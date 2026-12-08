@@ -1,5 +1,7 @@
 ---
-trigger: Read when creating or changing skill entrypoint metadata.
+trigger:
+  - Read when creating or changing a skill's name, activation description, license, or metadata.
+  - Read when validating skill identity against its directory or checking that metadata values are strings.
 reviewedHash: '6a78525a894fc71e249763ce6d70041948630afbb8fd52f6a5cfa18a90bc0360'
 reviewPolicyVersion: '1'
 ---

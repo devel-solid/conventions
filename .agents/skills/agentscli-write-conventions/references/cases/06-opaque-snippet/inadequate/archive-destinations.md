@@ -1,5 +1,8 @@
 ---
-trigger: Read when choosing destinations for files written from archive entries.
+trigger:
+  - Read when choosing where to write a regular archive entry.
+  - Read when implementing or reviewing normalization and containment checks for virtual archive entry names.
+  - Read when handling a rejected archive destination or considering a fallback write path.
 ---
 
 # Archive destinations

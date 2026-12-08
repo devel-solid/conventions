@@ -1,5 +1,8 @@
 ---
-trigger: Read before changing Git state, publishing, or expanding an authorized operation.
+trigger:
+  - Read before changing Git state or delivering changes outside the local checkout.
+  - Read when determining whether the active request authorizes an operation, its scope, or reuse of an approval.
+  - Read before retrying a publication whose remote result is ambiguous.
 reviewedHash: '229dc1eac901ee58ba3f2b268f017349bda572b15d57248711df80341fa45174'
 reviewPolicyVersion: '1'
 ---

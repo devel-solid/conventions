@@ -1,5 +1,7 @@
 ---
-trigger: Read when documenting a completed change.
+trigger:
+  - Read when deciding where to record a completed change.
+  - Read when writing or revising public release notes or internal change-log entries.
 ---
 
 # Change note scope

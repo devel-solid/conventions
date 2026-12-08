@@ -8,7 +8,9 @@ Before, the fictional `fixture-independence.md` contains:
 
 ```markdown
 ---
-trigger: Read when creating or changing reusable fixture factories.
+trigger:
+  - Read when creating or changing reusable fixture factories.
+  - Read when diagnosing shared mutable state between fixture results.
 ---
 
 # Fixture independence
@@ -25,8 +27,10 @@ After that completed review, `record` writes only the receipt. The complete afte
 
 ```markdown
 ---
-trigger: Read when creating or changing reusable fixture factories.
-reviewedHash: 'd9f4978fe8a71c43e8f8f8a0be74fd24cca3130f207febc8f5765d7295ba9b6a'
+trigger:
+  - Read when creating or changing reusable fixture factories.
+  - Read when diagnosing shared mutable state between fixture results.
+reviewedHash: '6a3d1f1e4a1b5950baa736e7bb1ce77014b64dd0a3ade1e894a10d4b02b4e12e'
 reviewPolicyVersion: '1'
 ---
 
@@ -93,8 +97,9 @@ This worked example uses project-relative path `.agentscli/conventions/job-retri
 
 ```markdown
 ---
-trigger: Read when defining retry limits.
-reviewedHash: 'd5d7743cf3a396132c22ca3e931b1a829c1a861bdc8dd9eb46c75cf5a8ee40fc'
+trigger:
+  - Read when defining retry limits.
+reviewedHash: '255201be62854e3258698945d70fb3b2b89b694dde9a34570596fb20d1f7910a'
 reviewPolicyVersion: '1'
 ---
 
@@ -107,7 +112,8 @@ A new `worker-retries.md` is pending:
 
 ```markdown
 ---
-trigger: Read when defining worker retry limits.
+trigger:
+  - Read when defining worker retry limits.
 ---
 
 # Worker retries
@@ -129,7 +135,8 @@ After invalidation, the complete Job retries document is:
 
 ```markdown
 ---
-trigger: Read when defining retry limits.
+trigger:
+  - Read when defining retry limits.
 ---
 
 # Job retries

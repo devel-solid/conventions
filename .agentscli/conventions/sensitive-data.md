@@ -1,5 +1,6 @@
 ---
-trigger: Read when inspecting or producing content that may contain credentials or private data.
+trigger:
+  - Read before producing, inspecting, copying, logging, or publishing content that may contain credentials, sensitive personal data, or secret-like values.
 reviewedHash: '45def937e3c732d501dac8f6da96eed65120c831e7c219a50c48665ebb238dd0'
 reviewPolicyVersion: '1'
 ---

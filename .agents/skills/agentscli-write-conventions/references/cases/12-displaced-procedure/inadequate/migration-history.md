@@ -1,5 +1,8 @@
 ---
-trigger: Read when creating or changing SQL migration files.
+trigger:
+  - Read when naming a new SQL migration file.
+  - Read when deciding whether to edit a migration already applied to a shared environment.
+  - Read when applying migrations to a shared environment or checking the deployed schema.
 ---
 
 # Migration history

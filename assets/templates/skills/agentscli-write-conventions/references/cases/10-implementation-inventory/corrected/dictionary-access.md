@@ -1,5 +1,8 @@
 ---
-trigger: Read when changing dictionary loading or phrase selection.
+trigger:
+  - Read when adding, changing, or replacing a dictionary-source adapter.
+  - Read when deciding how callers supply dictionary access to phrase-selection logic.
+  - Read when changing how dictionary lookups distinguish a missing entry from failed access.
 ---
 
 # Dictionary access

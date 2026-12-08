@@ -4,7 +4,7 @@ Keep team conventions in Markdown and give coding agents an `AGENTS.md` index th
 
 [npm package](https://www.npmjs.com/package/@devel-solid/agentscli) · Node.js 22, 24 or 26 · [MIT](https://github.com/devel-solid/agentscli/blob/main/LICENSE)
 
-![Initialize the project, ask an agent to create a testing convention, then ask it to validate the conventions and generate an AGENTS.md index linking to that file.](https://raw.githubusercontent.com/devel-solid/agentscli/main/docs/assets/conventions-flow.svg)
+![Initialize the project, ask an agent to create a testing convention, then ask it to validate the conventions and generate an AGENTS.md index identifying that file.](https://raw.githubusercontent.com/devel-solid/agentscli/main/docs/assets/conventions-flow.svg)
 
 ## Create your first convention and index
 
@@ -41,7 +41,9 @@ The agent should create `.agentscli/conventions/test-focus.md`, for example:
 
 ```markdown
 ---
-trigger: Read when defining test cases.
+trigger:
+  - Read when defining test cases.
+  - Read when grouping assertions about different behaviors in one test.
 ---
 
 # Test focus
@@ -51,7 +53,7 @@ creation separate tests so either failure identifies the behavior that regressed
 Several assertions describing the same rejection can stay together.
 ```
 
-The heading names the agreement; `trigger` tells the agent when to read it. The body holds the rules and decision examples.
+The heading names the agreement; `trigger` lists when the agent should read it. Use a list even for one condition. Read the whole agreement to identify its relevant tasks, and put distinct conditions in separate items when needed. The body holds the rules and decision examples.
 
 ### 4. Generate the index
 
@@ -59,7 +61,18 @@ Ask your agent:
 
 > Generate AGENTS.md from our conventions.
 
-The build skill validates the conventions and generates the root `AGENTS.md`. Open it and follow the **Test focus** link to the convention you created. The index carries the title and trigger; the rules stay in the convention file.
+The build skill validates the conventions and generates the root `AGENTS.md`. Each convention has its own block:
+
+```markdown
+### Test focus
+
+File: `.agentscli/conventions/test-focus.md`
+
+- Read when defining test cases.
+- Read when grouping assertions about different behaviors in one test.
+```
+
+Use the `File:` path to open the convention. The index carries its title, file path, and trigger items; the rules stay in the convention file.
 
 ## Use the installed skills
 

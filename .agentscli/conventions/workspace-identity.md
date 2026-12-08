@@ -1,5 +1,8 @@
 ---
-trigger: Read when changing package boundaries, runtime declarations, or dependency metadata.
+trigger:
+  - Read when changing package boundaries, package or binary identity, or workspace structure.
+  - Read when changing declared Node.js lines, direct dependency pins, or dependency metadata.
+  - Read when deciding which canonical and derived resources belong in the public package.
 reviewedHash: 'aaa287aa5876b52926b93168bfc640dc6ea8b1bda7a9cc7e0de0c9d140a301e8'
 reviewPolicyVersion: '1'
 ---

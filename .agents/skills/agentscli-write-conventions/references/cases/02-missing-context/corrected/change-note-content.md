@@ -1,5 +1,7 @@
 ---
-trigger: Read when writing public release notes or internal change-log entries.
+trigger:
+  - Read when writing or revising a public release-note entry for consumers.
+  - Read when writing or revising an internal change-log entry for maintainers.
 ---
 
 # Change note content

@@ -1,5 +1,7 @@
 ---
-trigger: Read when adding terminal transcripts or copy-only command examples to documentation.
+trigger:
+  - Read when documenting terminal interactions that show entered commands and their output.
+  - Read when providing a command block intended only for copying and execution.
 ---
 
 # Terminal examples

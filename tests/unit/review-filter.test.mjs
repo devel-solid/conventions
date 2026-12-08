@@ -20,7 +20,7 @@ import {
 
 const path = '.agentscli/conventions/test-focus.md';
 const source =
-  '---\ntrigger: Read when changing tests.\n---\n\n# Test focus\n\nOne behavior per test.\n';
+  '---\ntrigger: [Read when changing tests.]\n---\n\n# Test focus\n\nOne behavior per test.\n';
 const hash = reviewHash(source, path);
 const otherPolicy = String(BigInt(REVIEW_POLICY_VERSION) + 1n);
 const receipt = (
@@ -80,8 +80,8 @@ test('review hashes cover semantic frontmatter, body, examples and project-relat
   assert.equal(
     reviewHash(
       stamped.replace(
-        'trigger: Read when changing tests.',
-        "trigger: 'Read when changing tests.'",
+        'trigger: [Read when changing tests.]',
+        "trigger: ['Read when changing tests.']",
       ),
       path,
     ),
@@ -156,7 +156,7 @@ test('selection is read-only and only matching content plus policy receipts are 
 test('invalid input or receipt fields are candidates with diagnostics and can never be skipped', () => {
   for (const text of [
     source.replace('trigger:', 'unknown: true\ntrigger:'),
-    source.replace('trigger: Read when changing tests.', 'trigger: []'),
+    source.replace('trigger: [Read when changing tests.]', 'trigger: []'),
     receipt(source).replace(`"${hash}"`, 'null'),
     receipt(source).replace(`"${hash}"`, '"invalid"'),
     receipt(source).replace(
@@ -183,7 +183,7 @@ test('invalid input or receipt fields are candidates with diagnostics and can ne
 
 test('record preserves BOM, CRLF, trigger comments, body bytes and unrelated files; repeat is idempotent', () => {
   const original =
-    '\uFEFF---\r\n# intro\r\ntrigger: "Read when changing tests." # retain this\r\n# tail\r\n---\r\n\r\n# Test focus\r\n\r\nOne behavior per test.\r\n';
+    '\uFEFF---\r\n# intro\r\ntrigger: ["Read when changing tests."] # retain this\r\n# tail\r\n---\r\n\r\n# Test focus\r\n\r\nOne behavior per test.\r\n';
   const state = memory({ [path]: original, 'notes/other.md': 'Unrelated\r\n' });
   const expectedHash = reviewHash(original, path);
   const preview = record(state, { expectedHash, dryRun: true });
@@ -211,12 +211,12 @@ test('record preserves BOM, CRLF, trigger comments, body bytes and unrelated fil
 
 test('flow mappings, block triggers and existing receipt comments survive recording without content changes', () => {
   for (const original of [
-    '---\n{trigger: "Read when changing tests."}\n---\n\n# Test focus\n\nOne behavior per test.\n',
-    '---\n{trigger: "Read when changing tests.", reviewedHash: "' +
+    '---\n{trigger: ["Read when changing tests."]}\n---\n\n# Test focus\n\nOne behavior per test.\n',
+    '---\n{trigger: ["Read when changing tests."], reviewedHash: "' +
       '0'.repeat(64) +
       '",}\n---\n\n# Test focus\n',
-    '---\ntrigger: >-\n  Read when changing\n  tests.\n# trailing comment\n... # document end\n---\n\n# Test focus\n',
-    '---\ntrigger: Read when changing tests.\nreviewedHash: "' +
+    '---\ntrigger:\n  - >-\n    Read when changing\n    tests.\n# trailing comment\n... # document end\n---\n\n# Test focus\n',
+    '---\ntrigger: [Read when changing tests.]\nreviewedHash: "' +
       '0'.repeat(64) +
       '" # fingerprint note\nreviewPolicyVersion: |-\n  2\n# policy note\n---\n\n# Test focus\n',
   ]) {
@@ -244,13 +244,13 @@ test('flow mappings, block triggers and existing receipt comments survive record
 
 test('recording updates existing review fields with bare CR and mixed line endings without changing other bytes', () => {
   for (const original of [
-    '---\rtrigger: Read when changing tests.\rreviewPolicyVersion: "2"\r---\r\r# Test focus\r\rBody.\r',
-    '\uFEFF---\rtrigger: Read when changing tests. # keep\rreviewedHash: "' +
+    '---\rtrigger: [Read when changing tests.]\rreviewPolicyVersion: "2"\r---\r\r# Test focus\r\rBody.\r',
+    '\uFEFF---\rtrigger: [Read when changing tests.] # keep\rreviewedHash: "' +
       '0'.repeat(64) +
       '"\rreviewPolicyVersion: "2"\r---\r\r# Test focus\r\rBody.\r',
-    '---\ntrigger: Read when changing tests.\rreviewPolicyVersion: "2" # keep\r---\n\n# Test focus\rBody.\n',
-    '---\n  trigger: Read when changing tests.\n---\n\n# Test focus\n\nBody.\n',
-    '---\n trigger: |-\n  Read when changing tests.\n---\n\n# Test focus\n',
+    '---\ntrigger: [Read when changing tests.]\rreviewPolicyVersion: "2" # keep\r---\n\n# Test focus\rBody.\n',
+    '---\n  trigger: [Read when changing tests.]\n---\n\n# Test focus\n\nBody.\n',
+    '---\n trigger:\n   - |-\n     Read when changing tests.\n---\n\n# Test focus\n',
   ]) {
     const state = memory({ [path]: original });
     const expectedHash = reviewHash(original, path);
@@ -308,28 +308,28 @@ test('explicit invalidation reopens a matching receipt without changing the revi
 test('invalidation preserves YAML comments, flow syntax, explicit keys, block triggers, BOM and line endings', () => {
   const zero = '0'.repeat(64);
   for (const original of [
-    '\uFEFF---\r\ntrigger: Read. # trigger comment\r\nreviewedHash: "' +
+    '\uFEFF---\r\ntrigger: [Read.] # trigger comment\r\nreviewedHash: "' +
       zero +
       '" # fingerprint note\r\nreviewPolicyVersion: "2" # policy note\r\n---\r\n\r\n# Test focus\r\nBody.\r\n',
-    '---\rtrigger: Read.\rreviewedHash: "' +
+    '---\rtrigger: [Read.]\rreviewedHash: "' +
       zero +
       '" # fingerprint note\rreviewPolicyVersion: "2" # policy note\r---\r# Test focus\rBody.\r',
     '---\n{reviewedHash: "' +
       zero +
-      '", # fingerprint note\ntrigger: "Read, yes.", reviewPolicyVersion: "2" # policy note\n,}\n---\n# Test focus\n',
-    '---\n{trigger: "Read.", ? reviewedHash: "' +
+      '", # fingerprint note\ntrigger: ["Read, yes."], reviewPolicyVersion: "2" # policy note\n,}\n---\n# Test focus\n',
+    '---\n{trigger: ["Read."], ? reviewedHash: "' +
       zero +
       '", ? reviewPolicyVersion: "2"}\n---\n# Test focus\n',
     '---\n? reviewedHash\n: "' +
       zero +
-      '" # fingerprint note\n? trigger\n: Read.\n? reviewPolicyVersion\n: "2" # policy note\n---\n# Test focus\n',
-    '---\ntrigger: |-\n Read.\nreviewedHash: "' +
+      '" # fingerprint note\n? trigger\n: [Read.]\n? reviewPolicyVersion\n: "2" # policy note\n---\n# Test focus\n',
+    '---\ntrigger:\n - |-\n   Read.\nreviewedHash: "' +
       zero +
       '" # fingerprint note\nreviewPolicyVersion: |- # policy note\n  2\n---\n# Test focus\n',
-    '---\n  trigger: >-\n    Read\n    when testing.\n  reviewedHash: "' +
+    '---\n  trigger:\n    - >-\n      Read\n      when testing.\n  reviewedHash: "' +
       zero +
       '" # fingerprint note\n  reviewPolicyVersion: "2" # policy note\n... # document end\n---\n# Test focus\n',
-    '---\ntrigger: Read.\nreviewPolicyVersion: # policy note\n  "2" # value note\n---\n# Test focus\n',
+    '---\ntrigger: [Read.]\nreviewPolicyVersion: # policy note\n  "2" # value note\n---\n# Test focus\n',
   ]) {
     const state = memory({ [path]: original });
     const expectedHash = reviewHash(original, path);

@@ -10,10 +10,10 @@ const path = '.agentscli/conventions/test-focus.md';
 const body = '\n# Test focus\n\nTest one observable behavior at a time.\n';
 const hash = '0123456789abcdef'.repeat(4);
 const document = (metadata = '') =>
-  `---\ntrigger: Read when defining test cases.\n${metadata}---\n${body}`;
+  `---\ntrigger:\n  - Read when defining test cases.\n${metadata}---\n${body}`;
 const input = (text) => [{ path, text }];
 
-test('legacy conventions and either optional review field retain the parser result', () => {
+test('conventions with either optional review field retain the parser result', () => {
   const expected = validateConvention(document(), path);
   for (const metadata of [
     `reviewedHash: '${hash}'\n`,

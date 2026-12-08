@@ -1,5 +1,7 @@
 ---
-trigger: Read when writing code review comments.
+trigger:
+  - Read when labeling or revising a code review comment.
+  - Read when interpreting required, question, or suggestion labels on received review feedback.
 ---
 
 # Review comment labels

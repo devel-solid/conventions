@@ -12,6 +12,8 @@ The draft combines object isolation and elapsed-time control under Testing and i
 
 An intermediate rewrite with separate headings in the same file would still make either task discover and load both agreements. Responsibility is a file/discovery boundary, not just an outline choice.
 
+The draft's two trigger items make fixture work and clock setup separately discoverable, but both still load the same coupled instructions. A longer trigger list does not separate responsibilities. After the split, diagnosing shared fixture state finds the fixture agreement, while choosing per-test clock injection finds the clock agreement.
+
 ## After: separate decisions and precise triggers
 
 The fixture convention owns fresh outer and nested objects. Its example mutates one parcel's array and observes an untouched second parcel, exposing why shallow copying fails. The clock convention owns elapsed-time determinism, per-test injection, and the global-time restriction. Its example contrasts an expiry-dependent lease with a time-independent label test.

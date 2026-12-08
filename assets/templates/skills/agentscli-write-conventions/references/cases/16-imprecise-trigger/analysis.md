@@ -16,8 +16,8 @@ The remaining decision is about discovery: when does this agreement need to be r
 
 ## What changed and why
 
-Only the trigger changes. It now identifies adding or changing application keyboard shortcuts, matching the body and the hypothetical agreement. The title, rule, and small scenario remain intact because they already resolve command reuse and focus behavior.
+Only the trigger changes. Its list now identifies three reading conditions: adding or changing an application shortcut or its command mapping, displaying shortcut hints beside menu items, and changing whether shortcuts run while an editable field has focus. These are distinct entry points into the same agreement about application shortcuts, matching the body and the hypothetical context. A contributor changing menu hints or focus behavior for existing shortcuts can discover the convention without needing to infer those routes from a compressed sentence. The title, rule, and small scenario remain intact because they already resolve command reuse and focus behavior.
 
 No new section, table, or richer code example would fix an activation boundary. Preserving useful prose also avoids teaching that every review must visibly rewrite the entire document.
 
-**Transferable concept:** Review the route to a convention as well as its contents. A precise trigger connects an existing agreement to the work that needs it; enrichment is unnecessary when the actual defect is discovery.
+**Transferable concept:** Review the route to a convention as well as its contents. Read the whole agreement and give distinct reading conditions their own precise trigger items when needed. A one-item list is sufficient for a single adequately covered condition; splitting a broad condition into several vague items would not fix discovery. Enrichment of the body is unnecessary when the actual defect is discovery.

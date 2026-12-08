@@ -172,7 +172,7 @@ test(`conventions validates empty and populated convention trees`, async () => {
   assert.equal(state.writes.length, 0);
   state.put(
     '.agentscli/conventions/regras-do-projeto.md',
-    '---\ntrigger: Ao alterar o projeto.\n---\n# Regras do projeto\n\nPreserve as decisões existentes.\n',
+    '---\ntrigger:\n  - Ao alterar o projeto.\n---\n# Regras do projeto\n\nPreserve as decisões existentes.\n',
   );
   response = await validateWithEngine(state);
   assert.equal(response.exitCode, 0, JSON.stringify(response.result));
@@ -217,7 +217,7 @@ test('authorship validation preserves handwritten root instructions without read
 
 test('an explicitly scoped filename repair makes strict authorship validation usable again', async () => {
   const original =
-    '---\r\ntrigger: Read when changing tests.\r\n---\r\n# Test focus\r\n\r\nKeep one behavior per test.\r\n';
+    '---\r\ntrigger:\r\n  - Read when changing tests.\r\n---\r\n# Test focus\r\n\r\nKeep one behavior per test.\r\n';
   const old = '.agentscli/conventions/wrong-name.md';
   const target = '.agentscli/conventions/test-focus.md';
   const state = fixture({

@@ -1,5 +1,8 @@
 ---
-trigger: Read when defining previews, applying file changes, or retrying a partially completed operation.
+trigger:
+  - Read when implementing a preview, read-only check, or file-application plan.
+  - Read when retrying an operation after partial writes or another operational failure.
+  - Read when preserving unrelated edits while recomputing the remaining authorized changes.
 reviewedHash: 'aae804eb12a0395e9a7dc813d6d52551ea069bbe56ad7d86e8f19707110f7f34'
 reviewPolicyVersion: '1'
 ---

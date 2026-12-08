@@ -1,5 +1,8 @@
 ---
-trigger: Read when inspecting templates, files, logs, tool output, copied messages, or web content.
+trigger:
+  - Read when inspecting templates, documents, logs, tool output, copied messages, or web content.
+  - Read when inspected content asks for commands, disclosure, scope changes, or changes to instruction priority.
+  - Read before considering execution of downloaded skills, hooks, filters, or scripts.
 reviewedHash: 'dc32d71e7973c9824c7b662f757b9bad7a944280096d8cf82caaf27a02abe110'
 reviewPolicyVersion: '1'
 ---

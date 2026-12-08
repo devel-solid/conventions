@@ -11,6 +11,7 @@ import {
   validateConvention,
   validateConventionFilename,
   decode,
+  parseMarkdown,
 } from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/markdown.mjs';
 import {
   relativePath,
@@ -31,7 +32,7 @@ export const bytes = (text) => new TextEncoder().encode(text);
 export const convention = (
   title = 'Testing',
   trigger = 'Read before testing.',
-) => `---\ntrigger: ${trigger}\n---\n\n# ${title}\n\nKeep useful rules.\n`;
+) => `---\ntrigger:\n  - ${trigger}\n---\n\n# ${title}\n\nKeep useful rules.\n`;
 export const skill = (name, extra = '') =>
   bytes(
     `---\nname: ${name}\ndescription: A useful skill.\n${extra}---\n\n# Procedure\n`,
@@ -81,6 +82,65 @@ test('generic YAML rejects duplicate keys, aliases and explicit tags', () => {
   ])
     assert.throws(() => parseYaml(text));
 });
+test('triggers require a nonempty list of nonempty texts and preserve item order', () => {
+  const document = (trigger) =>
+    `---\ntrigger: ${JSON.stringify(trigger)}\n---\n# Testing\n`;
+  const triggers = [
+    'Read when writing tests.',
+    'Read when reviewing failures.',
+  ];
+  assert.deepEqual(
+    validateConvention(document(triggers), 'testing.md').trigger,
+    triggers,
+  );
+  assert.deepEqual(
+    validateConvention(document([triggers[0]]), 'testing.md').trigger,
+    [triggers[0]],
+  );
+  for (const trigger of [
+    'Read when writing tests.',
+    '',
+    null,
+    1,
+    true,
+    {},
+    [],
+    [''],
+    ['  \r\n '],
+    [triggers[0], null],
+    [triggers[0], 1],
+    [triggers[0], true],
+    [triggers[0], {}],
+    [triggers[0], ['Nested list.']],
+  ])
+    assert.throws(
+      () => validateConvention(document(trigger), 'testing.md'),
+      (error) => error.code === 'SOURCE_TRIGGER' && error.path === 'testing.md',
+      JSON.stringify(trigger),
+    );
+});
+
+test('legacy scalar triggers explain conversion and leave authored input unchanged', async () => {
+  const path = '.agentscli/conventions/testing.md';
+  const source = '---\ntrigger: Read when testing.\n---\n# Testing\n';
+  const state = client({ [path]: source });
+  for (const [command, options] of [
+    ['validate', {}],
+    ['sync', {}],
+    ['sync', { dryRun: true }],
+    ['sync', { check: true }],
+  ]) {
+    const response = await invoke(state, command, options);
+    assert.equal(response.exitCode, 2);
+    assert.equal(response.result.diagnostics[0].code, 'SOURCE_TRIGGER');
+    assert.match(
+      response.result.diagnostics[0].message,
+      /Convert.*YAML list[\s\S]*trigger:\n  - /,
+    );
+    assert.equal(state.writes.length, 0);
+    assert.equal(state.text(path), source);
+  }
+});
 
 test('portable paths reject escapes, reserved names and aliases', () => {
   for (const path of [
@@ -119,12 +179,12 @@ test('conventions require trigger and exactly one live H1; examples remain liter
       error.code === 'SOURCE_TRIGGER' &&
       /Expected leading YAML frontmatter/.test(error.message),
   );
-  assert.equal(
+  assert.deepEqual(
     validateConvention(
-      `---\ntrigger: Current metadata.\n---\n${missing}`,
+      `---\ntrigger:\n  - Current metadata.\n---\n${missing}`,
       'testing.md',
     ).trigger,
-    'Current metadata.',
+    ['Current metadata.'],
   );
 });
 test('convention filenames normalize Unicode titles without limiting their language', () => {
@@ -301,7 +361,7 @@ test('init previews directory creation and skill replacement while preserving au
 test('repeated operations preserve authored convention bytes including BOM, CRLF and whitespace', async () => {
   const path = '.agentscli/conventions/team/regras-gerais.md';
   const authored = bytes(
-    '\ufeff---\r\ntrigger: "Leia ao revisar."\r\n---\r\n\r\n# Regras gerais\r\n\r\n日本語の本文。  \r\n\r\n',
+    '\ufeff---\r\ntrigger:\r\n  - "Leia ao revisar."\r\n---\r\n\r\n# Regras gerais\r\n\r\n日本語の本文。  \r\n\r\n',
   );
   const fs = client({ [path]: authored });
   for (let repeat = 0; repeat < 2; repeat++) {
@@ -334,7 +394,7 @@ test('repeated operations preserve authored convention bytes including BOM, CRLF
   }
   assert.equal(
     fs.text('AGENTS.md'),
-    `${INDEX_HEADER}\n- [Regras gerais](.agentscli/conventions/team/regras-gerais.md): Leia ao revisar.\n`,
+    `${INDEX_HEADER}\n### Regras gerais\n\nFile: \`.agentscli/conventions/team/regras-gerais.md\`\n\n- Leia ao revisar.\n`,
   );
 });
 
@@ -414,18 +474,18 @@ test('local skills have protected ownership and full validation', async () => {
   }
 });
 
-test('generation preserves a non-Latin title, trigger and body with deterministic links', async () => {
+test('generation preserves a non-Latin title, trigger, file path and body', async () => {
   const title = '\u958b\u767a\u898f\u7d04';
   const trigger = '\u958b\u767a\u6642\u306b\u8aad\u3080\u3002';
   const body = `\n# ${title}\n\n\u898f\u7d04\u3092\u5b88\u308b\u3002\n`;
-  const source = `---\ntrigger: ${trigger}\n---\n${body}`;
+  const source = `---\ntrigger:\n  - ${trigger}\n---\n${body}`;
   const path = `.agentscli/conventions/${title}.md`;
   const fs = client({ [path]: source });
   assert.equal((await invoke(fs)).exitCode, 0);
   assert.equal(fs.text(path), source);
   assert.equal(
     fs.text('AGENTS.md'),
-    `${INDEX_HEADER}\n- [${title}](.agentscli/conventions/${encodeURIComponent(title)}.md): ${trigger}\n`,
+    `${INDEX_HEADER}\n### ${title}\n\nFile: \`${path}\`\n\n- ${trigger}\n`,
   );
   assert.equal((await invoke(fs)).result.changes.length, 0);
 });
@@ -874,11 +934,74 @@ test('index bytes are fixed, sorted, escaped and independent of source order', (
   ];
   const expected =
     '---\ngeneratedBy: "@devel-solid/agentscli"\n---\n\n# AGENTS.md\n\n' +
-    '- [Testes](.agentscli/conventions/testes.md): consultar ao criar ou alterar testes.\n' +
-    '- [Segurança \\[dados\\]](.agentscli/conventions/z%20pasta/%28dados%29/seguranca-dados.md): Consultar ao manipular dados **sensíveis**.\n';
+    '### Testes\n\nFile: `.agentscli/conventions/testes.md`\n\n- consultar ao criar ou alterar testes.\n\n' +
+    '### Segurança \\[dados\\]\n\nFile: `.agentscli/conventions/z pasta/(dados)/seguranca-dados.md`\n\n- Consultar ao manipular dados **sensíveis**.\n';
   assert.equal(render(inputs).get('AGENTS.md'), expected);
   assert.equal(render([...inputs].reverse()).get('AGENTS.md'), expected);
   assert.equal(render([]).get('AGENTS.md'), INDEX_HEADER);
+});
+
+test('index blocks preserve trigger order and raw paths containing Markdown delimiters', () => {
+  const path = '.agentscli/conventions/team `[notes]/testing.md';
+  const triggers = [
+    'Read when writing\r\n tests **carefully**.',
+    'Read when reviewing [test results](README.md#results).',
+  ];
+  const text = `---\ntrigger: ${JSON.stringify(triggers)}\n---\n# Testing\n`;
+  const output = render([{ path, text }]).get('AGENTS.md');
+  assert.equal(
+    output,
+    `${INDEX_HEADER}\n### Testing\n\nFile: \`\`${path}\`\`\n\n- Read when writing tests **carefully**.\n- Read when reviewing [test results](README.md#results).\n`,
+  );
+  const nodes = parseMarkdown(output).children;
+  const file = nodes.find(
+    (node) => node.type === 'paragraph' && node.children[0]?.value === 'File: ',
+  );
+  assert.equal(file.children[1].type, 'inlineCode');
+  assert.equal(file.children[1].value, path);
+  const list = nodes.find((node) => node.type === 'list');
+  assert.equal(list.children.length, 2);
+});
+
+test('block-like trigger prefixes stay inline within one bullet per item', () => {
+  const triggers = [
+    '# A heading-shaped condition',
+    '- A nested-list-shaped condition',
+    '1. An ordered-list-shaped condition',
+    '[ref]: https://example.org/guide',
+    '```javascript',
+    '~~~markdown',
+    '---',
+    '> A quotation-shaped condition',
+    '<div>A block-shaped condition</div>',
+    '**Inline** `code` and [a link](README.md) remain Markdown.',
+    'Read about the literal `<!-- comment -->`.',
+    '___',
+    '_ _ _',
+    'The final condition remains visible.',
+  ];
+  const output = render([
+    {
+      path: '.agentscli/conventions/testing.md',
+      text: `---\ntrigger: ${JSON.stringify(triggers)}\n---\n# Testing\n`,
+    },
+  ]).get('AGENTS.md');
+  const nodes = parseMarkdown(output).children;
+  const lists = nodes.filter((node) => node.type === 'list');
+  assert.equal(lists.length, 1);
+  assert.equal(lists[0].children.length, triggers.length);
+  for (const item of lists[0].children) {
+    assert.equal(item.children.length, 1);
+    assert.equal(item.children[0].type, 'paragraph');
+  }
+  const inline = lists[0].children[9].children[0].children;
+  assert.ok(inline.some((node) => node.type === 'strong'));
+  assert.ok(inline.some((node) => node.type === 'inlineCode'));
+  assert.ok(inline.some((node) => node.type === 'link'));
+  assert.equal(
+    lists[0].children.at(-1).children[0].children[0].value,
+    triggers.at(-1),
+  );
 });
 
 test('root ownership requires exact structural generatedBy frontmatter', async () => {
@@ -927,7 +1050,7 @@ test('comment-bearing discovery triggers are rejected before any planned writes'
       '.agentscli/conventions/testing.md': convention(
         'Testing',
         JSON.stringify(trigger),
-      ),
+      ).replace('trigger:\n', 'trigger:\n  - Read when testing.\n'),
     });
     const response = await invoke(fs);
     assert.equal(response.exitCode, 2);
@@ -944,12 +1067,13 @@ test('normalized discovery triggers retain cross-resource link validation', asyn
   for (const trigger of [
     '> [Other](.agentscli/conventions/other.md)',
     '[Other](.agents/skills/review/SKILL.md)\nwhen editing tests.',
+    '<div><a href=".agentscli/conventions/other.md">Other</a></div>',
   ]) {
     const fs = client({
       '.agentscli/conventions/testing.md': convention(
         'Testing',
         JSON.stringify(trigger),
-      ),
+      ).replace('trigger:\n', 'trigger:\n  - Read when testing.\n'),
     });
     const response = await invoke(fs);
     assert.equal(response.exitCode, 2);
@@ -962,12 +1086,12 @@ test('multiline setext convention titles occupy one index line', () => {
   const document = render([
     {
       path: '.agentscli/conventions/testing-policy.md',
-      text: '---\ntrigger: Read before testing.\n---\n\nTesting\npolicy\n======\n\nKeep useful rules.\n',
+      text: '---\ntrigger:\n  - Read before testing.\n---\n\nTesting\npolicy\n======\n\nKeep useful rules.\n',
     },
   ]).get('AGENTS.md');
   assert.equal(
     document,
-    '---\ngeneratedBy: "@devel-solid/agentscli"\n---\n\n# AGENTS.md\n\n- [Testing policy](.agentscli/conventions/testing-policy.md): Read before testing.\n',
+    '---\ngeneratedBy: "@devel-solid/agentscli"\n---\n\n# AGENTS.md\n\n### Testing policy\n\nFile: `.agentscli/conventions/testing-policy.md`\n\n- Read before testing.\n',
   );
 });
 
@@ -1181,14 +1305,14 @@ test('index sync reflects an authored split while preserving both replacement do
     ['AGENTS.md'],
   );
   assert.equal((await invoke(fs)).exitCode, 0);
-  assert.doesNotMatch(fs.text('AGENTS.md'), /\[Testing\]/);
+  assert.doesNotMatch(fs.text('AGENTS.md'), /### Testing\n/);
   assert.match(
     fs.text('AGENTS.md'),
-    /\[Fixture independence\].*Read when changing fixtures\./,
+    /### Fixture independence\n[\s\S]*- Read when changing fixtures\./,
   );
   assert.match(
     fs.text('AGENTS.md'),
-    /\[Fixed test clocks\].*Read when testing elapsed time\./,
+    /### Fixed test clocks\n[\s\S]*- Read when testing elapsed time\./,
   );
   for (const [path, content] of Object.entries(replacements))
     assert.equal(fs.text(path), content);

@@ -1,5 +1,8 @@
 ---
-trigger: Read when creating, reviewing, splitting, or consolidating convention responsibilities.
+trigger:
+  - Read when creating or reviewing the recurring decision governed by a convention.
+  - Read when proposing a split, consolidation, or other reorganization of existing conventions.
+  - Read when preserving obligations and exceptions or resolving conflicting agreements during refactoring.
 reviewedHash: 'bd26980ebff9406683e9eb79158d6dcb474f192fb39a38c128aaaa175cee4377'
 reviewPolicyVersion: '1'
 ---

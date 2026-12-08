@@ -1,5 +1,8 @@
 ---
-trigger: Read when representing byte ranges or splitting them into chunks.
+trigger:
+  - Read when defining or consuming internal byte-range endpoints and lengths.
+  - Read when validating empty or reversed byte ranges.
+  - Read when splitting adjacent byte chunks or adapting code that uses inclusive endpoints.
 ---
 
 # Byte ranges

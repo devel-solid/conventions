@@ -1,5 +1,6 @@
 ---
-trigger: Read when naming a new SQL migration file.
+trigger:
+  - Read when choosing or reviewing a new SQL migration filename.
 ---
 
 # Migration identifiers

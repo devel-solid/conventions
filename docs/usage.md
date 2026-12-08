@@ -14,7 +14,7 @@ For installation and your first convention, start with the [README](../README.md
 
 Edit your conventions, then regenerate the index with `agentscli-build-agents`. Added conventions get new entries. Deleted conventions disappear from the next index.
 
-For more topics, add files such as `api-errors.md` with the heading `# API errors`. Each convention requires a nonempty YAML `trigger`, one H1, and its rules. The optional `reviewedHash` and `reviewPolicyVersion` fields record completed refactoring review; omitting either keeps the convention pending. Match the filename to the title, and keep the rules self-contained, without links to other conventions or skills. Subfolders and other content languages are supported.
+For more topics, add files such as `api-errors.md` with the heading `# API errors`. Each convention requires a YAML `trigger` list with one or more nonempty strings, one H1, and its rules. The optional `reviewedHash` and `reviewPolicyVersion` fields record completed refactoring review; omitting either keeps the convention pending. Match the filename to the title, and keep the rules self-contained, without links to other conventions or skills. Subfolders and other content languages are supported.
 
 The [authoring reference](#authoring) covers the complete format and naming rules.
 
@@ -28,7 +28,9 @@ Before, one broad convention:
 
 ```markdown
 ---
-trigger: Read when creating fixtures or testing elapsed time.
+trigger:
+  - Read when creating or changing reusable test fixture factories.
+  - Read when testing behavior that depends on elapsed time.
 ---
 
 # Testing
@@ -41,7 +43,9 @@ After, two self-contained files. In `fixture-independence.md`:
 
 ```markdown
 ---
-trigger: Read when creating or changing reusable fixture factories.
+trigger:
+  - Read when creating or changing reusable fixture factories.
+  - Read when diagnosing shared mutable state between fixture results.
 ---
 
 # Fixture independence
@@ -56,7 +60,9 @@ In `fixed-test-clocks.md`:
 
 ```markdown
 ---
-trigger: Read when testing behavior that depends on elapsed time.
+trigger:
+  - Read when testing behavior that depends on elapsed time.
+  - Read when choosing how a test supplies a clock without changing global time.
 ---
 
 # Fixed test clocks
@@ -78,11 +84,46 @@ Use verified project agreements; teaching cases establish their hypothetical con
 
 ### File and discovery contract
 
-The index is sorted by final convention paths. Multiline triggers become one line per entry. The generated frontmatter and title are agentscli's output contract, rather than requirements of the general AGENTS.md format.
+The index is sorted by final convention paths. Each convention gets an H3 derived from its H1, a `File:` line containing its root-relative path in inline code, and a bullet for each trigger item in its original order. Blank lines separate the heading, file line, list, and next block; no additional separators are added. Titles and triggers retain the source language, while `File:` is fixed. For example:
+
+```markdown
+---
+generatedBy: '@devel-solid/agentscli'
+---
+
+# AGENTS.md
+
+### Fixed test clocks
+
+File: `.agentscli/conventions/fixed-test-clocks.md`
+
+- Read when testing behavior that depends on elapsed time.
+- Read when choosing how a test supplies a clock without changing global time.
+
+### Fixture independence
+
+File: `.agentscli/conventions/fixture-independence.md`
+
+- Read when creating or changing reusable fixture factories.
+- Read when diagnosing shared mutable state between fixture results.
+```
+
+The generated frontmatter and title are agentscli's output contract, rather than requirements of the general AGENTS.md format.
 
 Derive each convention's `.md` basename from its H1: normalize with NFKD, remove combining marks, lowercase, and collapse runs other than Unicode letters or numbers to hyphens. Trim outer hyphens and normalize the result to NFC. For example, `日本語` becomes `日本語.md`. Nested directories are allowed. The YAML frontmatter, H1, and body remain in this final authored file. Conventions are self-contained: no links to other conventions, skills, or their support. Trigger links use root AGENTS as their base, and body links use the final convention location. Literal code examples stay literal.
 
-Required convention metadata is the nonempty string `trigger`. Optional review metadata is `reviewedHash` (64 lowercase hexadecimal characters) and `reviewPolicyVersion` (a positive decimal string). A numeric YAML version or malformed hash is rejected. Each optional field can be absent independently; legacy trigger-only files remain valid. No other convention frontmatter fields are supported. The index ignores review fields and continues to render only titles and triggers, so metadata-only review recording or invalidation does not change AGENTS.md.
+Required convention metadata is `trigger`, a nonempty list of nonempty strings, even for one reading condition. Standalone strings from the former format are rejected with guidance to use a list; validation and index generation do not rewrite them. Read each agreement and redefine its conditions when upgrading, rather than assuming that wrapping its old sentence in a list provides adequate coverage. For example:
+
+```yaml
+trigger:
+  - Read when adding or changing an application keyboard shortcut or its menu-command mapping.
+  - Read when displaying or updating shortcut key hints beside menu items.
+  - Read when changing whether application shortcuts run while an editable text field has focus.
+```
+
+These items cover different tasks that need the same shortcut agreement. An unrelated icon change should not activate it. A single item remains appropriate when it covers the agreement; no minimum beyond one is imposed.
+
+Optional review metadata is `reviewedHash` (64 lowercase hexadecimal characters) and `reviewPolicyVersion` (a positive decimal string). A numeric YAML version or malformed hash is rejected. Each optional field can be absent independently; files containing only a valid trigger list remain valid. No other convention frontmatter fields are supported. The index ignores review fields and renders titles, paths, and trigger items, so metadata-only review recording or invalidation does not change AGENTS.md.
 
 Skills have their own standard description trigger and carry their operation's instructions in their own entrypoint or bundled support. They may mention other skill identities, but must discover their actual project location rather than link or hardcode another resource's path. Own support links are allowed; project files remain legitimate work inputs. Standard string metadata is preserved. Assembly stamps only the three distributed operational skills using the package's actual name and version. Project-owned skills keep their own metadata.
 

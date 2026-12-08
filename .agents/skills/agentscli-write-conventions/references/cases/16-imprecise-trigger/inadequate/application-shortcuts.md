@@ -1,5 +1,6 @@
 ---
-trigger: Read when changing the interface or user interactions.
+trigger:
+  - Read when changing the interface or user interactions.
 ---
 
 # Application shortcuts

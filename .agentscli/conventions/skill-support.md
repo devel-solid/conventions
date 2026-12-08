@@ -1,5 +1,8 @@
 ---
-trigger: Read when writing skill procedures, choosing support files, or removing guidance.
+trigger:
+  - Read when writing skill procedures or choosing what belongs in the entrypoint and bundled support.
+  - Read before removing guidance, moving essential procedures, or changing instruction dependencies.
+  - Read when reviewing whether a non-obvious operational boundary has enough explanation and examples.
 reviewedHash: '394297f4bcd806d7e8e4988dcb5e2b2c26705f6fab1d37da194160e8585a26c5'
 reviewPolicyVersion: '1'
 ---

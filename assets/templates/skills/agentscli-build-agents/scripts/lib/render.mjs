@@ -1,18 +1,17 @@
 import {
-  inlineTrigger,
+  triggerList,
   validateConvention,
   validateConventionFilename,
 } from './markdown.mjs';
 import { portableKey } from './paths.mjs';
-function link(path) {
-  return path
-    .split('/')
-    .map((part) =>
-      encodeURIComponent(part).replace(/[()]/gu, (character) =>
-        character === '(' ? '%28' : '%29',
-      ),
-    )
-    .join('/');
+function codeSpan(path) {
+  const longest = Math.max(
+    0,
+    ...(path.match(/`+/gu) ?? []).map((run) => run.length),
+  );
+  const fence = '`'.repeat(longest + 1);
+  const padding = /^`|`$/u.test(path) ? ' ' : '';
+  return fence + padding + path + padding + fence;
 }
 export const INDEX_HEADER =
   '---\ngeneratedBy: "@devel-solid/agentscli"\n---\n\n# AGENTS.md\n';
@@ -29,12 +28,11 @@ export function render(conventions) {
     const title = parsed.title
       .replace(/\s+/gu, ' ')
       .replace(/[\\`*{}\[\]<>()!_#|~]/gu, '\\$&');
-    const trigger = inlineTrigger(parsed.trigger);
-    return `- [${title}](${link(input.path)}): ${trigger}`;
+    return `### ${title}\n\nFile: ${codeSpan(input.path)}\n\n${triggerList(parsed.trigger)}`;
   });
   outputs.set(
     'AGENTS.md',
-    INDEX_HEADER + (entries.length ? '\n' + entries.join('\n') + '\n' : ''),
+    INDEX_HEADER + (entries.length ? '\n' + entries.join('\n\n') + '\n' : ''),
   );
   return outputs;
 }

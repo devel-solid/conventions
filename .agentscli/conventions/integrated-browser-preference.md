@@ -1,5 +1,8 @@
 ---
-trigger: Read when choosing a browser to open or interact with a web page, including fallback to a host browser.
+trigger:
+  - Read before selecting a browser for opening or interacting with a web page.
+  - Read when an integrated browser is unavailable, fails, or lacks a needed capability.
+  - Read before switching to a host browser or inferring permission for fallback from missing session tools.
 ---
 
 # Integrated browser preference

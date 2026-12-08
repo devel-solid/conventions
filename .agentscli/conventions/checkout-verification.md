@@ -1,5 +1,9 @@
 ---
-trigger: Read when preparing local changes for delivery or refreshing checkout resources.
+trigger:
+  - Read when changing behavior or choosing focused unit checks during implementation.
+  - Read before reporting local changes ready for delivery.
+  - Read when changing the shared check gate, pre-push checks, or CI validation.
+  - Read when rebuilding canonical resources, refreshing installed skills, or checking convention and index freshness.
 reviewedHash: 'c8000a3e4a648681494de488e19b6eb17e163fdebea8ae4dba3b3647a6f4bd46'
 reviewPolicyVersion: '1'
 ---

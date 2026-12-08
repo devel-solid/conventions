@@ -1,5 +1,8 @@
 ---
-trigger: Read when adding commands, flags, or agent operations.
+trigger:
+  - Read when adding or changing public CLI commands, flags, help, or version output.
+  - Read when deciding whether an agent operation belongs in the CLI or in a skill.
+  - Read when changing what init or update installs.
 reviewedHash: '06bd124e05a5e259ccb4a1892dddbf5ef7deac1c67ccae64ba6eb223168162b0'
 reviewPolicyVersion: '1'
 ---

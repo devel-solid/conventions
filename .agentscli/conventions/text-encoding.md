@@ -1,5 +1,7 @@
 ---
-trigger: Read when implementing text-file reads or writes, or editing textual project files.
+trigger:
+  - Read when implementing text-file reads or writes, choosing an encoding, or editing textual project files.
+  - Read when checking that an edit preserves accented and other non-ASCII characters.
 reviewedHash: '01e49e1b3ac9d8b27815af1578fc84721528fac7e3510814dcb61c33db6f3e91'
 reviewPolicyVersion: '1'
 ---

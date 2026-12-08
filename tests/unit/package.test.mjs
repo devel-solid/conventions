@@ -374,8 +374,12 @@ test('init and update reject missing transitive support before any project write
 test('installation requires the refactoring filter and preserves existing convention review receipts', async () => {
   const resources = productResources();
   const path = '.agentscli/conventions/test-focus.md';
-  const authored = `---\r\ntrigger: Read when defining tests.\r\nreviewedHash: '${'a'.repeat(64)}'\r\nreviewPolicyVersion: '1'\r\n---\r\n# Test focus\r\n\r\nOne behavior per test.\r\n`;
-  const state = memory({ [path]: authored });
+  const authored = `---\r\ntrigger:\r\n  - Read when defining tests.\r\nreviewedHash: '${'a'.repeat(64)}'\r\nreviewPolicyVersion: '1'\r\n---\r\n# Test focus\r\n\r\nOne behavior per test.\r\n`;
+  const legacyPath = '.agentscli/conventions/legacy-focus.md';
+  const legacy = authored
+    .replace('trigger:\r\n  - ', 'trigger: ')
+    .replace('# Test focus', '# Legacy focus');
+  const state = memory({ [path]: authored, [legacyPath]: legacy });
   const response = await execute(
     'init',
     { repoRoot: state.root },
@@ -383,6 +387,8 @@ test('installation requires the refactoring filter and preserves existing conven
   );
   assert.equal(response.exitCode, 0);
   assert.equal(state.text(path), authored);
+  // Installation preserves legacy authored bytes; only build validation rejects them.
+  assert.equal(state.text(legacyPath), legacy);
   assert.ok(
     response.result.changes.some(
       (change) =>
@@ -403,4 +409,5 @@ test('installation requires the refactoring filter and preserves existing conven
   assert.equal(rejected.exitCode, 3);
   assert.equal(state.writes.length, before);
   assert.equal(state.text(path), authored);
+  assert.equal(state.text(legacyPath), legacy);
 });

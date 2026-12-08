@@ -1,5 +1,8 @@
 ---
-trigger: Read when planning contract changes, assessing compatibility, choosing versions, or preparing releases.
+trigger:
+  - Read when assessing the release impact of a completed contract or resource-inventory change.
+  - Read when choosing the CLI package version or deciding whether to promote a beta to production.
+  - Read when preparing release identities and preserving existing published versions, tags, and history.
 reviewedHash: '2fe0df201f77c000e59b8f5faa127f0f834896682e85a3fd92e5a9e077f1ef3f'
 reviewPolicyVersion: '1'
 ---

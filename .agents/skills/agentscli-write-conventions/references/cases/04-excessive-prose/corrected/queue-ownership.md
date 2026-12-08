@@ -1,5 +1,8 @@
 ---
-trigger: Read when taking responsibility for an active queue item or handing it to someone else.
+trigger:
+  - Read when assigning or identifying the owner of an active queue item, including when several people contribute.
+  - Read when updating a queue item's status or deciding who is responsible for keeping it current.
+  - Read when proposing, accepting, or checking a handoff of queue ownership.
 ---
 
 # Queue ownership

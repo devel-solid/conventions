@@ -1,5 +1,7 @@
 ---
-trigger: Read when changing a migration already applied to a shared environment.
+trigger:
+  - Read before editing a migration already applied to a shared environment.
+  - Read when correcting the database effect of a migration already applied to a shared environment.
 ---
 
 # Migration immutability

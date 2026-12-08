@@ -1,5 +1,8 @@
 ---
-trigger: Read when preparing a checkout or changing dependency installation and hook setup.
+trigger:
+  - Read before preparing a new checkout or rerunning dependency setup.
+  - Read when changing dependency installation, frozen-lockfile enforcement, or Git hook setup.
+  - Read when deciding how checks should handle missing or stale dependencies.
 reviewedHash: '0ab00b2d97744d0517afdb9044f7e0d7ba73610dd88f9052d7d325ae55f6a04f'
 reviewPolicyVersion: '1'
 ---

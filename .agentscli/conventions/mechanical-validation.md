@@ -1,5 +1,8 @@
 ---
-trigger: Read when defining deterministic checks or interpreting their proof boundaries.
+trigger:
+  - Read when defining deterministic checks for schemas, ownership, paths, links, hashes, or executable examples.
+  - Read when parsing YAML or Markdown and deciding how active syntax differs from literal teaching data.
+  - Read when deciding which properties scripts can prove and which require semantic review.
 reviewedHash: 'd3b01e5172db5da3844aab2106ba5d7086d634dc08fe64c2c16adf5b0476c473'
 reviewPolicyVersion: '1'
 ---

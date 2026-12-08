@@ -1,5 +1,7 @@
 ---
-trigger: Read when writing labels for buttons that commit an action.
+trigger:
+  - Read when naming or reviewing a button that commits an action.
+  - Read when matching a confirmation button's label to the action and object being confirmed.
 ---
 
 # Action labels

@@ -1,5 +1,6 @@
 ---
-trigger: Read when naming text snapshot fixture files.
+trigger:
+  - Read when choosing or reviewing the extension of a text snapshot fixture.
 ---
 
 # Snapshot extensions

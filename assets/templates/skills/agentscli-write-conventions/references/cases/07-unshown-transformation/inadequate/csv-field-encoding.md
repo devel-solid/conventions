@@ -1,5 +1,7 @@
 ---
-trigger: Read when writing survey records to CSV exports.
+trigger:
+  - Read when writing survey CSV records or changing their field order, headers, or record terminators.
+  - Read when escaping commas, quotes, or embedded line feeds in survey labels and notes.
 ---
 
 # CSV field encoding

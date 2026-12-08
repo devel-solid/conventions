@@ -70,11 +70,12 @@ test('quoted links, references, images and HTML remain active across resource bo
             {
               path: '.agentscli/conventions/testing.md',
               text:
-                '---\ntrigger: Read when testing.\n---\n# Testing\n\n' + body,
+                '---\ntrigger:\n  - Read when testing.\n---\n# Testing\n\n' +
+                body,
             },
             {
               path: '.agentscli/conventions/other.md',
-              text: '---\ntrigger: Read when reviewing.\n---\n# Other\n',
+              text: '---\ntrigger:\n  - Read when reviewing.\n---\n# Other\n',
             },
           ],
         }),

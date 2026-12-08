@@ -1,5 +1,9 @@
 ---
-trigger: Read before adopting or updating technologies and direct dependencies declared by the project.
+trigger:
+  - Read before selecting or updating a declared runtime, technology, or direct dependency.
+  - Read when researching maintenance lines, LTS status, stable fixes, or applicable security advisories.
+  - Read when evaluating a security exception, unavailable eligible versions, or compatibility with consumers.
+  - Read when deciding whether a dependency is in selection scope or where selected versions must be recorded.
 reviewedHash: 'fbbaeb7e612232881b39e3dc01bb1b94f959b2600b83c0d7aa2eef6f110ffacc'
 reviewPolicyVersion: '1'
 ---

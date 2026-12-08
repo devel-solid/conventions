@@ -1,5 +1,7 @@
 ---
-trigger: Read when implementing tooling that inspects or publishes Git repositories.
+trigger:
+  - Read when implementing tooling that inspects Git repositories or publishes repository changes.
+  - Read when deciding whether an operation needs native Git, authentication, or an injected Git adapter.
 reviewedHash: '3effe35b146468a3776689bab604ebd984472e945b3841df27b180c2428956a4'
 reviewPolicyVersion: '1'
 ---

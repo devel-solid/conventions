@@ -1,5 +1,9 @@
 ---
-trigger: Read when changing canonical skill sources, packaged support, or managed installations.
+trigger:
+  - Read when changing canonical skill templates, asset assembly, or the packaged executable and support inventory.
+  - Read before editing, replacing, or otherwise changing an installed managed skill copy.
+  - Read when installing or refreshing managed skill copies from the compiled checkout CLI.
+  - Read when adding runtime prerequisites or checking that distributed skills run offline with their complete support.
 reviewedHash: 'c3ff5ad65bb9dfa02e4bc0d546bb90a6114053b57154ac9926fbfe6e75a99ae9'
 reviewPolicyVersion: '1'
 ---

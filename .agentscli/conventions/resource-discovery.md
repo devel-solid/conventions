@@ -1,5 +1,9 @@
 ---
-trigger: Read when introducing resource links, locating another operation, or moving skill support.
+trigger:
+  - Read when locating another operation or identifying resource ownership and actual consumers.
+  - Read when writing skill or convention links, resource paths, or executable workflow examples.
+  - Read when moving bundled support or checking that every transitive reference remains portable and resolvable.
+  - Read when interpreting encoded paths, fragment and query delimiters, or directory targets.
 reviewedHash: '283563d15e949414392aac38b01f01f7d297b5f4570f57b77af5ed6b762a40c3'
 reviewPolicyVersion: '1'
 ---

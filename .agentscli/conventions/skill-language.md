@@ -1,5 +1,7 @@
 ---
-trigger: Read when writing, translating, or reviewing the language of skill prose and examples.
+trigger:
+  - Read when writing, translating, or reviewing skill prose and examples for language consistency.
+  - Read when deciding whether a command, API name, or resource name must remain an exact technical literal.
 reviewedHash: '9890539981e8099a61236119b993c836fd33170fe30d535bef6c6d5b1a38d2dd'
 reviewPolicyVersion: '1'
 ---

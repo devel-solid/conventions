@@ -1,5 +1,7 @@
 ---
-trigger: Read when choosing between public release notes and the internal change log.
+trigger:
+  - Read when deciding whether an observable change to a supported interface needs a public release-note entry.
+  - Read when deciding where to record an implementation change that leaves supported behavior unchanged.
 ---
 
 # Change note scope

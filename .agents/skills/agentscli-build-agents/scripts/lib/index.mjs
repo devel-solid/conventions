@@ -15573,7 +15573,7 @@ function compiler(options) {
     transforms: [],
     canContainEols: ["emphasis", "fragment", "heading", "paragraph", "strong"],
     enter: {
-      autolink: opener(link2),
+      autolink: opener(link),
       autolinkProtocol: onenterdata,
       autolinkEmail: onenterdata,
       atxHeading: opener(heading),
@@ -15601,7 +15601,7 @@ function compiler(options) {
       htmlTextData: onenterdata,
       image: opener(image),
       label: buffer,
-      link: opener(link2),
+      link: opener(link),
       listItem: opener(listItem),
       listItemValue: onenterlistitemvalue,
       listOrdered: opener(list2, onenterlistordered),
@@ -16198,7 +16198,7 @@ function compiler(options) {
       position: void 0
     };
   }
-  function link2() {
+  function link() {
     return {
       type: "link",
       title: null,
@@ -16361,6 +16361,19 @@ function decode2(bytes2, path) {
 function parseMarkdown(text3) {
   return unified().use(remarkParse).parse(text3);
 }
+function triggerList(items) {
+  return items.map((item) => {
+    const text3 = inlineTrigger(item);
+    const tree = parseMarkdown("- " + text3);
+    const first = tree.children[0];
+    const paragraph = first?.type === "list" && first.children[0]?.children[0]?.type === "paragraph";
+    let inline = text3;
+    if (!paragraph) {
+      inline = /^\d{1,9}[.)](?:\s|$)/u.test(text3) ? text3.replace(/^(\d{1,9})([.)])/u, "$1\\$2") : text3.replace(/^([#_*+>~`\[<-])/u, "\\$1");
+    }
+    return "- " + inline;
+  }).join("\n");
+}
 function structure(input, path) {
   const text3 = normalizeText(input), tree = parseMarkdown(text3);
   const headings = [];
@@ -16429,7 +16442,7 @@ function validateConvention(input, path) {
   if (!header) {
     throw new EngineError(
       "SOURCE_TRIGGER",
-      `${path}: Expected leading YAML frontmatter with a nonempty trigger.`,
+      `${path}: Expected leading YAML frontmatter with a nonempty trigger list.`,
       2,
       path
     );
@@ -16440,13 +16453,35 @@ function validateConvention(input, path) {
     ["reviewedHash", "reviewPolicyVersion"],
     path
   );
-  if (typeof header.fields.trigger !== "string" || !header.fields.trigger.trim())
+  if (!Array.isArray(header.fields.trigger) || !header.fields.trigger.length)
     throw new EngineError(
       "SOURCE_TRIGGER",
-      `${path}: trigger must be nonempty text.`,
+      `${path}: trigger must be a nonempty list of nonempty texts. Convert a single trigger to a YAML list, for example:
+trigger:
+  - Read when changing tests.`,
       2,
       path
     );
+  header.fields.trigger.forEach((item, index2) => {
+    if (typeof item !== "string" || !item.trim())
+      throw new EngineError(
+        "SOURCE_TRIGGER",
+        `${path}: trigger item ${index2 + 1} must be nonempty text.`,
+        2,
+        path
+      );
+    if (["Discovery: " + inlineTrigger(item), triggerList([item])].some(
+      (text3) => activeNodes(text3).some(
+        (node2) => node2.type === "html" && /<!--/u.test(node2.value)
+      )
+    ))
+      throw new EngineError(
+        "SOURCE_TRIGGER",
+        `${path}: trigger item ${index2 + 1} cannot contain HTML comments.`,
+        2,
+        path
+      );
+  });
   for (const [field, pattern, description] of [
     [
       "reviewedHash",
@@ -16467,15 +16502,6 @@ function validateConvention(input, path) {
         path
       );
   }
-  if (activeNodes("Discovery: " + inlineTrigger(header.fields.trigger)).some(
-    (node2) => node2.type === "html" && /<!--/u.test(node2.value)
-  ))
-    throw new EngineError(
-      "SOURCE_TRIGGER",
-      `${path}: trigger cannot contain HTML comments.`,
-      2,
-      path
-    );
   const parsed = structure(header.body, path);
   return {
     title: parsed.title,
@@ -16485,13 +16511,14 @@ function validateConvention(input, path) {
 }
 
 // assets/templates/skills/agentscli-build-agents/scripts/lib/render.mjs
-function link(path) {
-  return path.split("/").map(
-    (part) => encodeURIComponent(part).replace(
-      /[()]/gu,
-      (character) => character === "(" ? "%28" : "%29"
-    )
-  ).join("/");
+function codeSpan(path) {
+  const longest = Math.max(
+    0,
+    ...(path.match(/`+/gu) ?? []).map((run) => run.length)
+  );
+  const fence = "`".repeat(longest + 1);
+  const padding = /^`|`$/u.test(path) ? " " : "";
+  return fence + padding + path + padding + fence;
 }
 var INDEX_HEADER = '---\ngeneratedBy: "@devel-solid/agentscli"\n---\n\n# AGENTS.md\n';
 function render(conventions) {
@@ -16504,12 +16531,15 @@ function render(conventions) {
     const parsed = validateConvention(input.text, input.path);
     validateConventionFilename(parsed.title, input.path);
     const title = parsed.title.replace(/\s+/gu, " ").replace(/[\\`*{}\[\]<>()!_#|~]/gu, "\\$&");
-    const trigger = inlineTrigger(parsed.trigger);
-    return `- [${title}](${link(input.path)}): ${trigger}`;
+    return `### ${title}
+
+File: ${codeSpan(input.path)}
+
+${triggerList(parsed.trigger)}`;
   });
   outputs.set(
     "AGENTS.md",
-    INDEX_HEADER + (entries.length ? "\n" + entries.join("\n") + "\n" : "")
+    INDEX_HEADER + (entries.length ? "\n" + entries.join("\n\n") + "\n" : "")
   );
   return outputs;
 }
@@ -16744,11 +16774,13 @@ function validateResources({ conventions = [], skills = [] }) {
       skillRoots
     };
     validateResourceLinks(parsed.body, c.path, opts);
-    validateResourceLinks(
-      "Discovery: " + inlineTrigger(parsed.trigger),
-      "AGENTS.md",
-      opts
-    );
+    for (const item of parsed.trigger)
+      validateResourceLinks(
+        "Discovery: " + inlineTrigger(item),
+        "AGENTS.md",
+        opts
+      );
+    validateResourceLinks(triggerList(parsed.trigger), "AGENTS.md", opts);
     const key = portableKey(c.path);
     if (seenConventions.has(key))
       fail("RESOURCE_COLLISION", `Duplicate convention ${key}.`, c.path);
@@ -17196,6 +17228,7 @@ export {
   replaceFile,
   resourceId,
   stringifyYaml,
+  triggerList,
   validPackageVersion,
   validateConvention,
   validateConventionFilename,

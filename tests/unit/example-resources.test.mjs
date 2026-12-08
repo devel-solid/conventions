@@ -32,7 +32,7 @@ test('complete corrected teaching conventions have valid independent discovery e
     const index = render(conventions).get('AGENTS.md');
     for (const convention of conventions)
       assert.ok(
-        index.includes(`](${convention.path})`),
+        index.includes(`File: \`${convention.path}\``),
         `${entry.name}: ${convention.path}`,
       );
     // These fixtures establish structural validity, not semantic responsibility.

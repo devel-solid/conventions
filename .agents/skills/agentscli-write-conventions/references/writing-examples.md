@@ -29,6 +29,8 @@ Choose cases by the reader's unresolved decision, then read the analysis, comple
 
 Start with a concrete doubt, choose an example that answers it, then choose a presentation that exposes the answer. Apply the draft to a plausible task: can the reader distinguish compliant work from a reasonable alternative using the document alone? An author's claim that a technical rule is already clear does not demonstrate that application.
 
+Read each trigger against the whole hypothetical agreement. For example, queue ownership in case 04 controls assigning an owner, keeping status current, and completing a handoff. A trigger that mentions only taking ownership would miss a status-only update. Give those distinct entry points their own items. In case 14, the single decision is the literal extension for text snapshots, so one precise item is enough. The number of items follows the agreement's reading conditions; converting an old sentence into a one-item list does not demonstrate that review. In inadequate examples, retain the deliberate defect explained by the analysis, including the overly broad trigger in case 16.
+
 ### Choose generic situations
 
 The project's verified agreements determine the rule, its scope, and its exceptions. Examples use hypothetical situations to teach that rule without reproducing project-specific identifiers, implementation inventories, or incident history. Establish the hypothetical facts needed to apply the real agreement; do not invent a new project policy to make an example work. Choose a situation that exposes the draft's particular ambiguity rather than making every convention reuse one subject.

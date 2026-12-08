@@ -1,5 +1,7 @@
 ---
-trigger: Read when testing behavior that depends on elapsed time.
+trigger:
+  - Read when testing behavior that depends on elapsed time.
+  - Read when choosing how a test supplies a clock without changing global time.
 ---
 
 # Fixed test clocks
