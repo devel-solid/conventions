@@ -10,7 +10,7 @@ trigger:
 
 - Project generation is offline. Its real engine and complete executable closure belong to the build skill; the CLI uses its own packaged copy. Installed project scripts must run with Node.js and versioned project resources, without a global CLI, compiler, source checkout, implicit installation, Git, or network.
 
-- Keep the three product skill sources under `skills/` and the shared implementation under `src/`. Builds derive complete distributed resources from those sources, independently of root installations. Install and version the root copies through the compiled checkout CLI; never edit them manually or replace them with proxies, links, or another implementation. The repository's publication skill remains local and is not distributed. Ordinary libraries and native tools are permitted dependencies; all distributed scripts and declared support files must be included.
+- Keep the three product skill sources under `skills/` and the shared implementation under `src/`. Builds derive complete distributed resources from those sources, independently of root installations. Install and version the root copies through the compiled checkout CLI. Never edit them manually or replace them with proxies, links, or another implementation. Keep `conventions-ci` and `conventions-publish` local to this repository and outside the distributed inventory. Ordinary libraries and native tools are permitted dependencies. Include all distributed scripts and declared support files.
 
 Package engines declare the Node.js requirement. Asset assembly stamps `metadata.generatedBy` and `metadata.generatorVersion` from the package's actual name/version; maintained sources stay unchanged.
 

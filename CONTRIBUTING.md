@@ -5,6 +5,7 @@ This guide is for developing and releasing the package. To use conventions in yo
 - [Development setup and checks](#development)
 - [Repository guide](#repository-guide)
 - [Refresh local project resources](#refresh-local-project-resources)
+- [Integrate without publishing](#integrate-without-publishing)
 - [Publish a release](#publish-a-release)
 
 ## Development
@@ -40,7 +41,7 @@ Regenerate dependency metadata with `pnpm install --lockfile-only` and verify wi
 | -------------------------------------------- | --------------------------------------------------------------------- |
 | `src/`, `skills/`, `scripts/`, `tests/unit/` | Package source, canonical skills, build support, and unit tests       |
 | `.conventions/`                              | Authored rules for working on this repository                         |
-| `.agents/skills/`                            | Installed product skills and the repository's local publication skill |
+| `.agents/skills/`                            | Installed product skills and local integration and publication skills |
 
 ## Refresh local project resources
 
@@ -55,11 +56,19 @@ pnpm run check
 
 `dogfood` builds the local CLI, refreshes this repository's installed skills, and synchronizes its `AGENTS.md` index. Commit generated resources along with their source changes.
 
+## Integrate without publishing
+
+Both delivery skills are local to this repository. They require an authenticated GitHub CLI (`gh`) with access to `devel-solid/conventions`. They check access before changes and stop if a required GitHub operation is unavailable. All GitHub interactions use `gh`, including `gh api`. Native Git handles source control over SSH.
+
+Ask `conventions-ci` to **“Integrate these changes into main without publishing.”** It removes only the clearly related OpenSpec change, prepares a scoped branch, runs dogfooding and checks, then commits, pushes and manages one protected PR. After merge it confirms the publication workflow skipped npm and cleans up the dedicated local and remote branches.
+
+The root `package.json` version must match current `main`. Other metadata can change. A version increase would trigger publication on merge, so the skill stops on a mismatch and leaves version decisions to an authorized release.
+
+For local work, ask **“Prepare and validate these changes locally only.”** Preparation can remove the related change and refresh generated files. It stops before commit, push or PR creation. Ask for a preview to inspect the plan without writes.
+
 ## Publish a release
 
-The publication skill requires an authenticated GitHub CLI (`gh`) with access to `devel-solid/conventions`. It checks access before cleanup or versioning and stops if a required GitHub operation is unavailable. All GitHub interactions use `gh`, including `gh api`. Native Git handles the branch over SSH.
-
-Ask the local `conventions-publish` skill to publish the completed work. It removes only the clearly related OpenSpec change, selects the root version, runs `pnpm run dogfood` and validates the result before committing to a branch. It opens or reuses one PR to `main`, waits for current checks and merges as soon as permitted, using auto-merge when safe.
+Ask `conventions-publish` to **“Publish a new version to npm.”** That single request covers the entire release. It reuses the integration steps from `conventions-ci`, removes only the clearly related OpenSpec change and sets the version before dogfooding. Version selection accounts for all changes since the last verified release, including work already merged without publication. It opens or reuses one PR to `main`, waits for current checks and merges as soon as permitted, using auto-merge when safe.
 
 **Merging a version increase publishes to npm.** Make the version and effect clear in the PR. The [publication workflow](.github/workflows/publish.yml) compares the two push revisions on protected `main`, skips unchanged versions and requires a matching merged PR for a release. PRs and tag pushes cannot publish.
 
