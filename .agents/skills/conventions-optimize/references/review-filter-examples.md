@@ -54,8 +54,7 @@ Assume a real receipt matches the current path, trigger, and body under policy `
 | Replace or edit an example                                    | Candidate        | The evidence supporting the decision changed.           |
 | Copy the same file to another project-relative path           | Candidate        | The receipt is bound to the original path.              |
 | Reformat only YAML quoting without changing its parsed values | Skipped          | Presentation is not the agreement.                      |
-| Convert LF to CRLF or add/remove a UTF-8 BOM                  | Skipped          | The hash normalizes those representations.              |
-| Convert line endings to bare CR without changing the text     | Skipped          | CR-only representation is normalized too.               |
+| Change only line endings or add/remove a UTF-8 BOM            | Skipped          | The hash normalizes those representations.              |
 | Rewrite only the receipt with the same value                  | Skipped          | The receipt is excluded from the hash.                  |
 | Rebuild npm package assets with unchanged review criteria     | Skipped          | Package provenance is not the review policy version.    |
 | Change the current review policy to `'3'`                     | Candidate        | The previous review did not cover the current criteria. |

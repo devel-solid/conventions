@@ -5,8 +5,7 @@ import {
   isAbsolute,
   relative,
   resolve,
-  sep,
-} from 'node:path';
+} from 'node:path/posix';
 
 const key = (value) => value.normalize('NFC').toLowerCase();
 export function regular(path, io = fs) {
@@ -23,10 +22,10 @@ export function regular(path, io = fs) {
 export function checkPath(root, path, io = fs) {
   const absolute = resolve(path),
     rel = relative(root, absolute);
-  if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel))
+  if (rel === '..' || rel.startsWith('../') || isAbsolute(rel))
     throw new Error(`Path escapes project: ${path}`);
   let at = root;
-  for (const part of rel.split(sep).filter(Boolean)) {
+  for (const part of rel.split('/').filter(Boolean)) {
     at = resolve(at, part);
     const stat = io.lstatSync(at);
     if (

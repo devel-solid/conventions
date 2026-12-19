@@ -9,17 +9,13 @@ function checkout({ hookPath, results = {}, ...options } = {}) {
   const errors = [];
   const exitCode = setup({
     nodeVersion: '24.0.0',
-    platform: 'linux',
-    packageManager: 'pnpm@12.23.0',
+    pnpmVersion: '12.23.0',
     log: (message) => messages.push(message),
     error: (message) => errors.push(message),
     ...options,
     run(command, args, spawnOptions) {
-      const pnpm = command === 'pnpm' || command === 'cmd.exe';
-      const effectiveArgs = command === 'cmd.exe' ? args.slice(4) : args;
-      const operation = pnpm
-        ? effectiveArgs.join(' ')
-        : `git ${effectiveArgs.join(' ')}`;
+      const operation =
+        command === 'pnpm' ? args.join(' ') : `${command} ${args.join(' ')}`;
       calls.push({ command, args, options: spawnOptions, operation });
       if (Object.hasOwn(results, operation)) return results[operation];
       if (operation === '--version') return { status: 0, stdout: '12.23.0\n' };
@@ -34,36 +30,27 @@ function checkout({ hookPath, results = {}, ...options } = {}) {
 }
 
 test('setup installs development dependencies before enabling the hook and running checks', () => {
-  for (const platform of ['linux', 'win32']) {
-    for (const hookPath of [undefined, '.githooks']) {
-      const result = checkout({ platform, hookPath });
-      assert.equal(result.exitCode, 0);
-      assert.deepEqual(
-        result.calls.slice(-3).map((call) => call.operation),
-        [
-          'ci --prod=false',
-          'git config --local core.hooksPath .githooks',
-          'run check',
-        ],
+  for (const hookPath of [undefined, '.githooks']) {
+    const result = checkout({ hookPath });
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(
+      result.calls.map(({ command, args }) => [command, ...args]),
+      [
+        ['git', '--version'],
+        ['pnpm', '--version'],
+        ['git', 'config', '--get', 'core.hooksPath'],
+        ['pnpm', 'ci', '--prod=false'],
+        ['git', 'config', '--local', 'core.hooksPath', '.githooks'],
+        ['pnpm', 'run', 'check'],
+      ],
+    );
+    for (const call of result.calls)
+      assert.equal(
+        call.options.cwd,
+        fileURLToPath(new URL('../../', import.meta.url)),
       );
-      for (const call of result.calls) {
-        assert.equal(
-          call.options.cwd,
-          fileURLToPath(new URL('../../', import.meta.url)),
-        );
-        if (platform === 'win32' && call.command !== 'git') {
-          assert.equal(call.command, 'cmd.exe');
-          assert.deepEqual(call.args.slice(0, 4), [
-            '/d',
-            '/s',
-            '/c',
-            'pnpm.cmd',
-          ]);
-        }
-      }
-      assert.deepEqual(result.errors, []);
-      assert.match(result.messages.at(-1), /Setup complete/);
-    }
+    assert.deepEqual(result.errors, []);
+    assert.match(result.messages.at(-1), /Setup complete/);
   }
 });
 

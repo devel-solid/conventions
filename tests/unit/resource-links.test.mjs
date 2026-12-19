@@ -35,7 +35,7 @@ test('literal negative paths remain data while executable workflow examples reje
     `Run \`node ${foreign}\` before writing.`,
     `\`\`\`sh\nnode ${foreign}\n\`\`\``,
     `\`\`\`console\n$ node ${foreign}\n\`\`\``,
-    `\`\`\`powershell\nnode .AGENTS/SKILLS/OTHER/scripts/check.mjs\n\`\`\``,
+    `\`\`\`shell\nnode .AGENTS/SKILLS/OTHER/scripts/check.mjs\n\`\`\``,
     `\`\`\`javascript\nspawn('node', ['${foreign}']);\n\`\`\``,
   ])
     assert.throws(
@@ -110,6 +110,7 @@ test('bundled support links resolve from each file and survive complete skill mo
   for (const link of [
     '[Missing](references/missing.md)',
     '[Wrong case](references/Index.md)',
+    '[Literal character](references%5Cindex.md)',
     '[Missing](/.agents/skills/sample/references/missing.md)',
     '[Wrong case](/.AGENTS/skills/sample/references/index.md)',
     '> [Missing](references/missing.md)',
@@ -129,10 +130,12 @@ test('bundled support links resolve from each file and survive complete skill mo
 test('encoded filename delimiters are distinct from real query and fragment boundaries', () => {
   const support = {
     'references/notes#1.md': bytes('# Notes\n'),
+    'references/part\\name.md': bytes('# Literal\n'),
     'references/notes.md': bytes('# Ordinary notes\n'),
   };
   for (const link of [
     'references/notes%231.md',
+    'references/part%5Cname.md',
     'references/notes%231.md#details',
     'references/notes%231.md?raw=1#details',
     'references/notes.md#details',
@@ -208,9 +211,9 @@ test('active file URI links are rejected while literal examples remain teaching 
   for (const link of [
     'file:///.agents/skills/sample/references/missing.md',
     'file:///.agents/skills/sample/references/note.md',
-    'FiLe:///C:/private/guide.md',
-    'f%69le%3A%2F%2F%2FC%3A%2Fprivate%2Fguide.md',
-    'file%3A///C:/private/guide.md',
+    'FiLe:///private/guide.md',
+    'f%69le%3A%2F%2F%2Fprivate%2Fguide.md',
+    'file%3A///private/guide.md',
   ])
     assert.throws(
       () =>
@@ -225,26 +228,22 @@ test('active file URI links are rejected while literal examples remain teaching 
     );
   assert.throws(
     () =>
-      validate(
-        sample('<a href="f&#105;le:///C:/private/guide.md">Private</a>'),
-      ),
+      validate(sample('<a href="f&#105;le:///private/guide.md">Private</a>')),
     (error) => error.code === 'RESOURCE_LINK' && /File URI/.test(error.message),
   );
-  for (const link of ['file:///bad%GG', 'f%2569le:///C:/private/guide.md'])
+  for (const link of ['file:///bad%GG', 'f%2569le:///private/guide.md'])
     assert.throws(
       () => validate(sample(`[Support](${link})`)),
       (error) => error.code === 'RESOURCE_LINK',
       link,
     );
   assert.doesNotThrow(() =>
-    validate(
-      sample('```markdown\n[Invalid](file:///C:/private/guide.md)\n```'),
-    ),
+    validate(sample('```markdown\n[Invalid](file:///private/guide.md)\n```')),
   );
   assert.doesNotThrow(() =>
     validate(
       sample(
-        'The example URI is `file:///C:/private/guide.md`; it is literal data.',
+        'The example URI is `file:///private/guide.md`; it is literal data.',
       ),
     ),
   );

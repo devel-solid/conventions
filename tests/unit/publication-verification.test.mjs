@@ -6,6 +6,7 @@ import {
   uploadOutcome,
   uploadRuledOut,
   shouldUpload,
+  queryRegistry,
   registryQueryFailure,
   verifyPublished,
 } from '../../.agents/skills/conventions-publish/scripts/verify-published.mjs';
@@ -25,6 +26,25 @@ const published = {
 };
 const unavailable = () =>
   Object.assign(new Error('not available yet'), { retryable: true });
+
+test('registry lookup runs pnpm directly with bounded network and process timeouts', () => {
+  const registry = 'https://registry.npmjs.org/';
+  const result = queryRegistry(pkg, registry, (command, args, options) => {
+    assert.equal(command, 'pnpm');
+    assert.deepEqual(args, [
+      'view',
+      `${pkg.name}@${pkg.version}`,
+      '--json',
+      '--registry',
+      registry,
+    ]);
+    assert.equal(options.timeout, 20000);
+    assert.equal(options.env.PNPM_CONFIG_FETCH_RETRIES, '0');
+    assert.equal(options.env.PNPM_CONFIG_FETCH_TIMEOUT, '15000');
+    return JSON.stringify(published);
+  });
+  assert.deepEqual(result, published);
+});
 
 test('the observed pnpm package-not-found response retries verification while authentication fails immediately', async () => {
   const response = (code) =>

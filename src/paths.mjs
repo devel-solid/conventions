@@ -1,24 +1,14 @@
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { isAbsolute, relative, resolve } from 'node:path/posix';
 import { EngineError } from './contracts.mjs';
 export function portableKey(path) {
-  return path.replaceAll('\\', '/').normalize('NFC').toLowerCase();
+  return path.normalize('NFC').toLowerCase();
 }
 export function relativePath(path) {
-  const parts = path.replaceAll('\\', '/').split('/');
   if (
     !path.trim() ||
-    path !== path.trim() ||
     isAbsolute(path) ||
-    /^[A-Za-z]:/u.test(path) ||
-    parts.some(
-      (part) =>
-        !part ||
-        part === '.' ||
-        part === '..' ||
-        /[<>:"|?*\x00-\x1f]/u.test(part) ||
-        /[. ]$/u.test(part) ||
-        /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(part),
-    )
+    /[\x00-\x1f]/u.test(path) ||
+    path.split('/').some((part) => !part || part === '.' || part === '..')
   )
     throw new EngineError(
       'PATH_INVALID',
@@ -26,12 +16,12 @@ export function relativePath(path) {
       2,
       path,
     );
-  return parts.join('/');
+  return path;
 }
 export function containedPath(root, path) {
   const target = resolve(root, relativePath(path));
   const rel = relative(root, target);
-  if (!rel || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel))
+  if (!rel || rel === '..' || rel.startsWith('../') || isAbsolute(rel))
     throw new EngineError(
       'PATH_ESCAPE',
       `Path escapes the project: ${path}.`,
@@ -44,8 +34,7 @@ export function uniquePaths(paths) {
   const seen = new Map(),
     prefixes = new Map();
   for (const path of paths) {
-    const normalized = relativePath(path),
-      parts = normalized.split('/');
+    const parts = relativePath(path).split('/');
     for (let index = 1; index <= parts.length; index++) {
       const display = parts.slice(0, index).join('/'),
         prefix = portableKey(display),
@@ -59,7 +48,7 @@ export function uniquePaths(paths) {
         );
       prefixes.set(prefix, display);
     }
-    const key = portableKey(normalized);
+    const key = portableKey(path);
     for (const [other, display] of seen) {
       if (
         key === other ||

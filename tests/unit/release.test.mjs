@@ -125,6 +125,7 @@ test('candidate validation reads metadata and delivery documents from the public
       license: 'MIT',
       bin: { conventions: 'dist/cli.js' },
       files: ['dist'],
+      os: ['linux', 'darwin'],
       engines: { node: '^22.0.0' },
     }),
     'README.md': '# Package',
@@ -211,9 +212,18 @@ test('candidate metadata and tar parsing reject wrong identities, aliases, dupli
     license: 'MIT',
     bin: { conventions: 'dist/cli.js' },
     files: ['dist'],
+    os: ['linux', 'darwin'],
     engines: { node: '^22.0.0' },
   };
   inspectMetadata(pkg);
+  for (const os of [
+    undefined,
+    'linux',
+    ['linux'],
+    ['linux', 'linux'],
+    [...pkg.os, 'other'],
+  ])
+    assert.throws(() => inspectMetadata({ ...pkg, os }), /Linux and macOS/);
   assert.throws(() => inspectMetadata({ ...pkg, private: true }), /identity/);
   assert.throws(
     () => inspectMetadata({ ...pkg, name: 'conventions-monorepo' }),
@@ -227,6 +237,7 @@ test('candidate metadata and tar parsing reject wrong identities, aliases, dupli
   );
   for (const entries of [
     [{ name: 'package/../escaped' }],
+    [{ name: 'package/line\nbreak' }],
     [{ name: 'package/link', type: '2' }],
     [{ name: 'package/A' }, { name: 'package/a' }],
   ])
@@ -269,6 +280,7 @@ function consumerArchive() {
     license: 'MIT',
     bin: { conventions: 'dist/cli.js' },
     files: ['dist'],
+    os: ['linux', 'darwin'],
     engines: { node: '^22.0.0' },
   };
   const entries = [
@@ -371,6 +383,15 @@ test('release inspection requires complete skill trees and compares every prepar
   assert.equal(
     inspectArchive(manifestArchive(published), source, prepared).version,
     pkg.version,
+  );
+  assert.throws(
+    () =>
+      inspectArchive(
+        manifestArchive({ ...published, os: ['linux'] }),
+        source,
+        prepared,
+      ),
+    /Linux and macOS/,
   );
   for (const unexpected of [
     {
@@ -475,11 +496,11 @@ test('release inspection requires complete skill trees and compares every prepar
       ),
     /File outside the package delivery inventory/,
   );
-  const windowsBinMode = entries.map((entry) =>
+  const readableBin = entries.map((entry) =>
     entry.name === 'package/dist/cli.js' ? { ...entry, mode: 0o644 } : entry,
   );
   assert.equal(
-    inspectArchive(tar(windowsBinMode), pkg, prepared).version,
+    inspectArchive(tar(readableBin), pkg, prepared).version,
     '0.4.0',
   );
   for (const changedPackage of [

@@ -87,6 +87,35 @@ export function registryQueryFailure(error) {
   );
 }
 
+export function queryRegistry(pkg, registry, run = execFileSync) {
+  try {
+    return JSON.parse(
+      run(
+        'pnpm',
+        [
+          'view',
+          `${pkg.name}@${pkg.version}`,
+          '--json',
+          '--registry',
+          registry,
+        ],
+        {
+          encoding: 'utf8',
+          timeout: 20000,
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: {
+            ...process.env,
+            PNPM_CONFIG_FETCH_RETRIES: '0',
+            PNPM_CONFIG_FETCH_TIMEOUT: '15000',
+          },
+        },
+      ),
+    );
+  } catch (error) {
+    throw registryQueryFailure(error);
+  }
+}
+
 export async function verifyPublished(pkg, integrity, io, attempts = 6) {
   assert.match(integrity, /^sha512-[A-Za-z0-9+/]{86}==$/u);
   assert.ok(Number.isInteger(attempts) && attempts > 0);
@@ -131,37 +160,7 @@ if (
   assert.equal(pkg.version, process.env.RELEASE_VERSION);
   assert.equal(new URL(registry).protocol, 'https:');
   await verifyPublished(pkg, process.env.RELEASE_INTEGRITY, {
-    view() {
-      try {
-        return JSON.parse(
-          execFileSync(
-            process.platform === 'win32' ? 'cmd.exe' : 'pnpm',
-            [
-              ...(process.platform === 'win32'
-                ? ['/d', '/s', '/c', 'pnpm.cmd']
-                : []),
-              'view',
-              `${pkg.name}@${pkg.version}`,
-              '--json',
-              '--registry',
-              registry,
-            ],
-            {
-              encoding: 'utf8',
-              timeout: 20000,
-              stdio: ['ignore', 'pipe', 'pipe'],
-              env: {
-                ...process.env,
-                PNPM_CONFIG_FETCH_RETRIES: '0',
-                PNPM_CONFIG_FETCH_TIMEOUT: '15000',
-              },
-            },
-          ),
-        );
-      } catch (error) {
-        throw registryQueryFailure(error);
-      }
-    },
+    view: () => queryRegistry(pkg, registry),
     async download(url) {
       assert.equal(
         new URL(url).origin,

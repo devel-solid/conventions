@@ -10,7 +10,7 @@ runs:
     - name: Install pinned standalone pnpm
       shell: bash
       run: |
-        PNPM_VERSION=$(jq -er '.packageManager | capture("^pnpm@(?<pin>[0-9]+[.][0-9]+[.][0-9]+)$").pin' package.json)
+        PNPM_VERSION=$(jq -er '.engines.pnpm | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))' package.json)
         export PNPM_VERSION
         curl --fail --silent --show-error --location https://get.pnpm.io/install.sh --output "$RUNNER_TEMP/install-pnpm.sh"
         sh "$RUNNER_TEMP/install-pnpm.sh"
@@ -20,4 +20,4 @@ runs:
       shell: bash
       run: |
         test "$(node -v)" = "v$(cat .nvmrc)"
-        test "pnpm@$(pnpm --version)" = "$(jq -r .packageManager package.json)"
+        test "$(pnpm --version)" = "$(jq -r .engines.pnpm package.json)"

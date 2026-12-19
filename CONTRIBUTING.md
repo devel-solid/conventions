@@ -9,25 +9,16 @@ This guide is for developing and releasing the package. To use conventions in yo
 
 ## Development
 
-Requires Git, a Node.js version supported by `package.json`, and the exact pnpm version declared there. Use the development Node.js version pinned in `.nvmrc`; CI and publication read the same file. Bootstrap the standalone package manager from the repository root with the [official installer](https://pnpm.io/installation), without npm or Corepack.
-
-PowerShell:
-
-```powershell
-$env:PNPM_VERSION = (Get-Content -Raw -Encoding utf8 package.json | ConvertFrom-Json).packageManager.Substring(5)
-Invoke-WebRequest https://get.pnpm.io/install.ps1 -OutFile "$env:TEMP/install-pnpm.ps1"
-& "$env:TEMP/install-pnpm.ps1"
-```
-
-POSIX shell:
+Use Linux or macOS with Git, the Node.js version in `.nvmrc` and the exact pnpm version in `package.json` under `engines.pnpm`. CI and publication use the same pins. Bootstrap the standalone package manager from the repository root with the [official installer](https://pnpm.io/installation).
 
 ```sh
-export PNPM_VERSION=$(node -p "require('./package.json').packageManager.slice('pnpm@'.length)")
+PNPM_VERSION=$(node -p "require('./package.json').engines.pnpm")
+export PNPM_VERSION
 curl --fail --silent --show-error --location https://get.pnpm.io/install.sh --output /tmp/install-pnpm.sh
 sh /tmp/install-pnpm.sh
 ```
 
-Open a new terminal after installation. If an older pnpm shadows the standalone executable, inspect its location before removing it; `corepack disable pnpm` removes Corepack's pnpm/pnpx shims while preserving its other managers. On Windows, `Get-Command pnpm -All` shows command precedence. Confirm `pnpm --version` matches the manifest pin.
+Open a new terminal and check `command -v pnpm` and `pnpm --version`. If a Corepack shim shadows the standalone executable, `corepack disable pnpm` removes its pnpm and pnpx shims while preserving other managers.
 
 After cloning, prepare the checkout with one command from the repository root:
 
@@ -39,7 +30,9 @@ Setup verifies Node, Git, the pinned pnpm version, and the existing hooks config
 
 Use the direct Node command for a new or stale checkout: it needs no installed project dependencies. The `pnpm run setup` alias runs the same script when dependencies are already current, but pnpm's `verifyDepsBeforeRun: error` can block that alias before the script starts. For everyday dependency installation, use `pnpm install`; checks and hooks fail on a stale installation instead of installing implicitly. Use `pnpm exec` for one-off local tools.
 
-`pnpm-workspace.yaml` configures this single package; it declares no subpackages. Dependency versions are saved exactly, only esbuild may run an installation script, and the default store and supply-chain protections remain enabled. Review dependency changes in `pnpm-lock.yaml`; its generated formatting belongs to pnpm. The pnpm line was adopted with an explicit exception to the project's technology maturity period to provide a native release flow without starting on a line nearing end of support.
+`pnpm-workspace.yaml` configures this single package; it declares no subpackages. Dependency versions are saved exactly, only esbuild may run an installation script, and the default store and supply-chain protections remain enabled. The exact `engines.pnpm` requirement checks the installed tool without resolving a second copy into the lockfile. The optional dependency filters keep only Linux and macOS binaries for esbuild and TypeScript.
+
+Regenerate dependency metadata with `pnpm install --lockfile-only` and verify with `pnpm ci --prod=false`. Review the generated `pnpm-lock.yaml` for both systems and commit it unchanged by the frozen install. The pnpm line was adopted with an explicit exception to the project's technology maturity period to provide a native release flow without starting on a line nearing end of support.
 
 ## Repository guide
 

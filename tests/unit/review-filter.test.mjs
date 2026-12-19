@@ -66,7 +66,10 @@ test('review hashes cover semantic frontmatter, body, examples and project-relat
     ),
     hash,
   );
-  assert.equal(reviewHash(source, path.replaceAll('/', '\\')), hash);
+  assert.notEqual(
+    reviewHash(source, '.conventions/api\\v2/test-focus.md'),
+    reviewHash(source, '.conventions/api/v2/test-focus.md'),
+  );
   assert.notEqual(
     reviewHash(source.replace('changing tests', 'writing tests'), path),
     hash,
@@ -137,7 +140,7 @@ test('invalid input or receipt fields are candidates with diagnostics and can ne
   }
 });
 
-test('record preserves BOM, CRLF, trigger comments, body bytes and unrelated files; repeat is idempotent', () => {
+test('record preserves BOM, line endings, trigger comments, body bytes and unrelated files; repeat is idempotent', () => {
   const original =
     '\uFEFF---\r\n# intro\r\ntrigger: ["Read when changing tests."] # retain this\r\n# tail\r\n---\r\n\r\n# Test focus\r\n\r\nOne behavior per test.\r\n';
   const state = memory({ [path]: original, 'notes/other.md': 'Unrelated\r\n' });
@@ -436,7 +439,7 @@ test('unsafe paths, aliases, linked targets and installed-package roots are reje
     '../outside.md',
     '.conventions/../outside.md',
     '/absolute.md',
-    'C:/absolute.md',
+    '.conventions//test-focus.md',
     '.conventions-other/test-focus.md',
     '.conventions/test-focus.txt',
   ]) {

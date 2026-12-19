@@ -66,13 +66,10 @@ export function resourceId(value, type, path) {
       path,
     );
   relativePath(value);
-  if (
-    value.includes('\\') ||
-    value.split('/').some((part) => portableKey(part) === '.git')
-  )
+  if (value.split('/').some((part) => portableKey(part) === '.git'))
     throw new EngineError(
       'RESOURCE_ID',
-      'Resource IDs must use contained portable paths without Git metadata.',
+      'Resource IDs must use contained POSIX paths without Git metadata.',
       2,
       path,
     );
