@@ -1,6 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { basename, resolve } from 'node:path';
+import { basename, resolve } from 'node:path/posix';
 import { regular, checkPath } from './lib.mjs';
 import * as nodeFs from 'node:fs';
 import { validateSkill } from '../../../../src/content.mjs';
@@ -24,6 +24,15 @@ export function inspectMetadata(pkg) {
   )
     throw new Error(
       'Invalid target package identity, version, license, or executable.',
+    );
+  if (
+    !Array.isArray(pkg.os) ||
+    pkg.os.length !== 2 ||
+    !pkg.os.includes('linux') ||
+    !pkg.os.includes('darwin')
+  )
+    throw new Error(
+      'Expected Linux and macOS as the supported operating systems.',
     );
   if (!Array.isArray(pkg.files) || !pkg.files.length || !pkg.engines?.node)
     throw new Error('Missing package delivery/runtime contract.');
@@ -97,7 +106,7 @@ export function readArchive(bytes) {
     if (
       type !== '0' ||
       !name.startsWith('package/') ||
-      name.includes('\\') ||
+      /[\x00-\x1f]/u.test(name) ||
       name.split('/').some((part) => !part || part === '.' || part === '..')
     )
       throw new Error(`Unsafe archive entry: ${name}`);
@@ -205,7 +214,7 @@ export function inspectArchive(bytes, expected, prepared) {
     throw new Error(
       'Executable shebang/readability or safe archive mode is invalid.',
     );
-  // Package managers supply executable permissions and platform shims at install.
+  // Package managers supply executable permissions at install.
   const prefix = 'package/dist/assets/skills/';
   for (const path of files.keys()) {
     if (

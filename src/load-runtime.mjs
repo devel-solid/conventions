@@ -1,17 +1,13 @@
 import * as nodeFs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { resolve, dirname, join } from 'node:path';
+import { basename, resolve, dirname, join } from 'node:path/posix';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BUILD_SKILL, RUNTIME } from './product.mjs';
 
 const fold = (value) => value.normalize('NFC').toLowerCase();
-// Git may convert LF to CRLF on checkout. Preserve all other text, including BOM.
-const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
 export function digest(bytes) {
-  const text = typeof bytes === 'string' ? bytes : utf8.decode(bytes);
-  return createHash('sha256')
-    .update(text.replaceAll('\r\n', '\n'))
-    .digest('hex');
+  return createHash('sha256').update(bytes).digest('hex');
 }
 
 function safeFile(file, projectRoot, fs) {
@@ -38,7 +34,7 @@ function safeFile(file, projectRoot, fs) {
     )
       throw new Error('Unsafe linked, aliased, or nonregular skill path.');
     if (i > rootIndex) {
-      const actual = path.slice(chain[i - 1].length).replace(/^[/\\]/u, '');
+      const actual = basename(path);
       if (
         fs
           .readdirSync(chain[i - 1])

@@ -14,7 +14,7 @@ Bundled support links must resolve from each referring file, including links in 
 
 Active `file:` links in skill Markdown are rejected even if they appear to name the skill's own support: machine-local URLs do not travel with the bundle. Use relative support links. Parse the URL's fragment/query delimiters before decoding its path: `references/notes%23release.md#example` names the bundled file `notes#release.md` and fragment `example`, whereas `references/notes#release.md` names a different file and fragment. A trailing slash requires a directory; `references/note.md/` is invalid when `note.md` is a file, while `references/` is valid when that bundled directory exists. These strings are illustrative targets, not links to install.
 
-For workflow path checking, shell/console and JavaScript/TypeScript/Python code fences are executable examples; command-shaped inline code and paragraph lines are also checked. Put an intentionally invalid command in a `text` fence, or a literal document in a `markdown` fence. This inadequate command is teaching data:
+For workflow path checking, Unix shell, console, JavaScript, TypeScript and Python code fences are executable examples; command-shaped inline code and paragraph lines are also checked. Put an intentionally invalid command in a `text` fence, or a literal document in a `markdown` fence. This inadequate command is teaching data:
 
 ```text
 node .agents/skills/other/scripts/check.mjs

@@ -10,7 +10,6 @@
   "homepage": "https://github.com/devel-solid/conventions#readme",
   "bugs": "https://github.com/devel-solid/conventions/issues",
   "type": "module",
-  "packageManager": "pnpm@12.23.0",
   "bin": {
     "conventions": "dist/cli.js"
   },
@@ -27,16 +26,21 @@
     "build": "node scripts/clean-dist.mjs && tsc && node scripts/package-assets.mjs",
     "dogfood": "pnpm run build && node dist/cli.js install --repo-root . && node .agents/skills/conventions-build/scripts/build-agents.mjs sync --repo-root .",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write src skills scripts tests/unit package.json pnpm-workspace.yaml tsconfig.json .conventions README.md CONTRIBUTING.md \"docs/**/*.md\" \".github/workflows/*.yml\" \".agents/skills/conventions-publish/**/*\"",
-    "format:check": "prettier --check src skills scripts tests/unit package.json pnpm-workspace.yaml tsconfig.json .conventions README.md CONTRIBUTING.md \"docs/**/*.md\" \".github/workflows/*.yml\" \".agents/skills/conventions-publish/**/*\"",
+    "format": "prettier --write src skills scripts tests/unit package.json pnpm-workspace.yaml tsconfig.json .conventions README.md CONTRIBUTING.md \"docs/**/*.md\" \".github/workflows/*.yml\" \".agents/skills/conventions-{ci,publish}/**/*\"",
+    "format:check": "prettier --check src skills scripts tests/unit package.json pnpm-workspace.yaml tsconfig.json .conventions README.md CONTRIBUTING.md \"docs/**/*.md\" \".github/workflows/*.yml\" \".agents/skills/conventions-{ci,publish}/**/*\"",
     "test": "tsc && node scripts/test.mjs",
     "check:resources": "node scripts/check-resources.mjs",
     "check": "pnpm run typecheck && pnpm run format:check && pnpm test && pnpm run check:resources",
     "setup": "node scripts/setup.mjs",
     "prepack": "pnpm run build"
   },
+  "os": [
+    "linux",
+    "darwin"
+  ],
   "engines": {
-    "node": "^22.0.0 || ^24.0.0 || ^26.0.0"
+    "node": "^22.0.0 || ^24.0.0 || ^26.0.0",
+    "pnpm": "12.23.0"
   },
   "devDependencies": {
     "@types/node": "22.20.5",

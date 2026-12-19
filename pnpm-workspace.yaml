@@ -2,5 +2,13 @@ engineStrict: true
 saveExact: true
 verifyDepsBeforeRun: error
 
+ignoredOptionalDependencies:
+  - '@esbuild/*'
+  - '!@esbuild/linux-*'
+  - '!@esbuild/darwin-*'
+  - '@typescript/typescript-*'
+  - '!@typescript/typescript-linux-*'
+  - '!@typescript/typescript-darwin-*'
+
 allowBuilds:
   esbuild: true

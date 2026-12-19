@@ -1,6 +1,6 @@
 import { PACKAGE_NAME } from './product.mjs';
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { join } from 'node:path/posix';
 import {
   EngineError,
   CONVENTION_ROOT,
@@ -128,18 +128,11 @@ function effectBuilder(io, root) {
     for (const path of removedFiles) remove(path);
     for (const path of removedDirectories)
       effects.push({ path, action: 'delete', directory: true });
-    const removed = new Set(
-      [...removedFiles, ...removedDirectories].map((p) =>
-        containedPath(root, p),
-      ),
+    const removed = [...removedFiles, ...removedDirectories].map((p) =>
+      containedPath(root, p),
     );
     const hidden = (absolute) =>
-      [...removed].some(
-        (p) =>
-          absolute === p ||
-          absolute.startsWith(p + '/') ||
-          absolute.startsWith(p + '\\'),
-      );
+      removed.some((p) => absolute === p || absolute.startsWith(p + '/'));
     const prospective = {
       ...io,
       info: (absolute) => (hidden(absolute) ? undefined : io.info(absolute)),

@@ -8,10 +8,9 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 export function setup({
   run = spawnSync,
   nodeVersion = process.versions.node,
-  platform = process.platform,
-  packageManager = JSON.parse(
+  pnpmVersion = JSON.parse(
     readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-  ).packageManager,
+  ).engines.pnpm,
   log = console.log,
   error = console.error,
 } = {}) {
@@ -25,22 +24,14 @@ export function setup({
       stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
       encoding: 'utf8',
     });
-  const pnpm = (args, capture = false) =>
-    platform === 'win32'
-      ? invoke('cmd.exe', ['/d', '/s', '/c', 'pnpm.cmd', ...args], capture)
-      : invoke('pnpm', args, capture);
-
   if (invoke('git', ['--version']).status !== 0) {
     error('Install Git and make its executable available on PATH.');
     return 2;
   }
-  const version = pnpm(['--version'], true);
-  if (
-    version.status !== 0 ||
-    `pnpm@${version.stdout.trim()}` !== packageManager
-  ) {
+  const version = invoke('pnpm', ['--version'], true);
+  if (version.status !== 0 || version.stdout.trim() !== pnpmVersion) {
     error(
-      `Install ${packageManager} and make pnpm available on PATH, then rerun setup.`,
+      `Install pnpm@${pnpmVersion} and make pnpm available on PATH, then rerun setup.`,
     );
     return 2;
   }
@@ -57,7 +48,7 @@ export function setup({
   }
 
   log('Installing dependencies from the frozen lockfile...');
-  const install = pnpm(['ci', '--prod=false']);
+  const install = invoke('pnpm', ['ci', '--prod=false']);
   if (install.status !== 0) {
     error(
       'Dependency installation failed; hook configuration and checks were not run.',
@@ -77,7 +68,7 @@ export function setup({
     return hook.status ?? 1;
   }
   log('Git pre-push hook configured in .githooks. Running checks...');
-  const checks = pnpm(['run', 'check']);
+  const checks = invoke('pnpm', ['run', 'check']);
   if (checks.status !== 0) {
     error(
       'Dependencies installed and hook configured, but checks failed. Fix the reported errors and rerun setup.',

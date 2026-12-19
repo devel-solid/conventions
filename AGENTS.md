@@ -226,6 +226,14 @@ File: `.conventions/unit-test-boundaries.md`
 - Read when selecting test boundaries, injected adapters, or fixtures for filesystem, Git, npm, and archive behavior.
 - Read when considering subprocess, installation, network, integration, or end-to-end coverage.
 
+### Unix execution
+
+File: `.conventions/unix-execution.md`
+
+- Read when choosing commands, shell syntax, or process launchers for development, CI, or release tooling.
+- Read when changing path handling, generated line endings, or assumptions about the host filesystem.
+- Read when declaring platform support or changing native dependency selection, examples, or package contents.
+
 ### Versioning
 
 File: `.conventions/versioning.md`

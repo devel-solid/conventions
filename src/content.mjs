@@ -81,7 +81,7 @@ function decodedLink(raw, base) {
   }
   if (/%[\da-f]{2}/iu.test(value))
     fail('RESOURCE_LINK', 'Ambiguous repeated URL encoding.', base);
-  return value.replaceAll('\\', '/');
+  return value;
 }
 
 function linkTarget(raw, base, portable = true) {
@@ -99,7 +99,10 @@ function linkTarget(raw, base, portable = true) {
         // Encoded path delimiters have already been decoded above. Re-escape
         // them for URL parsing so they remain part of the remote pathname.
         const url = new URL(
-          value.replaceAll('#', '%23').replaceAll('?', '%3F'),
+          value
+            .replaceAll('\\', '%5C')
+            .replaceAll('#', '%23')
+            .replaceAll('?', '%3F'),
         );
         return key(decodeURIComponent(url.pathname).replace(/^\//u, ''));
       } catch {
@@ -128,12 +131,6 @@ function workflowSources(text) {
     'zsh',
     'fish',
     'console',
-    'powershell',
-    'pwsh',
-    'ps1',
-    'cmd',
-    'bat',
-    'batch',
     'js',
     'javascript',
     'mjs',
@@ -144,7 +141,7 @@ function workflowSources(text) {
     'py',
   ]);
   const command =
-    /^\s*(?:[$>]\s+)?(?:node(?:\.exe)?|npm|npx|pnpm|yarn|bun|deno|python(?:3)?|pwsh|powershell|cmd|bash|sh|zsh|fish)\b/iu;
+    /^\s*(?:\$\s+)?(?:node|npm|npx|pnpm|yarn|bun|deno|python(?:3)?|bash|sh|zsh|fish)(?=\s|$)/u;
   const sources = [];
   function visit(node) {
     if (node.type === 'code') {

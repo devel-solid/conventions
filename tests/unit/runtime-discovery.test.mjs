@@ -9,7 +9,7 @@ const entry =
 const base = '.agents/skills/conventions-build';
 function fixture(files = {}) {
   const state = memory({
-    '.agents/skills/conventions-optimize/SKILL.md': 'Optimize',
+    '.agents/skills/conventions-optimize/SKILL.md': 'Optimize\n',
     [`${base}/SKILL.md`]: entry,
     [`${base}/scripts/lib/index.mjs`]: 'export const local = true;\n',
     ...files,
@@ -40,7 +40,7 @@ function fixture(files = {}) {
 
 const expected = {
   caller: 'conventions-optimize',
-  entry: digest('Optimize'),
+  entry: digest('Optimize\n'),
   build: digest(entry),
   runtime: digest('export const local = true;\n'),
 };
@@ -56,20 +56,21 @@ test('the resolver loads only a matching local runtime', async () => {
   assert.ok(url.endsWith(base + '/scripts/lib/index.mjs'));
   assert.equal(state.writes.length, 0);
 });
-test('Git CRLF conversion preserves stamped entries and runtime integrity', async () => {
-  const state = fixture({
-    [base + '/SKILL.md']: entry.replaceAll('\n', '\r\n'),
-    [base + '/scripts/lib/index.mjs']: 'export const local = true;\r\n',
-  });
-  await discover(state, async () => true);
-  assert.equal(digest('Ação\r\n'), digest('Ação\n'));
-  assert.notEqual(digest('Ação\r'), digest('Ação\n'));
+test('a line ending edit to any pinned file blocks import and reports repair', async () => {
+  for (const path of [
+    '.agents/skills/conventions-optimize/SKILL.md',
+    base + '/SKILL.md',
+    base + '/scripts/lib/index.mjs',
+  ]) {
+    const state = fixture();
+    state.put(path, state.text(path).replaceAll('\n', '\r\n'));
+    await assert.rejects(
+      discover(state, () => assert.fail('Unexpected import')),
+      /conventions install.*Mismatched resource/,
+    );
+    assert.equal(state.writes.length, 0);
+  }
   assert.notEqual(digest('\uFEFFAção\n'), digest('Ação\n'));
-  state.put(base + '/scripts/lib/index.mjs', 'export const local = false;\r\n');
-  await assert.rejects(
-    discover(state, async () => true),
-    /Mismatched resource/,
-  );
 });
 test('runtime discovery checks ancestor types without listing outside the project', async () => {
   const state = fixture();

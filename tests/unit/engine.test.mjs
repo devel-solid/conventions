@@ -133,14 +133,28 @@ test('legacy scalar triggers explain conversion and leave authored input unchang
   }
 });
 
-test('portable paths reject escapes, reserved names and aliases', () => {
+test('Unix paths preserve literal components during discovery and rendering', async () => {
+  const paths = ['reports:daily', 'releases.', 'a/b', 'a\\b'].map(
+    (dir) => '.conventions/' + dir + '/testing.md',
+  );
+  const state = client(
+    Object.fromEntries(paths.map((path) => [path, convention()])),
+  );
+  assert.equal((await invoke(state)).exitCode, 0);
+  const index = state.text('AGENTS.md');
+  for (const path of paths) assert.ok(index.includes(path), path);
+});
+
+test('relative paths reject escapes, control characters and aliases', () => {
   for (const path of [
+    '',
+    '/outside',
     '../escape',
-    'C:/drive',
-    'x/NUL.md',
     'a/../b',
     'a//b',
-    'a.',
+    './a',
+    'a\nb',
+    'a\0b',
   ])
     assert.throws(() => relativePath(path));
   for (const paths of [
@@ -478,7 +492,7 @@ test('install previews directory creation and skill replacement while preserving
   );
 });
 
-test('repeated operations preserve authored convention bytes including BOM, CRLF and whitespace', async () => {
+test('repeated operations preserve authored convention bytes including BOM, line endings and whitespace', async () => {
   const path = '.conventions/team/regras-gerais.md';
   const authored = bytes(
     '\ufeff---\r\ntrigger:\r\n  - "Leia ao revisar."\r\n---\r\n\r\n# Regras gerais\r\n\r\n日本語の本文。  \r\n\r\n',

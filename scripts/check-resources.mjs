@@ -7,7 +7,9 @@ import { disk, execute, PRODUCT_SKILLS, walk } from '../src/index.mjs';
 import { validate } from '../.agents/skills/conventions-publish/scripts/check.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const temporary = fs.mkdtempSync(join(tmpdir(), 'conventions-resources-'));
+const temporary = fs.mkdtempSync(
+  join(fs.realpathSync(tmpdir()), 'conventions-resources-'),
+);
 try {
   await packageAssets(root, {
     output: temporary,

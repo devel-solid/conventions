@@ -11,7 +11,7 @@ trigger:
 
 - Recognize an existing installation from at least one product SKILL.md with its matching name, exact generatedBy package identity, and valid semantic generatorVersion. Install can recover missing siblings and entrypoints in a recognized set. First installation accepts missing or empty target directories. A nonempty tree without an entrypoint requires a recognized sibling. A present entrypoint with invalid ownership always blocks installation. Preserve foreign or ambiguous resource content rather than adopting it. Do not add installation manifests, markers, or configuration.
 
-- Validate roles, inputs, paths, source integrity, and collisions before mutation. Reject symbolic links, junctions, special files, path escapes, and portable filename collisions. Preserve unmarked handwritten root instructions and unrelated paths.
+- Validate roles, inputs, paths, source integrity, and collisions before mutation. Reject symbolic links, special files, path escapes, and filename collisions after case and Unicode normalization. Preserve unmarked handwritten root instructions and unrelated paths.
 
 - Accept regular files with multiple hard links only when reading the running CLI's bundled product skills. Install independent copies and reject hard-linked files in project destinations, even during preview. For example, a bundled script may share storage with a package manager's store. Linking the project copy to that same file would let a local edit change the shared script.
 

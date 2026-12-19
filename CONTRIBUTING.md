@@ -5,29 +5,21 @@ This guide is for developing and releasing the package. To use conventions in yo
 - [Development setup and checks](#development)
 - [Repository guide](#repository-guide)
 - [Refresh local project resources](#refresh-local-project-resources)
+- [Integrate without publishing](#integrate-without-publishing)
 - [Publish a release](#publish-a-release)
 
 ## Development
 
-Requires Git, a Node.js version supported by `package.json`, and the exact pnpm version declared there. Use the development Node.js version pinned in `.nvmrc`; CI and publication read the same file. Bootstrap the standalone package manager from the repository root with the [official installer](https://pnpm.io/installation), without npm or Corepack.
-
-PowerShell:
-
-```powershell
-$env:PNPM_VERSION = (Get-Content -Raw -Encoding utf8 package.json | ConvertFrom-Json).packageManager.Substring(5)
-Invoke-WebRequest https://get.pnpm.io/install.ps1 -OutFile "$env:TEMP/install-pnpm.ps1"
-& "$env:TEMP/install-pnpm.ps1"
-```
-
-POSIX shell:
+Use Linux or macOS with Git, the Node.js version in `.nvmrc` and the exact pnpm version in `package.json` under `engines.pnpm`. CI and publication use the same pins. Bootstrap the standalone package manager from the repository root with the [official installer](https://pnpm.io/installation).
 
 ```sh
-export PNPM_VERSION=$(node -p "require('./package.json').packageManager.slice('pnpm@'.length)")
+PNPM_VERSION=$(node -p "require('./package.json').engines.pnpm")
+export PNPM_VERSION
 curl --fail --silent --show-error --location https://get.pnpm.io/install.sh --output /tmp/install-pnpm.sh
 sh /tmp/install-pnpm.sh
 ```
 
-Open a new terminal after installation. If an older pnpm shadows the standalone executable, inspect its location before removing it; `corepack disable pnpm` removes Corepack's pnpm/pnpx shims while preserving its other managers. On Windows, `Get-Command pnpm -All` shows command precedence. Confirm `pnpm --version` matches the manifest pin.
+Open a new terminal and check `command -v pnpm` and `pnpm --version`. If a Corepack shim shadows the standalone executable, `corepack disable pnpm` removes its pnpm and pnpx shims while preserving other managers.
 
 After cloning, prepare the checkout with one command from the repository root:
 
@@ -39,7 +31,9 @@ Setup verifies Node, Git, the pinned pnpm version, and the existing hooks config
 
 Use the direct Node command for a new or stale checkout: it needs no installed project dependencies. The `pnpm run setup` alias runs the same script when dependencies are already current, but pnpm's `verifyDepsBeforeRun: error` can block that alias before the script starts. For everyday dependency installation, use `pnpm install`; checks and hooks fail on a stale installation instead of installing implicitly. Use `pnpm exec` for one-off local tools.
 
-`pnpm-workspace.yaml` configures this single package; it declares no subpackages. Dependency versions are saved exactly, only esbuild may run an installation script, and the default store and supply-chain protections remain enabled. Review dependency changes in `pnpm-lock.yaml`; its generated formatting belongs to pnpm. The pnpm line was adopted with an explicit exception to the project's technology maturity period to provide a native release flow without starting on a line nearing end of support.
+`pnpm-workspace.yaml` configures this single package; it declares no subpackages. Dependency versions are saved exactly, only esbuild may run an installation script, and the default store and supply-chain protections remain enabled. The exact `engines.pnpm` requirement checks the installed tool without resolving a second copy into the lockfile. The optional dependency filters keep only Linux and macOS binaries for esbuild and TypeScript.
+
+Regenerate dependency metadata with `pnpm install --lockfile-only` and verify with `pnpm ci --prod=false`. Review the generated `pnpm-lock.yaml` for both systems and commit it unchanged by the frozen install. The pnpm line was adopted with an explicit exception to the project's technology maturity period to provide a native release flow without starting on a line nearing end of support.
 
 ## Repository guide
 
@@ -47,7 +41,7 @@ Use the direct Node command for a new or stale checkout: it needs no installed p
 | -------------------------------------------- | --------------------------------------------------------------------- |
 | `src/`, `skills/`, `scripts/`, `tests/unit/` | Package source, canonical skills, build support, and unit tests       |
 | `.conventions/`                              | Authored rules for working on this repository                         |
-| `.agents/skills/`                            | Installed product skills and the repository's local publication skill |
+| `.agents/skills/`                            | Installed product skills and local integration and publication skills |
 
 ## Refresh local project resources
 
@@ -62,11 +56,19 @@ pnpm run check
 
 `dogfood` builds the local CLI, refreshes this repository's installed skills, and synchronizes its `AGENTS.md` index. Commit generated resources along with their source changes.
 
+## Integrate without publishing
+
+Both delivery skills are local to this repository. They require an authenticated GitHub CLI (`gh`) with access to `devel-solid/conventions`. They check access before changes and stop if a required GitHub operation is unavailable. All GitHub interactions use `gh`, including `gh api`. Native Git handles source control over SSH.
+
+Ask `conventions-ci` to **“Integrate these changes into main without publishing.”** It removes only the clearly related OpenSpec change, prepares a scoped branch, runs dogfooding and checks, then commits, pushes and manages one protected PR. After merge it confirms the publication workflow skipped npm and cleans up the dedicated local and remote branches.
+
+The root `package.json` version must match current `main`. Other metadata can change. A version increase would trigger publication on merge, so the skill stops on a mismatch and leaves version decisions to an authorized release.
+
+For local work, ask **“Prepare and validate these changes locally only.”** Preparation can remove the related change and refresh generated files. It stops before commit, push or PR creation. Ask for a preview to inspect the plan without writes.
+
 ## Publish a release
 
-The publication skill requires an authenticated GitHub CLI (`gh`) with access to `devel-solid/conventions`. It checks access before cleanup or versioning and stops if a required GitHub operation is unavailable. All GitHub interactions use `gh`, including `gh api`. Native Git handles the branch over SSH.
-
-Ask the local `conventions-publish` skill to publish the completed work. It removes only the clearly related OpenSpec change, selects the root version, runs `pnpm run dogfood` and validates the result before committing to a branch. It opens or reuses one PR to `main`, waits for current checks and merges as soon as permitted, using auto-merge when safe.
+Ask `conventions-publish` to **“Publish a new version to npm.”** That single request covers the entire release. It reuses the integration steps from `conventions-ci`, removes only the clearly related OpenSpec change and sets the version before dogfooding. Version selection accounts for all changes since the last verified release, including work already merged without publication. It opens or reuses one PR to `main`, waits for current checks and merges as soon as permitted, using auto-merge when safe.
 
 **Merging a version increase publishes to npm.** Make the version and effect clear in the PR. The [publication workflow](.github/workflows/publish.yml) compares the two push revisions on protected `main`, skips unchanged versions and requires a matching merged PR for a release. PRs and tag pushes cannot publish.
 

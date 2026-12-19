@@ -1,7 +1,7 @@
 import { createRequire as createNodeRequire } from 'node:module'; const require = createNodeRequire(import.meta.url);
 
 // <define:__CONVENTIONS_RUNTIME__>
-var define_CONVENTIONS_RUNTIME_default = { caller: "conventions-build", entry: "0520781c7896f5dcfe4577d1a38b1837f6308f31a539d919c771ee7ba2b0ca61", build: "0520781c7896f5dcfe4577d1a38b1837f6308f31a539d919c771ee7ba2b0ca61", runtime: "50380c73e18acb8487a097d101c2539b628e16b3a3582cee20963017b38dfb61" };
+var define_CONVENTIONS_RUNTIME_default = { caller: "conventions-build", entry: "0520781c7896f5dcfe4577d1a38b1837f6308f31a539d919c771ee7ba2b0ca61", build: "0520781c7896f5dcfe4577d1a38b1837f6308f31a539d919c771ee7ba2b0ca61", runtime: "a9dd565ca05a72cef65cf34b5f0381415a138906bcd7e52e6ae7fa3b1b04daf6" };
 
 // skills/conventions-build/scripts/build-agents.mjs
 import { parseArgs } from "node:util";
@@ -11,7 +11,7 @@ import { pathToFileURL as pathToFileURL2 } from "node:url";
 // src/load-runtime.mjs
 import * as nodeFs from "node:fs";
 import { createHash } from "node:crypto";
-import { resolve, dirname, join } from "node:path";
+import { basename, resolve, dirname, join } from "node:path/posix";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 // src/product.mjs
@@ -34,10 +34,8 @@ var DISTRIBUTED_SUPPORT = {
 
 // src/load-runtime.mjs
 var fold = (value) => value.normalize("NFC").toLowerCase();
-var utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 function digest(bytes) {
-  const text = typeof bytes === "string" ? bytes : utf8.decode(bytes);
-  return createHash("sha256").update(text.replaceAll("\r\n", "\n")).digest("hex");
+  return createHash("sha256").update(bytes).digest("hex");
 }
 function safeFile(file, projectRoot, fs) {
   const absolute = resolve(file), chain = [];
@@ -55,7 +53,7 @@ function safeFile(file, projectRoot, fs) {
     if (stat.isSymbolicLink() || !leaf && !stat.isDirectory() || leaf && !stat.isFile() || stat.isFile() && stat.nlink > 1)
       throw new Error("Unsafe linked, aliased, or nonregular skill path.");
     if (i > rootIndex) {
-      const actual = path.slice(chain[i - 1].length).replace(/^[/\\]/u, "");
+      const actual = basename(path);
       if (fs.readdirSync(chain[i - 1]).some((name) => fold(name) === fold(actual) && name !== actual))
         throw new Error("Portable path alias in skill discovery.");
     }

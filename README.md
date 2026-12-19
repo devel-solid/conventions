@@ -8,7 +8,7 @@ Keep team conventions in Markdown and give coding agents an `AGENTS.md` index th
 
 ## Create your first convention and index
 
-You need **Node.js 22, 24, or 26**, [pnpm](https://pnpm.io/installation), and a coding agent that can use project skills under `.agents/skills/`.
+Use **Linux or macOS** with **Node.js 22, 24, or 26**, [pnpm](https://pnpm.io/installation), and a coding agent that can use project skills under `.agents/skills/`.
 
 **Already have an `AGENTS.md`?** Installation preserves it. Before generating an index, [move handwritten rules into conventions and preserve the original document separately](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#adopting-an-existing-project).
 

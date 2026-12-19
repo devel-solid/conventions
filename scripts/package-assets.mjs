@@ -6,7 +6,7 @@ import {
   NOTICES,
 } from '../src/product.mjs';
 import * as fs from 'node:fs';
-import { dirname, relative, resolve, sep } from 'node:path';
+import { dirname, relative, resolve } from 'node:path/posix';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { frontmatter } from '../src/markdown.mjs';
@@ -23,7 +23,7 @@ export function collectResources(root, io = fs) {
   function collect(source) {
     const absolute = containedPath(root, source);
     let current = root;
-    for (const part of relative(root, absolute).split(sep)) {
+    for (const part of relative(root, absolute).split('/')) {
       current = resolve(current, part);
       const stat = io.lstatSync(current);
       if (stat.isSymbolicLink() || (stat.isFile() && stat.nlink > 1))
@@ -136,6 +136,7 @@ export async function packageAssets(
       outfile: containedPath(output, destination),
       metafile: true,
       define,
+      minifyWhitespace: destination === shared,
       banner: {
         js: "import { createRequire as createNodeRequire } from 'node:module'; const require = createNodeRequire(import.meta.url);",
       },
@@ -143,7 +144,7 @@ export async function packageAssets(
       logLevel: 'silent',
     });
     for (const input of Object.keys(result.metafile.inputs)) {
-      if (!input.replaceAll('\\', '/').includes('node_modules/')) continue;
+      if (!input.includes('node_modules/')) continue;
       if (destination !== shared)
         throw new Error('Entrypoint duplicates a runtime dependency: ' + input);
       const owner = packageOf(resolve(root, input));
