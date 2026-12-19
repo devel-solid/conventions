@@ -1,3 +1,4 @@
+import { checkHooks } from './checkout-hooks.mjs';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -7,6 +8,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 
 export function setup({
   run = spawnSync,
+  io,
   nodeVersion = process.versions.node,
   pnpmVersion = JSON.parse(
     readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
@@ -47,6 +49,19 @@ export function setup({
     return 2;
   }
 
+  const git = (args) => {
+    const result = invoke('git', args, true);
+    if (result.status !== 0)
+      throw new Error('Unable to resolve the Git hooks directory.');
+    return result.stdout.trimEnd();
+  };
+  try {
+    checkHooks(root, git, io, configured.status === 1);
+  } catch (e) {
+    error(e.message);
+    return 2;
+  }
+
   log('Installing dependencies from the frozen lockfile...');
   const install = invoke('pnpm', ['ci', '--prod=false']);
   if (install.status !== 0) {
@@ -66,6 +81,12 @@ export function setup({
       'Dependencies installed, but Git pre-push hook configuration failed; checks were not run.',
     );
     return hook.status ?? 1;
+  }
+  try {
+    checkHooks(root, git, io);
+  } catch (e) {
+    error('Dependencies installed. ' + e.message);
+    return 2;
   }
   log('Git pre-push hook configured in .githooks. Running checks...');
   const checks = invoke('pnpm', ['run', 'check']);
