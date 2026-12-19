@@ -1,7 +1,7 @@
 import { createRequire as createNodeRequire } from 'node:module'; const require = createNodeRequire(import.meta.url);
 
 // <define:__CONVENTIONS_RUNTIME__>
-var define_CONVENTIONS_RUNTIME_default = { caller: "conventions-build", entry: "33b50b77de444409165507677b7dcd7b1df4d84a2a0cb092ec31c7b0c64b35ba", build: "33b50b77de444409165507677b7dcd7b1df4d84a2a0cb092ec31c7b0c64b35ba", runtime: "50380c73e18acb8487a097d101c2539b628e16b3a3582cee20963017b38dfb61" };
+var define_CONVENTIONS_RUNTIME_default = { caller: "conventions-build", entry: "0520781c7896f5dcfe4577d1a38b1837f6308f31a539d919c771ee7ba2b0ca61", build: "0520781c7896f5dcfe4577d1a38b1837f6308f31a539d919c771ee7ba2b0ca61", runtime: "50380c73e18acb8487a097d101c2539b628e16b3a3582cee20963017b38dfb61" };
 
 // skills/conventions-build/scripts/build-agents.mjs
 import { parseArgs } from "node:util";
