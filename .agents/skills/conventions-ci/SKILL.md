@@ -58,30 +58,26 @@ Use the [delivery helper](scripts/validate.mjs) from the repository root. Isolat
 ## Integrate through one protected PR
 
 - Find the exact branch and repository with `gh pr list --base main --head <branch> --state all`. Reuse the matching PR or create one with `gh pr create --draft --base main --head <branch>` and an explicit title and body stating the version and expected npm effect. Mark the authorized draft ready with `gh pr ready <number>` once complete.
-- Record the PR number, head branch and SHA, base SHA and evidence of exclusive branch ownership. Monitor `gh pr checks <number> --required`. Allow bounded discovery for missing checks. Wait for required success and reviews. Inspect failures and retry only transient ones on the same revision.
+- Record the PR number, head branch and SHA, base SHA and evidence of exclusive branch ownership. Run `node "$CI_SKILL/scripts/preflight.mjs" watch "$PR" "$BASE_SHA" "$HEAD_SHA"` to discover and monitor the required checks. On timeout, reassess the PR before resuming the same revision. Wait for required success and reviews. Inspect failures and retry only transient ones on the same revision.
 - Before merge run `node "$CI_SKILL/scripts/preflight.mjs" merge "$PR" "$BASE_SHA" "$HEAD_SHA"`. For releases append the exact target version and require the publisher's additional checks. Require fresh main protections, unchanged scope and the matching successful Actions run. Record its ID and attempt. Merge as soon as eligible with `gh pr merge <number> --match-head-commit <sha>` and an allowed strategy. Prefer `--merge` for head ancestry. Omit `--delete-branch` and never bypass protections.
 - Allow `--auto` only after those checks if supported and this operation controls all branch updates. Never bypass protections. Missing, pending, skipped, neutral, failed, cancelled or timed-out validation cannot authorize merge.
 - Monitor for closure, movement and disabled auto-merge. On head or base changes suspend pending auto-merge, discard previous results and recheck scope. Stop for unexpected work or unresolved conflicts. Safely update the branch, repeat affected version, generation and validation checks and refresh evidence in the same PR. Refer release conflicts to the publisher.
 - Use `gh pr view <number> --json state,mergedAt,mergeCommit,headRefName,headRefOid,baseRefName` to confirm GitHub actually merged the intended head into main and obtain the integrated commit SHA. A PR closed without merge ends this attempt, even during validation. Report closure without reopening, merging or starting publication.
 
-## Verify the outcome
+## Verify delivery and clean up
 
-Fetch main from the verified origin. For releases return the PR, branch ownership, reviewed head, base, validation attempt and merge evidence to the publisher. Wait for its artifact, annotated tag and npm byte verification before proceeding.
+Fetch main from the verified origin. Use exactly one command below from the Git root. For an authorized release append the publisher's exact version as the final argument. Omit it for standalone integration.
 
-Run the [outcome verifier](scripts/outcome.mjs) with the recorded revisions. For a verified release append the exact version and inspected SHA-512 integrity to this and both cleanup commands.
-
-```sh
-node "$CI_SKILL/scripts/outcome.mjs" "$PR" "$BASE_SHA" "$HEAD_SHA"
-```
-
-Standalone success requires the matching main push, unchanged version, successful plan and skipped npm job. Wait for a pending run with `gh run watch <id> --exit-status` and recheck. Bound discovery and back off. If evidence remains missing, conflicting or unsuccessful, report the merge separately and preserve branches. Never rerun publication to prove a skip.
-
-## Clean up the verified branch
-
-Only pass a branch recorded as dedicated exclusively to this operation. Preserve shared branches and uncertain ownership. Never infer ownership from a prefix. Use the [cleanup helper](scripts/cleanup.mjs) after verification. Use `plan` to inspect proposed effects without writes or `apply` for authorized automatic cleanup. Application rechecks the plan.
+- For normal delivery use [cleanup](scripts/cleanup.mjs) with the dedicated branch recorded for this operation. It verifies the outcome internally once before checking branch safety. Use `plan` instead of `apply` only for a requested cleanup preview.
+- For verification alone or uncertain branch ownership use [outcome](scripts/outcome.mjs) and preserve the branches. Never infer ownership from a prefix.
 
 ```sh
 node "$CI_SKILL/scripts/cleanup.mjs" apply "$BRANCH" "$PR" "$BASE_SHA" "$HEAD_SHA"
+node "$CI_SKILL/scripts/outcome.mjs" "$PR" "$BASE_SHA" "$HEAD_SHA"
 ```
 
-Report the PR, validation attempt, merge SHA, workflow attempt, version, npm outcome and each cleanup result. Preserve new work. If cleanup stops, reconcile current tips and retry only pending cleanup using the original identities. Never repeat delivery or force deletion.
+PR and main push discovery back off for up to two minutes. The helper watches an active main workflow to completion. If observation stops, reconcile its ID and attempt and resume the same revision. Missing registration never authorizes a new run.
+
+Standalone success requires unchanged version, a successful plan and a skipped npm job. Never rerun publication to prove a skip. For releases return the result to the publisher for reporting or recovery. Missing or conflicting evidence blocks cleanup.
+
+Report the PR, validation attempt, merge SHA, workflow attempt, version, npm outcome and each cleanup result. Preserve unexpected work. After partial cleanup resume with the same identities. A new invocation independently verifies delivery and retries only outstanding safe deletions. Never force deletion or repeat delivery.

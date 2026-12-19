@@ -44,6 +44,10 @@ function fixture() {
   const io = {
     pr,
     run,
+    now: () => 0,
+    wait: () => {
+      throw Error('unrelated run');
+    },
     root: '/repo',
     node: '24',
     pnpm: () => '12',
@@ -88,8 +92,8 @@ function fixture() {
   };
   return io;
 }
-test('only the exact successful main plan and skipped publish prove ordinary delivery', () => {
-  assert.equal(outcome(args, fixture()).npm, 'skipped');
+test('only the exact successful main plan and skipped publish prove ordinary delivery', async () => {
+  assert.equal((await outcome(args, fixture())).npm, 'skipped');
   for (const mutate of [
     (io) => (io.pr.state = 'CLOSED'),
     (io) => (io.pr.headRefOid = base),
@@ -102,38 +106,133 @@ test('only the exact successful main plan and skipped publish prove ordinary del
   ]) {
     const io = fixture();
     mutate(io);
-    assert.throws(() => outcome(args, io));
+    await assert.rejects(() => outcome(args, io));
   }
 });
-test('a release requires matching artifact, tag and registry evidence even after a green run', () => {
+const target = '1.1.0';
+const release = [...args, target];
+const testMerge = 'd'.repeat(40);
+function releaseFixture() {
   const io = fixture();
-  io.version = '1.1.0';
-  const release = [...args, io.version, integrity];
-  assert.throws(() => outcome(release, io), /Publish/);
-  const publish = io.run.jobs[1];
-  publish.conclusion = 'success';
-  publish.steps = [
-    'Download the approved PR tarball',
-    'Verify downloaded bytes, reconcile npm and bind the tag',
-    'Verify registry metadata, downloaded bytes and remote tag',
-  ].map((name) => ({ name, conclusion: 'success' }));
-  io.log =
-    'Verified PR artifact 20 from run 11 attempt 1 for @devel-solid/conventions@1.1.0 at ' +
-    merge +
-    ' with ' +
-    integrity;
-  assert.throws(() => outcome(release, io), /npm evidence/);
-  io.log +=
-    '\r\nRegistry identity and downloaded archive integrity verified for @devel-solid/conventions@1.1.0.';
-  assert.equal(outcome(release, io).npm, 'success');
-  assert.throws(() =>
-    outcome([...args, '1.1.0', integrity.replaceAll('a', 'b')], io),
+  io.version = target;
+  const job = io.run.jobs[1];
+  job.conclusion = 'success';
+  const prepare = 'Verify downloaded bytes, reconcile npm and bind the tag';
+  const verify = 'Verify registry metadata, downloaded bytes and remote tag';
+  job.steps = ['Download the approved PR tarball', prepare, verify].map(
+    (name) => ({ name, conclusion: 'success' }),
   );
+  const line = (job, step, message) =>
+    [job, step, '2026-12-19T22:20:55.4808214Z ' + message].join('\t');
+  const pkg = '@devel-solid/conventions@' + target;
+  io.log = [
+    line(
+      'plan',
+      'Check the version change, merged PR and validation attempt',
+      'PR #4, run 11, attempt 2, artifact 20',
+    ),
+    line(
+      job.name,
+      prepare,
+      'Verified PR artifact 20 from run 11 attempt 2 for ' +
+        pkg +
+        ' at ' +
+        merge +
+        ' with ' +
+        integrity,
+    ),
+    line(
+      job.name,
+      verify,
+      'Registry identity and downloaded archive integrity verified for ' +
+        pkg +
+        '.',
+    ),
+  ].join('\r\n');
+  io.inspection = line(
+    'package',
+    'Pack and inspect',
+    'Inspected ' + pkg + ' at ' + testMerge + ' with ' + integrity,
+  );
+  io.validation = {
+    id: 11,
+    run_attempt: 2,
+    path: '.github/workflows/node.yml',
+    event: 'pull_request',
+    display_title: 'Validate PR 4',
+    head_sha: head,
+    status: 'completed',
+    conclusion: 'success',
+    html_url: 'https://github.com/' + repo + '/actions/runs/11',
+  };
+  const gh = io.gh;
+  io.calls = [];
+  io.gh = (a) => {
+    io.calls.push(a.join(' '));
+    if (a[0] === 'api' && a[1].includes('/actions/')) {
+      assert.ok(a[1].endsWith('/runs/11/attempts/2'));
+      return JSON.stringify(io.validation);
+    }
+    if (a.includes('--log') && a[2] === '11') {
+      assert.equal(a[4], '2');
+      return io.inspection;
+    }
+    return gh(a);
+  };
+  return io;
+}
+
+test('delivery links different PR and final merge SHAs through the exact attempt and artifact', async () => {
+  const io = releaseFixture();
+  const result = await outcome(release, io);
+  assert.equal(result.npm, 'success');
+  assert.equal(result.merge, merge);
+  assert.deepEqual(result.validation, {
+    run: 11,
+    attempt: 2,
+    testMerge,
+    url: io.validation.html_url,
+  });
+  assert.equal(result.artifactId, 20);
+  assert.equal(result.integrity, integrity);
+  assert.equal(result.tag, 'conventions-v1.1.0');
+});
+test('missing or inconsistent release evidence blocks success even on green runs', async () => {
+  for (const mutate of [
+    (io) => (io.run.jobs[1].conclusion = 'skipped'),
+    (io) => io.run.jobs[1].steps.pop(),
+    (io) => (io.log = io.log.replace('PR #4', 'PR #5')),
+    (io) => (io.log = io.log.replace('artifact 20', 'artifact 21')),
+    (io) => (io.log = io.log.replace('attempt 2', 'attempt 3')),
+    (io) => (io.log = io.log.replace('run 11', 'run 12')),
+    (io) => (io.log = io.log.replace('Registry identity', 'missing')),
+    (io) => (io.log = io.log.replace(merge, head)),
+    (io) => (io.log += '\n' + io.log),
+    (io) => (io.inspection = ''),
+    (io) =>
+      (io.inspection = io.inspection.replace(
+        integrity,
+        'sha512-' + 'B'.repeat(86) + '==',
+      )),
+    (io) => (io.validation.run_attempt = 1),
+    (io) => (io.validation.head_sha = base),
+    (io) => (io.validation.conclusion = 'failure'),
+    (io) => (io.validation.path = 'unrelated'),
+    (io) => (io.validation.display_title = 'Validate PR 3'),
+    (io) => {
+      const gh = io.gh;
+      io.gh = (a) =>
+        gh(a).replaceAll('Integrity: sha512-', 'Integrity: mismatched-');
+    },
+  ]) {
+    const io = releaseFixture();
+    mutate(io);
+    await assert.rejects(outcome(release, io));
+  }
 });
 
 const apply = ['apply', 'topic', ...args];
-function checkout(patch = {}) {
-  const io = fixture();
+function checkout(patch = {}, io = fixture()) {
   const git = io.git,
     gh = io.gh;
   const state = {
@@ -146,7 +245,10 @@ function checkout(patch = {}) {
     ...patch,
   };
   io.gh = (command) => {
-    if (command[0] === 'api')
+    if (
+      command[0] === 'api' &&
+      (command.includes('--paginate') || command[1].includes('/branches/'))
+    )
       return command.includes('--paginate')
         ? state.open.flat().join('\n')
         : JSON.stringify({
@@ -196,11 +298,14 @@ function checkout(patch = {}) {
   return { io, state };
 }
 
-test('cleanup preview is read-only and application uses a fast-forward and exact deletion lease', () => {
+test('cleanup preview is read-only and application uses a fast-forward and exact deletion lease', async () => {
   const { io, state } = checkout();
-  assert.equal(cleanup(['plan', ...apply.slice(1)], io).remote, 'pending');
+  assert.equal(
+    (await cleanup(['plan', ...apply.slice(1)], io)).remote,
+    'pending',
+  );
   assert.deepEqual(state.writes, []);
-  const result = cleanup(apply, io);
+  const result = await cleanup(apply, io);
   assert.equal(result.local, 'removed');
   assert.equal(result.remote, 'removed');
   assert.deepEqual(state.writes, [
@@ -216,7 +321,7 @@ test('cleanup preview is read-only and application uses a fast-forward and exact
     ['branch', '-d', '--', 'topic'],
   ]);
 });
-test('cleanup preserves branches when ownership, use, ancestry or protection conflicts', () => {
+test('cleanup preserves branches when ownership, use, ancestry or protection conflicts', async () => {
   for (const patch of [
     { current: 'other' },
     { defaultBranch: 'topic' },
@@ -230,23 +335,26 @@ test('cleanup preserves branches when ownership, use, ancestry or protection con
     { noAncestry: true },
   ]) {
     const { io, state } = checkout(patch);
-    assert.throws(() => cleanup(apply, io));
+    await assert.rejects(() => cleanup(apply, io));
     assert.deepEqual(state.writes, []);
   }
   const { io, state } = checkout({ fail: 'merge' });
-  assert.throws(() => cleanup(apply, io), /Failed merge/);
+  await assert.rejects(() => cleanup(apply, io), /Failed merge/);
   assert.deepEqual(state.writes, [['switch', 'main']]);
-  assert.throws(() => cleanup(['apply', 'wrong', ...args], io), /dedicated/);
+  await assert.rejects(
+    () => cleanup(['apply', 'wrong', ...args], io),
+    /dedicated/,
+  );
 });
 
-test('a lookup failure never means remote absence', () => {
+test('a lookup failure never means remote absence', async () => {
   const { io, state } = checkout({ lookupError: true });
-  assert.throws(() => cleanup(apply, io), /lookup failed/);
+  await assert.rejects(() => cleanup(apply, io), /lookup failed/);
   assert.deepEqual(state.writes, []);
 });
-test('cleanup reports partial results and resumes after the last confirmed effect', () => {
+test('cleanup reports partial results and resumes after the last confirmed effect', async () => {
   const { io, state } = checkout({ localError: true });
-  assert.throws(
+  await assert.rejects(
     () => cleanup(apply, io),
     (e) => {
       const partial = JSON.parse(e.message);
@@ -255,20 +363,78 @@ test('cleanup reports partial results and resumes after the last confirmed effec
   );
   state.localError = false;
   state.writes = [];
-  assert.equal(cleanup(apply, io).remote, 'absent');
+  assert.equal((await cleanup(apply, io)).remote, 'absent');
   assert.deepEqual(state.writes, [['branch', '-d', '--', 'topic']]);
   state.writes = [];
-  assert.equal(cleanup(apply, io).local, 'absent');
+  assert.equal((await cleanup(apply, io)).local, 'absent');
   assert.deepEqual(state.writes, []);
 });
-test('remote failure retains local branch and a remote-only retry never deletes locally', () => {
+test('remote failure retains local branch and a remote-only retry never deletes locally', async () => {
   const { io, state } = checkout({ fail: 'push' });
-  assert.throws(() => cleanup(apply, io), /Failed push/);
+  await assert.rejects(() => cleanup(apply, io), /Failed push/);
   assert.equal(state.local, head);
   const retry = checkout({ current: 'main', main: merge, local: '' });
-  assert.equal(cleanup(apply, retry.io).local, 'absent');
+  assert.equal((await cleanup(apply, retry.io)).local, 'absent');
   assert.deepEqual(
     retry.state.writes.map(([op]) => op),
     ['push'],
   );
+});
+
+test('each operation verifies once, then checks fresh branch state without local npm queries', async () => {
+  for (const releasing of [true, false]) {
+    const { io, state } = checkout(
+      {},
+      releasing ? releaseFixture() : fixture(),
+    );
+    const calls = [];
+    const gh = io.gh;
+    io.gh = (a) => {
+      calls.push(a.join(' '));
+      return gh(a);
+    };
+    io.pnpm = (a) => {
+      assert.deepEqual(a, ['--version']);
+      return '12';
+    };
+    const command = releasing ? [...apply, target] : apply;
+    const result = await cleanup(command, io);
+    assert.equal(result.npm, releasing ? 'success' : 'skipped');
+    assert.equal(calls.filter((c) => c.startsWith('pr view')).length, 1);
+    assert.equal(calls.filter((c) => c.startsWith('run list')).length, 1);
+    assert.equal(
+      calls.filter((c) => c.includes('--log')).length,
+      releasing ? 2 : 0,
+    );
+    assert.equal(calls.filter((c) => c.includes('--paginate')).length, 3);
+    assert.equal(state.local, '');
+    assert.equal(state.remote, '');
+    await cleanup(command, io);
+    assert.equal(calls.filter((c) => c.startsWith('pr view')).length, 2);
+  }
+});
+test('new work and incomplete publication evidence prevent deletion', async () => {
+  for (const problem of ['new commit', 'missing proof', 'default changed']) {
+    const { io, state } = checkout({}, releaseFixture());
+    const gh = io.gh;
+    io.gh = (a) => {
+      if (
+        problem === 'new commit' &&
+        a.includes('--paginate') &&
+        state.current === 'main'
+      )
+        state.remote = base;
+      if (problem === 'default changed' && a.at(-1) === 'defaultBranchRef')
+        state.defaultBranch = 'topic';
+      return gh(a);
+    };
+    if (problem === 'missing proof') io.inspection = '';
+    await assert.rejects(
+      cleanup([...apply, target], io),
+      /moved|unique evidence|Default branch/,
+    );
+    assert.ok(state.writes.every(([op]) => ['merge', 'switch'].includes(op)));
+    assert.equal(state.local, head);
+    assert.ok(state.remote);
+  }
 });
