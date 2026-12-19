@@ -54,12 +54,21 @@ export function validateSkill(files, path) {
   exactKeys(
     f,
     ['name', 'description'],
-    ['license', 'metadata', 'allowed-tools'],
+    ['license', 'compatibility', 'metadata', 'allowed-tools'],
     path,
   );
-  for (const key of ['license', 'allowed-tools'])
+  for (const key of ['license', 'compatibility', 'allowed-tools'])
     if (f[key] !== undefined && typeof f[key] !== 'string')
       fail('SKILL_FRONTMATTER', `${key} must be a string.`, path);
+  if (
+    f.compatibility !== undefined &&
+    (!f.compatibility.trim() || [...f.compatibility].length > 500)
+  )
+    fail(
+      'SKILL_FRONTMATTER',
+      'compatibility must be nonblank and at most 500 characters.',
+      path,
+    );
   return { name: f.name, header };
 }
 

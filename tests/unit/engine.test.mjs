@@ -230,6 +230,23 @@ test('skill frontmatter validates required fields and keeps ordinary metadata an
     assert.throws(() => validateSkill(files, 'skills/review'));
 });
 
+test('skill compatibility accepts 1 to 500 Unicode characters when present', () => {
+  const validate = (value) =>
+    validateSkill(
+      {
+        'SKILL.md': skill(
+          'review',
+          `compatibility: ${JSON.stringify(value)}\n`,
+        ),
+      },
+      'skills/review',
+    ).header.fields.compatibility;
+  for (const value of ['x', 'Requires a CLI.', '𐐀'.repeat(500)])
+    assert.equal(validate(value), value);
+  for (const value of ['', '   ', 'x'.repeat(501), null, ['CLI']])
+    assert.throws(() => validate(value), { code: 'SKILL_FRONTMATTER' });
+});
+
 test('standard skill frontmatter rejects extension keys and non-string optional fields', () => {
   for (const extra of [
     'unknown: true\n',

@@ -1,0 +1,32 @@
+schema: spec-driven
+
+skillsScope: project
+
+context: |
+  All artifacts must be written in English.
+
+  OpenSpec purpose:
+    - Use OpenSpec to optimize and standardize the development workflow.
+    - Treat change artifacts as working documents for planning and implementation.
+    - This project does not archive changes.
+
+  Source of truth:
+    - Treat the repository as the authoritative source of truth.
+    - Prefer inspecting the actual implementation directly.
+    - Consult tests, schemas, configuration and documentation when relevant.
+    - Never assume OpenSpec artifacts reflect the current implementation.
+    - Distinguish implemented behavior from proposed changes.
+
+  During exploration:
+    - Read AGENTS.md to discover project conventions.
+    - Evaluate convention triggers against the subject being explored.
+    - Read applicable conventions in full before recommending solutions.
+    - Reassess applicable conventions as the exploration evolves.
+
+operations:
+  apply:
+    guidance:
+      - Verify assumptions against the current implementation.
+      - Report discrepancies between planning artifacts and the codebase.
+      - Conclude implementation with validation and a completion summary.
+      - Do not suggest archiving completed changes.
