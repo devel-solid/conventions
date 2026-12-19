@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import { access, cli, repo, sha } from './tools.mjs';
 import { checkVersion } from './check-version.mjs';
 
-const required = 'Conventions PR validation';
+import { required, runFields, watchChecks } from './discovery.mjs';
 export const prFields =
   'number,baseRefName,headRefName,headRefOid,baseRefOid,state,isCrossRepository,mergeCommit,url';
-export const runFields = 'databaseId,attempt,headSha,conclusion,status,url';
 
 function protections(io) {
   const rules = JSON.parse(
@@ -160,4 +159,17 @@ export function preflight(args, io) {
   assert.ok(run, 'Missing matching validation run');
   return { number, branch, version, run };
 }
-cli(import.meta.url, preflight);
+cli(import.meta.url, async (args, io) => {
+  if (args[0] !== 'watch') return preflight(args, io);
+  const [, number, base, head] = args;
+  assert.ok(
+    args.length === 4 &&
+      /^[1-9]\d*$/u.test(number) &&
+      sha.test(base) &&
+      sha.test(head),
+    'Expected watch PR BASE HEAD',
+  );
+  access(io);
+  await watchChecks(io, number, base, head);
+  return { number, base, head, requiredChecksPassed: true };
+});

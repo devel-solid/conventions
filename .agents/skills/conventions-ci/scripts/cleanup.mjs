@@ -64,25 +64,12 @@ function remoteState(io, branch, head) {
   return remote;
 }
 
-export function cleanup([mode, branch, ...args], io) {
+export async function cleanup([mode, branch, ...args], io) {
   assert.ok(
     ['plan', 'apply'].includes(mode),
     'Expected plan or apply and dedicated branch',
   );
-  const verified = outcome(args, io);
-  const { head, defaultBranch } = verified;
-  assert.ok(
-    branch &&
-      branch === verified.branch &&
-      defaultBranch &&
-      branch !== defaultBranch &&
-      branch !== 'main' &&
-      !branch.startsWith('-'),
-    'Expected dedicated source branch',
-  );
-  const { git } = io;
-  const ref = 'refs/heads/' + branch;
-  git(['check-ref-format', ref]);
+  const verified = await outcome(args, io);
   const result = {
     ...verified,
     main: 'pending',
@@ -90,6 +77,27 @@ export function cleanup([mode, branch, ...args], io) {
     local: 'pending',
   };
   try {
+    const { head, defaultBranch } = verified;
+    assert.ok(
+      branch &&
+        branch === verified.branch &&
+        defaultBranch &&
+        branch !== defaultBranch &&
+        branch !== 'main' &&
+        !branch.startsWith('-'),
+      'Expected dedicated source branch',
+    );
+    const { git } = io;
+    const ref = 'refs/heads/' + branch;
+    git(['check-ref-format', ref]);
+    const currentDefault = JSON.parse(
+      io.gh(['repo', 'view', '--json', 'defaultBranchRef']),
+    ).defaultBranchRef?.name;
+    assert.equal(
+      currentDefault,
+      defaultBranch,
+      'Default branch changed during verification',
+    );
     const state = localState(io, branch, head);
     const main = git(['rev-parse', 'refs/remotes/origin/main']);
     assert.equal(

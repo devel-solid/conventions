@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { access, cli, repo, sha } from './tools.mjs';
 import { checkVersion } from './check-version.mjs';
-import { prFields, runFields } from './preflight.mjs';
+import { followPush } from './discovery.mjs';
+import { prFields } from './preflight.mjs';
 
-function job(run, name, result) {
-  const matches = run.jobs.filter((j) => j.name === name);
+function requireConclusion(items, name, result = 'success') {
+  const matches = items.filter((j) => j.name === name);
   assert.ok(
     matches.length === 1 && matches[0].conclusion === result,
     'Expected ' + name + ' ' + result,
@@ -12,54 +13,103 @@ function job(run, name, result) {
   return matches[0];
 }
 
-function verifyRelease(io, run, publish, merge, version, integrity) {
-  assert.match(
-    integrity,
-    /^sha512-[A-Za-z0-9+/]{86}==$/u,
-    'Missing verified archive integrity',
-  );
-  for (const name of [
-    'Download the approved PR tarball',
-    'Verify downloaded bytes, reconcile npm and bind the tag',
-    'Verify registry metadata, downloaded bytes and remote tag',
-  ]) {
-    assert.ok(
-      publish.steps.some(
-        (step) => step.name === name && step.conclusion === 'success',
-      ),
-      'Missing release step ' + name,
-    );
+function logLines(io, id, attempt) {
+  return io
+    .gh(['run', 'view', String(id), '--attempt', String(attempt), '--log'])
+    .split(/\r?\n/u);
+}
+
+// gh prefixes each log message with the job, step and timestamp.
+function evidence(lines, job, step, prefix) {
+  const start = job + '\t' + step + '\t';
+  const matches = lines
+    .filter((line) => line.startsWith(start))
+    .map((line) => line.slice(start.length).replace(/^\S+ /u, ''))
+    .filter((line) => line.startsWith(prefix));
+  assert.equal(matches.length, 1, 'Expected unique evidence from ' + step);
+  return matches[0];
+}
+
+function verifyRelease(io, run, publish, pr, merge, version) {
+  const prepare = 'Verify downloaded bytes, reconcile npm and bind the tag';
+  const verify = 'Verify registry metadata, downloaded bytes and remote tag';
+  for (const name of ['Download the approved PR tarball', prepare, verify]) {
+    requireConclusion(publish.steps, name);
   }
-  const log = io.gh([
-    'run',
-    'view',
-    String(run.databaseId),
-    '--attempt',
-    String(run.attempt),
-    '--log',
-  ]);
-  const artifact = log
-    .split(/\r?\n/u)
-    .find(
-      (line) =>
-        line.includes('Verified PR artifact ') &&
-        line.endsWith(
-          'for @devel-solid/conventions@' +
-            version +
-            ' at ' +
-            merge +
-            ' with ' +
-            integrity,
-        ),
+  const lines = logLines(io, run.databaseId, run.attempt);
+  const plan = evidence(
+    lines,
+    'plan',
+    'Check the version change, merged PR and validation attempt',
+    'PR #',
+  );
+  const match =
+    /^PR #([1-9]\d*), run ([1-9]\d*), attempt ([1-9]\d*), artifact ([1-9]\d*)$/u.exec(
+      plan,
     );
   assert.ok(
-    artifact &&
-      log.includes(
-        'Registry identity and downloaded archive integrity verified for @devel-solid/conventions@' +
-          version +
-          '.',
-      ),
-    'Missing verified artifact or npm evidence',
+    match && match[1] === String(pr.number),
+    'Missing or mismatched release plan',
+  );
+  const [runId, attempt, artifactId] = match.slice(2).map(Number);
+  assert.ok(
+    [runId, attempt, artifactId].every(Number.isSafeInteger),
+    'Invalid artifact identity',
+  );
+  const validation = JSON.parse(
+    io.gh([
+      'api',
+      'repos/' + repo + '/actions/runs/' + runId + '/attempts/' + attempt,
+    ]),
+  );
+  assert.ok(
+    validation.id === runId &&
+      validation.run_attempt === attempt &&
+      validation.path === '.github/workflows/node.yml' &&
+      validation.event === 'pull_request' &&
+      validation.display_title === 'Validate PR ' + pr.number &&
+      validation.head_sha === pr.headRefOid &&
+      validation.status === 'completed' &&
+      validation.conclusion === 'success',
+    'Mismatched PR validation attempt',
+  );
+  const pkg = '@devel-solid/conventions@' + version;
+  const inspection = evidence(
+    logLines(io, runId, attempt),
+    'package',
+    'Pack and inspect',
+    'Inspected ',
+  );
+  const inspected =
+    /^Inspected (\S+) at ([a-f0-9]{40}) with (sha512-[A-Za-z0-9+/]{86}==)$/u.exec(
+      inspection,
+    );
+  assert.ok(
+    inspected && inspected[1] === pkg,
+    'Missing or mismatched PR inspection',
+  );
+  const [, , testMerge, integrity] = inspected;
+  assert.ok(
+    evidence(lines, publish.name, prepare, 'Verified PR artifact ') ===
+      'Verified PR artifact ' +
+        artifactId +
+        ' from run ' +
+        runId +
+        ' attempt ' +
+        attempt +
+        ' for ' +
+        pkg +
+        ' at ' +
+        merge +
+        ' with ' +
+        integrity,
+    'Downloaded artifact differs from PR inspection',
+  );
+  const registry =
+    'Registry identity and downloaded archive integrity verified for ';
+  assert.ok(
+    evidence(lines, publish.name, verify, registry) === registry + pkg + '.',
+    'Missing npm evidence',
   );
   const tag = 'conventions-v' + version;
   const ref = JSON.parse(
@@ -83,16 +133,22 @@ function verifyRelease(io, run, publish, merge, version, integrity) {
     ['Integrity: ' + integrity],
     'Tag integrity mismatch',
   );
+  return {
+    validation: { run: runId, attempt, url: validation.html_url, testMerge },
+    artifactId,
+    tag,
+    integrity,
+  };
 }
 
-export function outcome(args, io) {
-  const [number, base, head, target, integrity] = args;
+export async function outcome(args, io) {
+  const [number, base, head, target] = args;
   assert.ok(
-    [3, 5].includes(args.length) &&
+    [3, 4].includes(args.length) &&
       /^[1-9]\d*$/u.test(number) &&
       sha.test(base) &&
       sha.test(head),
-    'Expected PR BASE HEAD [VERSION INTEGRITY]',
+    'Expected PR BASE HEAD [VERSION]',
   );
   const info = access(io);
   const pr = JSON.parse(io.gh(['pr', 'view', number, '--json', prFields]));
@@ -113,56 +169,21 @@ export function outcome(args, io) {
     'Unexpected pre-merge main',
   );
   const version = checkVersion(
-    args.length === 5 ? [base, merge, target] : [base, merge],
+    args.length === 4 ? [base, merge, target] : [base, merge],
     io.git,
   );
-  const runs = JSON.parse(
-    io.gh([
-      'run',
-      'list',
-      '--workflow',
-      'publish.yml',
-      '--event',
-      'push',
-      '--branch',
-      'main',
-      '--commit',
-      merge,
-      '--json',
-      runFields,
-    ]),
+  const run = await followPush(io, merge);
+  requireConclusion(run.jobs, 'plan');
+  const publish = requireConclusion(
+    run.jobs,
+    'Publish to npm',
+    target ? 'success' : 'skipped',
   );
-  assert.ok(
-    runs.length === 1 &&
-      runs[0].headSha === merge &&
-      Number.isSafeInteger(runs[0].databaseId),
-    'Missing or ambiguous push run',
-  );
-  const run = JSON.parse(
-    io.gh([
-      'run',
-      'view',
-      String(runs[0].databaseId),
-      '--json',
-      runFields + ',jobs,event,headBranch',
-    ]),
-  );
-  assert.ok(
-    run.databaseId === runs[0].databaseId &&
-      Number.isSafeInteger(run.attempt) &&
-      run.attempt > 0 &&
-      run.attempt === runs[0].attempt &&
-      run.headSha === merge &&
-      run.event === 'push' &&
-      run.headBranch === 'main' &&
-      run.status === 'completed' &&
-      run.conclusion === 'success',
-    'Push run ' + runs[0].databaseId + ' pending, changed or unsuccessful',
-  );
-  job(run, 'plan', 'success');
-  const publish = job(run, 'Publish to npm', target ? 'success' : 'skipped');
-  if (target) verifyRelease(io, run, publish, merge, target, integrity);
+  const release = target
+    ? verifyRelease(io, run, publish, pr, merge, target)
+    : {};
   return {
+    ...release,
     pr: pr.number,
     branch: pr.headRefName,
     defaultBranch: info.defaultBranchRef?.name,
