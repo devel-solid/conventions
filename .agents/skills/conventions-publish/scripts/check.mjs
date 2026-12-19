@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -26,6 +27,12 @@ import {
   preparedFiles,
 } from './candidate.mjs';
 export { readArchive, inspectArchive, inspectMetadata };
+export function verifyPack(packed, candidate, archive) {
+  assert.equal(resolve(packed.filename), resolve(archive));
+  for (const key of ['name', 'version', 'integrity'])
+    assert.equal(packed[key], candidate[key], `Pack mismatch: ${key}`);
+}
+
 export function validate(start = process.cwd(), options = {}, io = fs) {
   const root = packageRoot(start, io);
   const file = resolve(root, 'package.json');

@@ -1,24 +1,66 @@
 name: Node checks
-on: [push, pull_request]
+run-name: Validate PR ${{ github.event.pull_request.number }}
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
 jobs:
-  unit:
+  package:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Install the pinned pnpm standalone
-        run: |
-          PNPM_VERSION=$(node -p "require('./package.json').packageManager.slice('pnpm@'.length)")
-          export PNPM_VERSION
-          curl --fail --silent --show-error --location https://get.pnpm.io/install.sh --output "$RUNNER_TEMP/install-pnpm.sh"
-          sh "$RUNNER_TEMP/install-pnpm.sh"
-          echo "PNPM_HOME=$HOME/.local/share/pnpm" >> "$GITHUB_ENV"
-          echo "$HOME/.local/share/pnpm/bin" >> "$GITHUB_PATH"
-      - uses: actions/setup-node@v7.1.0
         with:
-          node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      - name: Verify the pinned package manager
-        run: test "$(pnpm --version)" = "$(node -p "require('./package.json').packageManager.slice('pnpm@'.length)")"
-      - run: pnpm ci
-      - run: pnpm run check
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-tools
+      - name: Validate version
+        id: version
+        run: node .agents/skills/conventions-publish/scripts/workflow.mjs version
+      - name: Install, check and build
+        run: |
+          pnpm ci --prod=false
+          pnpm run check
+          pnpm run build
+      - name: Pack and inspect
+        id: inspect
+        run: |
+          pnpm pack --ignore-scripts --json --out "$RUNNER_TEMP/devel-solid-conventions-$RELEASE_VERSION.tgz" > "$RUNNER_TEMP/pack.json"
+          node .agents/skills/conventions-publish/scripts/workflow.mjs inspect
+      - name: Store the inspected release
+        id: store
+        if: steps.version.outputs.release == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.inspect.outputs.archive }}
+          archive: false
+          if-no-files-found: error
+      - name: Confirm artifact storage
+        env:
+          RELEASE: ${{ steps.version.outputs.release }}
+          ARTIFACT_ID: ${{ steps.store.outputs.artifact-id }}
+          STORED: ${{ steps.store.outputs.artifact-digest }}
+          EXPECTED: ${{ steps.inspect.outputs.digest }}
+        run: |
+          if [[ "$RELEASE" != false ]]; then
+            test "$RELEASE" = true
+            test -n "$ARTIFACT_ID"
+            test -n "$EXPECTED"
+            test "$STORED" = "$EXPECTED"
+          fi
+
+  required:
+    name: Conventions PR validation
+    if: always()
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require successful validation
+        env:
+          RESULT: ${{ needs.package.result }}
+        run: test "$RESULT" = success

@@ -1,30 +1,72 @@
 import assert from 'node:assert/strict';
+import { components, increases } from './release.mjs';
 
-export function verifyTag(pkg, env, git) {
-  assert.equal(env.GITHUB_REPOSITORY, 'devel-solid/conventions');
-  assert.equal(env.GITHUB_EVENT_NAME, 'push');
-  assert.equal(env.GITHUB_REF_TYPE, 'tag');
-  assert.equal(pkg.name, '@devel-solid/conventions');
-  assert.match(pkg.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u);
-  assert.equal(env.RELEASE_TAG, 'conventions-v' + pkg.version);
-  const tag = 'refs/tags/' + env.RELEASE_TAG;
-  assert.equal(
-    git(['cat-file', '-t', tag]).trim(),
+function remoteTags(git) {
+  const refs = git([
+    'ls-remote',
+    '--refs',
+    '--tags',
+    'origin',
+    'refs/tags/conventions-v*',
+  ]).trim();
+  const tags = new Map();
+  if (refs)
+    for (const line of refs.split('\n')) {
+      const match = /^([a-f0-9]{40})\s+refs\/tags\/conventions-v(.+)$/u.exec(
+        line,
+      );
+      assert.ok(match, 'Invalid remote tag listing');
+      tags.set(match[2], match[1]);
+    }
+  return tags;
+}
+
+export function checkTag({ version, commit, integrity }, git) {
+  components(version);
+  assert.match(commit, /^[a-f0-9]{40}$/u);
+  assert.match(integrity, /^sha512-[A-Za-z0-9+/]{86}==$/u);
+  const tags = remoteTags(git);
+  const oid = tags.get(version);
+  if (oid) {
+    // Read the actual advertised tag object, independent of local ref names.
+    const annotation = git(['cat-file', 'tag', oid]);
+    assert.ok(
+      annotation.startsWith(
+        `object ${commit}\ntype commit\ntag conventions-v${version}\n`,
+      ),
+      'Release tag must identify this exact commit and version',
+    );
+    const lines = annotation
+      .split('\n')
+      .filter((line) => line.startsWith('Integrity:'));
+    assert.deepEqual(
+      lines,
+      ['Integrity: ' + integrity],
+      'Expected exactly one matching Integrity line',
+    );
+  }
+  return { exists: Boolean(oid), versions: [...tags.keys()] };
+}
+
+export function ensureTag(candidate, git) {
+  const { version, commit, integrity } = candidate;
+  const { exists, versions } = checkTag(candidate, git);
+  for (const prior of versions)
+    if (prior !== version) increases(prior, version);
+  if (exists) return;
+  const tag = 'conventions-v' + version;
+  git([
+    '-c',
+    'user.name=github-actions[bot]',
+    '-c',
+    'user.email=41898282+github-actions[bot]@users.noreply.github.com',
     'tag',
-    'Release tag must be annotated',
-  );
-  assert.equal(
-    git(['rev-parse', tag + '^{commit}']).trim(),
-    env.GITHUB_SHA,
-    'Release tag must identify this exact commit',
-  );
-  const lines = git(['for-each-ref', '--format=%(contents)', tag])
-    .split('\n')
-    .filter((line) => line.startsWith('Integrity:'));
-  assert.equal(lines.length, 1, 'Expected one Integrity line');
-  assert.match(lines[0], /^Integrity: sha512-[A-Za-z0-9+/]{86}==$/u);
-  return {
-    version: pkg.version,
-    integrity: lines[0].slice('Integrity: '.length),
-  };
+    '-a',
+    tag,
+    commit,
+    '-m',
+    `Conventions ${version}\n\nIntegrity: ${integrity}`,
+  ]);
+  git(['push', 'origin', 'refs/tags/' + tag]);
+  assert.ok(checkTag(candidate, git).exists, 'Remote tag creation unconfirmed');
 }
