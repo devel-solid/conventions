@@ -1,3 +1,4 @@
+import { requireUnused } from './release.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -6,6 +7,45 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout } from 'node:timers/promises';
 
+// A skipped upload or a confirmed rejection is safe to retry. Missing history
+// and interrupted upload steps leave the result unknown, even on a later 404.
+export function uploadRuledOut({ jobs }, sha) {
+  const job = jobs.find(
+    (item) => item.name === 'Publish to npm' && item.head_sha === sha,
+  );
+  const steps = job?.steps ?? [];
+  const upload = steps.find((step) => step.name === 'Upload if authorized');
+  return (
+    job?.conclusion === 'skipped' ||
+    upload?.conclusion === 'skipped' ||
+    (upload?.conclusion === 'failure' &&
+      steps.some(
+        (step) =>
+          step.name === 'Confirm rejected upload' &&
+          step.conclusion === 'success',
+      ))
+  );
+}
+
+export function shouldUpload(version, registry, tagged, attempt, previous) {
+  assert.ok(
+    registry.versions &&
+      typeof registry.versions === 'object' &&
+      !Array.isArray(registry.versions),
+    'Missing registry versions',
+  );
+  if (Object.hasOwn(registry.versions, version)) {
+    assert.ok(tagged, 'Published version has no remote release tag');
+    return false;
+  }
+  assert.ok(Number.isSafeInteger(attempt) && attempt > 0);
+  if (tagged && attempt === 1) return false;
+  for (let index = attempt - 1; index > 0; index--)
+    if (!previous(index)) return false;
+  requireUnused(version, registry, false);
+  return true;
+}
+
 export function canVerifyPublication(status, output) {
   return (
     status === 0 ||
@@ -13,6 +53,13 @@ export function canVerifyPublication(status, output) {
       status > 0 &&
       /\bERR_PNPM_PUBLISH_AVAILABILITY_TIMEOUT\b/u.test(output))
   );
+}
+
+export function uploadOutcome(status, log) {
+  if (canVerifyPublication(status, log))
+    return status === 0 ? 'accepted' : 'timeout';
+  if (/\bPUT\b.*\b(?:401|403)\b/iu.test(log)) return 'rejected';
+  return 'unknown';
 }
 
 export function registryQueryFailure(error) {
@@ -25,12 +72,17 @@ export function registryQueryFailure(error) {
       `Registry query failed (${code ?? 'transport error'}); verify the same version without publishing again.`,
     ),
     {
-      retryable: [
-        'E404',
-        'ERR_PNPM_NO_MATCHING_VERSION',
-        'ERR_PNPM_FETCH_404',
-        'ERR_PNPM_PACKAGE_NOT_FOUND',
-      ].includes(code),
+      retryable:
+        /^ERR_PNPM_FETCH_(429|5\d\d)$/u.test(code) ||
+        [
+          'ETIMEDOUT',
+          'ECONNRESET',
+          'EAI_AGAIN',
+          'E404',
+          'ERR_PNPM_NO_MATCHING_VERSION',
+          'ERR_PNPM_FETCH_404',
+          'ERR_PNPM_PACKAGE_NOT_FOUND',
+        ].includes(code ?? error.code),
     },
   );
 }
@@ -116,7 +168,15 @@ if (
         new URL(registry).origin,
         'Unexpected tarball registry',
       );
-      const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+      const response = await fetch(url, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(20000),
+      }).catch((error) => {
+        throw Object.assign(new Error('Registry download unavailable'), {
+          retryable: true,
+          cause: error,
+        });
+      });
       if (!response.ok) {
         await response.body?.cancel();
         throw Object.assign(

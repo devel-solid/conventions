@@ -1,4 +1,7 @@
-import { verifyTag } from '../../.agents/skills/conventions-publish/scripts/release-tag.mjs';
+import {
+  checkTag,
+  ensureTag,
+} from '../../.agents/skills/conventions-publish/scripts/release-tag.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve, dirname } from 'node:path';
@@ -10,6 +13,7 @@ import {
 } from '../../.agents/skills/conventions-publish/scripts/lib.mjs';
 import {
   parseArgs,
+  verifyPack,
   validate,
 } from '../../.agents/skills/conventions-publish/scripts/check.mjs';
 import {
@@ -17,6 +21,13 @@ import {
   inspectMetadata,
   readArchive,
 } from '../../.agents/skills/conventions-publish/scripts/candidate.mjs';
+
+import {
+  increases,
+  requireUnused,
+  planPush,
+} from '../../.agents/skills/conventions-publish/scripts/release.mjs';
+import { shouldUpload } from '../../.agents/skills/conventions-publish/scripts/verify-published.mjs';
 
 const root = resolve('fixture');
 function memory(entries) {
@@ -513,38 +524,203 @@ test('release inspection requires complete skill trees and compares every prepar
   );
 });
 
-test('only an annotated matching tag on the intended repository and commit can publish', () => {
-  const pkg = { name: '@devel-solid/conventions', version: '1.0.0' };
+test('release versions advance numerically and ordinary merges preserve the version', () => {
+  for (const [before, after] of [
+    ['1.0.9', '1.0.10'],
+    ['1.9.12', '1.10.0'],
+    ['1.99.99', '2.0.0'],
+  ]) {
+    assert.equal(increases(before, after), true);
+    assert.equal(increases(after, after), false);
+    assert.throws(() => increases(after, before), /regression/);
+  }
+  for (const invalid of [
+    null,
+    1,
+    '',
+    '1.02.3',
+    '1.2',
+    '1.0.0-beta',
+    'v1.2.3',
+    '9007199254740992.0.0',
+  ]) {
+    assert.throws(() => increases(invalid, '1.2.3'));
+    assert.throws(() => increases('1.2.3', invalid));
+  }
+});
+
+const registry = {
+  name: '@devel-solid/conventions',
+  'dist-tags': { latest: '1.0.9' },
+  versions: { '1.0.9': {}, '1.1.0': {} },
+};
+test('a new version must be free on GitHub and npm and newer than latest', () => {
+  requireUnused('1.0.10', registry, false);
+  assert.throws(() => requireUnused('1.0.10', registry, true), /Occupied/);
+  assert.throws(() => requireUnused('1.1.0', registry, false), /Occupied/);
+  assert.throws(() => requireUnused('1.0.8', registry, false), /regression/);
+  assert.throws(() => requireUnused('1.0.10', {}, false));
+});
+
+test('only a protected main push with a merged PR for this exact increase is eligible', () => {
+  const before = 'a'.repeat(40),
+    after = 'b'.repeat(40);
   const env = {
+    GITHUB_REF_PROTECTED: 'true',
+    GITHUB_SHA: after,
     GITHUB_REPOSITORY: 'devel-solid/conventions',
+    GITHUB_REF: 'refs/heads/main',
     GITHUB_EVENT_NAME: 'push',
-    GITHUB_REF_TYPE: 'tag',
-    GITHUB_SHA: 'commit',
-    RELEASE_TAG: 'conventions-v1.0.0',
   };
-  const integrity = 'sha512-' + 'a'.repeat(86) + '==';
-  const responses = {
-    'cat-file': 'tag',
-    'rev-parse': 'commit',
-    'for-each-ref': 'Release\nIntegrity: ' + integrity + '\n',
+  const event = { before, after, ref: env.GITHUB_REF, forced: false };
+  const pr = {
+    merged_at: '2026-10-15',
+    merge_commit_sha: after,
+    base: { ref: 'main', repo: { full_name: env.GITHUB_REPOSITORY } },
   };
-  const git = ([command]) => responses[command];
-  assert.deepEqual(verifyTag(pkg, env, git), {
-    version: pkg.version,
-    integrity,
-  });
-  for (const field of Object.keys(env))
-    assert.throws(() => verifyTag(pkg, { ...env, [field]: 'other' }, git));
-  for (const override of [
-    { 'cat-file': 'commit' },
-    { 'for-each-ref': 'Integrity: bad' },
-    { 'for-each-ref': responses['for-each-ref'].repeat(2) },
-  ])
-    assert.throws(() =>
-      verifyTag(
-        pkg,
-        env,
-        ([command]) => ({ ...responses, ...override })[command],
-      ),
+  const versionAt = (sha) => ({ [before]: '1.0.9', [after]: '1.0.10' })[sha];
+  const check = (
+    environment = {},
+    payload = {},
+    read = versionAt,
+    pulls = [pr],
+  ) =>
+    planPush(
+      { ...env, ...environment },
+      { ...event, ...payload },
+      read,
+      (sha) => {
+        assert.equal(sha, after);
+        return pulls;
+      },
     );
+  assert.equal(check(), pr);
+  assert.throws(() => check({}, {}, versionAt, [pr, pr]), /merged PR/);
+  assert.equal(
+    check({}, {}, () => '1.0.9', []),
+    false,
+  );
+  for (const key of Object.keys(env))
+    assert.throws(() => check({ [key]: 'other' }));
+  assert.throws(() => check({ GITHUB_REF: 'refs/tags/conventions-v1.0.10' }));
+  for (const payload of [
+    { forced: true },
+    { ref: 'refs/heads/dev' },
+    { before: undefined },
+    { after: before },
+    { before: '0'.repeat(40) },
+    { before: 'c'.repeat(40) },
+  ])
+    assert.throws(() => check({}, payload));
+  for (const version of ['0.1.0', '1.2', 'bad'])
+    assert.throws(() =>
+      check({}, {}, (sha) => (sha === after ? version : versionAt(sha))),
+    );
+  for (const pulls of [
+    [],
+    [{ ...pr, merged_at: null }],
+    [{ ...pr, merge_commit_sha: before }],
+    [{ ...pr, base: { ...pr.base, ref: 'branch' } }],
+    [{ ...pr, base: { ref: 'main', repo: { full_name: 'other' } } }],
+  ])
+    assert.throws(() => check({}, {}, versionAt, pulls), /merged PR/);
+});
+test('pack evidence must agree with the inspected archive and its generated stamps', () => {
+  const { pkg, entries } = completeArchive();
+  const candidate = inspectArchive(tar(entries), pkg);
+  const packed = { ...candidate, filename: resolve('candidate.tgz') };
+  verifyPack(packed, candidate, 'candidate.tgz');
+  for (const key of ['filename', 'name', 'version', 'integrity'])
+    assert.throws(() =>
+      verifyPack({ ...packed, [key]: 'other' }, candidate, 'candidate.tgz'),
+    );
+  const entry = entries.find((item) => item.name.endsWith('/SKILL.md'));
+  entry.body = entry.body.replace(
+    'generatorVersion: ' + pkg.version,
+    'generatorVersion: 0.1.0',
+  );
+  assert.throws(() => inspectArchive(tar(entries), pkg), /stale generated/);
+});
+const candidate = {
+  version: '1.0.10',
+  commit: 'c'.repeat(40),
+  integrity: 'sha512-' + 'a'.repeat(86) + '==',
+};
+const listing = 'd'.repeat(40) + '\trefs/tags/conventions-v1.0.10';
+const annotation = `object ${candidate.commit}\ntype commit\ntag conventions-v1.0.10\ntagger Bot\n\nIntegrity: ${candidate.integrity}\n`;
+test('an inspected version receives one annotated tag, then retries only inspect the remote', () => {
+  let remote = '';
+  const mutations = [];
+  const git = (args) => {
+    if (args[0] === 'ls-remote') return remote;
+    if (args[0] === 'cat-file') {
+      assert.deepEqual(args, ['cat-file', 'tag', 'd'.repeat(40)]);
+      return annotation;
+    }
+    mutations.push(args);
+    if (args[0] === 'push') remote = listing;
+  };
+  ensureTag(candidate, git);
+  ensureTag(candidate, git);
+  assert.equal(mutations.length, 2);
+  assert.deepEqual(mutations[0].slice(4), [
+    'tag',
+    '-a',
+    'conventions-v1.0.10',
+    candidate.commit,
+    '-m',
+    'Conventions 1.0.10\n\nIntegrity: ' + candidate.integrity,
+  ]);
+  assert.deepEqual(mutations[1], [
+    'push',
+    'origin',
+    'refs/tags/conventions-v1.0.10',
+  ]);
+});
+test('missing, conflicting, lightweight or stale tag evidence cannot authorize delivery', () => {
+  for (const key of Object.keys(candidate))
+    assert.throws(() => checkTag({ ...candidate, [key]: undefined }, () => ''));
+  for (const value of [
+    '',
+    annotation.replace(candidate.commit, 'e'.repeat(40)),
+    annotation.replace('1.0.10', '1.0.9'),
+    annotation.replace('Integrity:', 'Hash:'),
+    annotation.replace('sha512-a', 'sha512-b'),
+    annotation.repeat(2),
+  ]) {
+    const calls = [];
+    assert.throws(() =>
+      ensureTag(candidate, ([cmd]) => {
+        calls.push(cmd);
+        return cmd === 'ls-remote' ? listing : value;
+      }),
+    );
+    assert.deepEqual(calls, ['ls-remote', 'cat-file']);
+  }
+  assert.throws(
+    () => ensureTag(candidate, () => listing.replace('1.0.10', '1.0.11')),
+    /regression/,
+  );
+  assert.throws(() => ensureTag(candidate, () => ''), /unconfirmed/);
+});
+
+test('serialized candidates use fresh npm evidence even if an older retry runs last', () => {
+  const noHistory = () => assert.fail('first attempt');
+  const version = '1.0.10';
+  assert.equal(shouldUpload(version, registry, false, 1, noHistory), true);
+  const advanced = { ...registry, 'dist-tags': { latest: '1.1.0' } };
+  assert.throws(
+    () => shouldUpload(version, advanced, false, 1, noHistory),
+    /regression/,
+  );
+  assert.throws(
+    () => shouldUpload(version, advanced, true, 2, () => true),
+    /regression/,
+  );
+  assert.equal(shouldUpload('1.0.9', advanced, true, 2, noHistory), false);
+  assert.throws(
+    () => shouldUpload('1.0.9', advanced, false, 1, noHistory),
+    /no remote/,
+  );
+  assert.equal(shouldUpload('1.2.0', advanced, false, 1, noHistory), true);
 });

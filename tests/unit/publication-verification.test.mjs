@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
   canVerifyPublication,
+  uploadOutcome,
+  uploadRuledOut,
+  shouldUpload,
   registryQueryFailure,
   verifyPublished,
 } from '../../.agents/skills/conventions-publish/scripts/verify-published.mjs';
@@ -168,5 +171,84 @@ test('identity, integrity, authentication and corrupt archive failures cannot be
         ...io,
         wait: async () => assert.fail('Permanent failures must not retry'),
       }),
+    );
+});
+
+test('recovery only allows upload after a pre-upload interruption or an explicit rejection', () => {
+  const metadata = {
+    name: pkg.name,
+    versions: { '0.9.0': {} },
+    'dist-tags': { latest: '0.9.0' },
+  };
+  const sha = 'a'.repeat(40);
+  function history(conclusion, prepare = 'success', rejected = false) {
+    return {
+      jobs: [
+        {
+          name: 'Publish to npm',
+          head_sha: sha,
+          steps: [
+            {
+              name: 'Verify downloaded bytes, reconcile npm and bind the tag',
+              conclusion: prepare,
+            },
+            { name: 'Upload if authorized', conclusion },
+            {
+              name: 'Confirm rejected upload',
+              conclusion: rejected ? 'success' : 'skipped',
+            },
+          ],
+        },
+      ],
+    };
+  }
+  const resume = (...attempts) =>
+    shouldUpload(pkg.version, metadata, true, attempts.length + 1, (i) =>
+      uploadRuledOut(attempts[i - 1], sha),
+    );
+  const interrupted = history('skipped', 'cancelled');
+  assert.equal(resume(interrupted), true);
+  assert.equal(resume(history('skipped', 'success')), true);
+  assert.equal(resume(history('failure', 'success', true)), true);
+  assert.equal(resume(), false);
+  assert.equal(uploadRuledOut(interrupted, 'b'.repeat(40)), false);
+  assert.equal(resume({ jobs: [] }), false);
+  for (const result of ['success', 'failure', 'cancelled', null]) {
+    assert.equal(resume(history(result)), false);
+    assert.equal(resume(history(result), interrupted), false);
+    assert.equal(
+      shouldUpload(pkg.version, metadata, false, 2, () =>
+        uploadRuledOut(history(result), sha),
+      ),
+      false,
+    );
+  }
+  assert.equal(
+    shouldUpload(
+      pkg.version,
+      { ...metadata, versions: { [pkg.version]: published } },
+      true,
+      2,
+      () => assert.fail(),
+    ),
+    false,
+  );
+  assert.throws(() => shouldUpload(pkg.version, {}, true, 2, () => true));
+});
+
+test('an accepted timeout and unknown upload outcome use read-only recovery', () => {
+  assert.equal(uploadOutcome(0, ''), 'accepted');
+  assert.equal(
+    uploadOutcome(1, 'ERR_PNPM_PUBLISH_AVAILABILITY_TIMEOUT'),
+    'timeout',
+  );
+  assert.equal(uploadOutcome(1, 'PUT registry - 403 Forbidden'), 'rejected');
+  assert.equal(uploadOutcome(1, 'GET registry - 403 Forbidden'), 'unknown');
+  assert.equal(uploadOutcome(null, 'connection reset'), 'unknown');
+  for (const code of ['ERR_PNPM_FETCH_503', 'ERR_PNPM_FETCH_429', 'ETIMEDOUT'])
+    assert.equal(
+      registryQueryFailure({ stdout: JSON.stringify({ error: { code } }) })
+        .retryable,
+      true,
     );
 });
