@@ -76,6 +76,8 @@ After merge, Actions finds the successful PR attempt for the merged head. It che
 
 Keep the artifact available through merge and any retries. Before merging a delayed PR, check retention and rerun the full PR workflow if its artifact expired. Missing, stale, ambiguous or conflicting evidence after merge blocks delivery. Never rebuild, switch attempts or substitute another tarball during deployment. If npm may have accepted an upload, use read-only verification with the original integrity.
 
+After verifying npm delivery, the skill returns a clean release checkout to `main` and removes the dedicated release branch locally and on GitHub. It accepts a remote branch already deleted by GitHub. It preserves branches with new work or other users and reports pending cleanup separately. Resume cleanup without publishing again.
+
 ### Required controls
 
 Activate these controls with repository and npm settings authorization. Workflow files alone cannot enforce protected integration.
