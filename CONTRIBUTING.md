@@ -29,6 +29,8 @@ node scripts/setup.mjs
 
 Setup verifies Node, Git, the pinned pnpm version, and the existing hooks configuration. It then runs `pnpm ci --prod=false` to install dependencies including development tools from the frozen lockfile, configures the Git pre-push hook, and runs `pnpm run check`. Checks cover types, formatting, unit tests, and resources; pre-push and CI use the same gate. Setup stops at the first failure and reports which steps remain pending. Resolve the reported problem and rerun the same command; an existing custom `core.hooksPath` is preserved and must be resolved before setup can proceed.
 
+Verify that `git rev-parse --git-path hooks/pre-push` resolves to the executable `.githooks/pre-push`. Setup preserves custom hook paths and refuses to displace other hooks. Delivery checks report inactive hooks before changing the checkout. For an otherwise prepared checkout with no custom path or hooks, an explicit local repair can use `git config --local core.hooksPath .githooks` followed by the same path and executable checks.
+
 Use the direct Node command for a new or stale checkout: it needs no installed project dependencies. The `pnpm run setup` alias runs the same script when dependencies are already current, but pnpm's `verifyDepsBeforeRun: error` can block that alias before the script starts. For everyday dependency installation, use `pnpm install`; checks and hooks fail on a stale installation instead of installing implicitly. Use `pnpm exec` for one-off local tools.
 
 `pnpm-workspace.yaml` configures this single package; it declares no subpackages. Dependency versions are saved exactly, only esbuild may run an installation script, and the default store and supply-chain protections remain enabled. The exact `engines.pnpm` requirement checks the installed tool without resolving a second copy into the lockfile. The optional dependency filters keep only Linux and macOS binaries for esbuild and TypeScript.
@@ -60,9 +62,15 @@ pnpm run check
 
 Both delivery skills are local to this repository. They require an authenticated GitHub CLI (`gh`) with access to `devel-solid/conventions`. They check access before changes and stop if a required GitHub operation is unavailable. All GitHub interactions use `gh`, including `gh api`. Native Git handles source control over SSH.
 
-Ask `conventions-ci` to **“Integrate these changes into main without publishing.”** It removes only the clearly related OpenSpec change, prepares a scoped branch, runs dogfooding and checks, then commits, pushes and manages one protected PR. After merge it confirms the publication workflow skipped npm and cleans up the dedicated local and remote branches.
+Ask `conventions-ci` to **“Integrate these changes into main without publishing.”** It removes only clearly related OpenSpec changes, prepares a scoped branch, runs dogfooding and checks, then commits, pushes and manages one protected PR. After merge it confirms the publication workflow skipped npm and cleans up the dedicated local and remote branches.
+
+Both skills dogfood and run the full check once before committing the combined work. Focused tests belong to development. The pre-push hook reuses validation only for the intended commit tree and destination with a single-use reference valid for 15 minutes. If the candidate changes or the reference expires, validate again. Ordinary pushes still run the check, deletion-only pushes skip it and PR validation is independent.
 
 The root `package.json` version must match current `main`. Other metadata can change. A version increase would trigger publication on merge, so the skill stops on a mismatch and leaves version decisions to an authorized release.
+
+The local helpers check access and protections together and recheck mutable facts before merge. The agent manages PR decisions and monitors validation. After merge, a successful plan and a skipped npm job prove ordinary integration. A failed plan can also skip npm, so it leaves cleanup pending. The cleanup helper checks ownership, open PRs, worktrees, local edits and both branch tips. It preserves unexpected work and reports local and remote results separately.
+
+For multiple changes, name the intended scope in one request. Both skills verify the whole selection before removing anything. They prefer one commit per separable change in one PR and preserve unrelated changes and staging. If two changes share inseparable edits, they can share a commit.
 
 For local work, ask **“Prepare and validate these changes locally only.”** Preparation can remove the related change and refresh generated files. It stops before commit, push or PR creation. Ask for a preview to inspect the plan without writes.
 

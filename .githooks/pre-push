@@ -1,2 +1,2 @@
 #!/bin/sh
-exec pnpm run check
+exec node scripts/pre-push.mjs "$@"

@@ -8,6 +8,11 @@ function checkout({ hookPath, results = {}, ...options } = {}) {
   const messages = [];
   const errors = [];
   const exitCode = setup({
+    io: {
+      lstatSync: () => ({ isDirectory: () => true, isFile: () => true }),
+      accessSync() {},
+      readdirSync: () => ['pre-push.sample'],
+    },
     nodeVersion: '24.0.0',
     pnpmVersion: '12.23.0',
     log: (message) => messages.push(message),
@@ -19,6 +24,10 @@ function checkout({ hookPath, results = {}, ...options } = {}) {
       calls.push({ command, args, options: spawnOptions, operation });
       if (Object.hasOwn(results, operation)) return results[operation];
       if (operation === '--version') return { status: 0, stdout: '12.23.0\n' };
+      if (operation === 'git rev-parse --git-path hooks')
+        return { status: 0, stdout: hookPath ?? '.git/hooks' };
+      if (operation === 'git config --local core.hooksPath .githooks')
+        hookPath = '.githooks';
       if (operation === 'git config --get core.hooksPath')
         return hookPath === undefined
           ? { status: 1, stdout: '' }
@@ -39,8 +48,10 @@ test('setup installs development dependencies before enabling the hook and runni
         ['git', '--version'],
         ['pnpm', '--version'],
         ['git', 'config', '--get', 'core.hooksPath'],
+        ['git', 'rev-parse', '--git-path', 'hooks'],
         ['pnpm', 'ci', '--prod=false'],
         ['git', 'config', '--local', 'core.hooksPath', '.githooks'],
+        ['git', 'rev-parse', '--git-path', 'hooks'],
         ['pnpm', 'run', 'check'],
       ],
     );
@@ -121,4 +132,43 @@ test('check failure preserves its exit code and reports completed preparation', 
     /Dependencies installed and hook configured, but checks failed/,
   );
   assert.ok(!result.messages.some((message) => /Setup complete/.test(message)));
+});
+
+test('setup rejects missing, non-executable and displaced hooks before installing', () => {
+  const valid = {
+    lstatSync: () => ({ isDirectory: () => true, isFile: () => true }),
+    accessSync() {},
+  };
+  for (const io of [
+    {
+      ...valid,
+      lstatSync() {
+        throw new Error('missing hook');
+      },
+    },
+    {
+      ...valid,
+      accessSync() {
+        throw new Error('not executable');
+      },
+    },
+    { ...valid, readdirSync: () => ['pre-commit'] },
+  ]) {
+    const result = checkout({ io });
+    assert.equal(result.exitCode, 2);
+    assert.equal(
+      result.calls.some((call) => call.operation.startsWith('ci ')),
+      false,
+    );
+  }
+});
+test('setup verifies the effective hooks directory after configuration', () => {
+  const result = checkout({
+    results: {
+      'git rev-parse --git-path hooks': { status: 0, stdout: '.git/hooks' },
+    },
+  });
+  assert.equal(result.exitCode, 2);
+  assert.match(result.errors[0], /Inactive/);
+  assert.ok(!result.calls.some((call) => call.operation === 'run check'));
 });

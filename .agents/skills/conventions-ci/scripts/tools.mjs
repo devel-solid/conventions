@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { PACKAGE_NAME } from '../../../../src/product.mjs';
+
+export const repo = 'devel-solid/conventions';
+export const origin = 'git@github.com:' + repo + '.git';
+export const sha = /^[0-9a-f]{40}$/u;
+
+export function tools(run = spawnSync) {
+  function command(program, args, options = {}) {
+    const result = run(program, args, {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      ...options,
+      env: {
+        ...process.env,
+        GH_HOST: 'github.com',
+        GH_REPO: repo,
+        GH_PROMPT_DISABLED: '1',
+        ...options.env,
+      },
+    });
+    // Child output can contain credentials or private remote URLs.
+    if (result.status !== 0)
+      throw new Error(
+        program + ' ' + args[0] + ' failed. Check access and prerequisites.',
+      );
+    return result.stdout?.trimEnd();
+  }
+  return {
+    git: (args, opts) => command('git', args, opts),
+    gh: (args) => command('gh', args),
+    pnpm: (args) =>
+      command('pnpm', args, args[0] === 'run' ? { stdio: 'inherit' } : {}),
+    node: process.versions.node,
+    root: process.cwd(),
+    read: (path) => readFileSync(path, 'utf8'),
+  };
+}
+
+export function requireCheckout(io) {
+  assert.equal(
+    io.git(['rev-parse', '--show-toplevel']),
+    io.root,
+    'Run from the Git root',
+  );
+  for (const flags of [[], ['--push']]) {
+    assert.equal(
+      io.git(['remote', 'get-url', ...flags, '--all', 'origin']),
+      origin,
+      'Expected a single SSH origin for ' + repo,
+    );
+  }
+  const pkg = JSON.parse(io.read('package.json'));
+  assert.ok(
+    pkg.name === PACKAGE_NAME &&
+      !pkg.private &&
+      !pkg.workspaces &&
+      pkg.bin?.conventions === 'dist/cli.js',
+    'Expected the public source package',
+  );
+  assert.equal(
+    io.node,
+    io.read('.nvmrc').trim(),
+    'Use the pinned Node version',
+  );
+  assert.equal(
+    io.pnpm(['--version']),
+    pkg.engines.pnpm,
+    'Use the pinned pnpm version',
+  );
+}
+
+export function access(io) {
+  requireCheckout(io);
+  io.gh(['auth', 'status', '--active', '--hostname', 'github.com']);
+  const info = JSON.parse(
+    io.gh([
+      'repo',
+      'view',
+      '--json',
+      'nameWithOwner,isArchived,viewerPermission,defaultBranchRef',
+    ]),
+  );
+  assert.ok(
+    info.nameWithOwner === repo &&
+      info.isArchived === false &&
+      ['WRITE', 'MAINTAIN', 'ADMIN'].includes(info.viewerPermission),
+    'Expected write access to active ' + repo,
+  );
+  return info;
+}
+
+export function cli(url, action) {
+  if (!process.argv[1] || pathToFileURL(process.argv[1]).href !== url) return;
+  try {
+    console.log(JSON.stringify(action(process.argv.slice(2), tools())));
+  } catch (error) {
+    console.error(
+      error instanceof SyntaxError ? 'Invalid JSON evidence' : error.message,
+    );
+    process.exitCode = 1;
+  }
+}
