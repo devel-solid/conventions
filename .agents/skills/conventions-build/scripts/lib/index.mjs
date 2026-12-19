@@ -7721,6 +7721,9 @@ function assertProjectTarget(io, root) {
   }
 }
 function inspect(io, root, path, expected) {
+  return inspectPath(io, root, path, expected);
+}
+function inspectPath(io, root, path, expected, { bundled = false } = {}) {
   checkRoot(io, root);
   const normalized = relativePath(path);
   containedPath(root, normalized);
@@ -7743,8 +7746,9 @@ function inspect(io, root, path, expected) {
     current = join(current, part);
     const info = io.info(current);
     if (!info) return void 0;
-    const kind = index2 === parts.length - 1 ? expected : "directory";
-    if (info.kind === "link" || info.kind === "other" || info.kind === "file" && info.nlink > 1)
+    const leaf = index2 === parts.length - 1;
+    const kind = leaf ? expected : "directory";
+    if (info.kind === "link" || info.kind === "other" || info.kind === "file" && info.nlink > 1 && !(bundled && leaf))
       throw new EngineError(
         "PATH_UNSAFE",
         `Unsafe link or special file: ${path}.`,
@@ -7762,12 +7766,19 @@ function inspect(io, root, path, expected) {
   return io.info(current);
 }
 function walk(io, root, directory) {
+  return walkFiles(io, root, directory);
+}
+function walkPackageFiles(io, root, directory) {
+  return walkFiles(io, root, directory, { bundled: true });
+}
+function walkFiles(io, root, directory, options) {
   if (!inspect(io, root, directory, "directory")) return [];
   const files = [];
   for (const name of io.names(containedPath(root, directory)).sort()) {
     const path = `${directory}/${name}`;
-    const info = inspect(io, root, path);
-    if (info?.kind === "directory") files.push(...walk(io, root, path));
+    const info = inspectPath(io, root, path, void 0, options);
+    if (info?.kind === "directory")
+      files.push(...walkFiles(io, root, path, options));
     else if (info?.kind === "file") files.push(path);
   }
   return files;
@@ -16881,17 +16892,20 @@ function isGenerated(content3) {
 }
 function loadResources() {
   const root = fileURLToPath2(new URL("../../../../", import.meta.url));
+  return readPackageResources(disk, root);
+}
+function readPackageResources(io, root) {
   function tree(directory) {
-    if (!inspect(disk, root, directory, "directory"))
+    if (!inspect(io, root, directory, "directory"))
       throw new EngineError(
         "PACKAGE_RESOURCE",
         `Missing package resource: ${directory}.`,
         3
       );
     return Object.fromEntries(
-      walk(disk, root, directory).map((path) => [
+      walkPackageFiles(io, root, directory).map((path) => [
         path.slice(directory.length + 1),
-        disk.read(containedPath(root, path))
+        io.read(containedPath(root, path))
       ])
     );
   }
@@ -17195,6 +17209,7 @@ export {
   plan,
   portableKey,
   read,
+  readPackageResources,
   relativePath,
   removeFile,
   replaceFile,
@@ -17209,5 +17224,6 @@ export {
   validateResourceLinks,
   validateResources,
   validateSkill,
-  walk
+  walk,
+  walkPackageFiles
 };

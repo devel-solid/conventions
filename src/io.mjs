@@ -109,6 +109,9 @@ export function assertProjectTarget(io, root) {
   }
 }
 export function inspect(io, root, path, expected) {
+  return inspectPath(io, root, path, expected);
+}
+function inspectPath(io, root, path, expected, { bundled = false } = {}) {
   checkRoot(io, root);
   const normalized = relativePath(path);
   containedPath(root, normalized);
@@ -133,11 +136,12 @@ export function inspect(io, root, path, expected) {
     current = join(current, part);
     const info = io.info(current);
     if (!info) return undefined;
-    const kind = index === parts.length - 1 ? expected : 'directory';
+    const leaf = index === parts.length - 1;
+    const kind = leaf ? expected : 'directory';
     if (
       info.kind === 'link' ||
       info.kind === 'other' ||
-      (info.kind === 'file' && info.nlink > 1)
+      (info.kind === 'file' && info.nlink > 1 && !(bundled && leaf))
     )
       throw new EngineError(
         'PATH_UNSAFE',
@@ -156,12 +160,20 @@ export function inspect(io, root, path, expected) {
   return io.info(current);
 }
 export function walk(io, root, directory) {
+  return walkFiles(io, root, directory);
+}
+export function walkPackageFiles(io, root, directory) {
+  // Package managers may hard-link regular files to their store.
+  return walkFiles(io, root, directory, { bundled: true });
+}
+function walkFiles(io, root, directory, options) {
   if (!inspect(io, root, directory, 'directory')) return [];
   const files = [];
   for (const name of io.names(containedPath(root, directory)).sort()) {
     const path = `${directory}/${name}`;
-    const info = inspect(io, root, path);
-    if (info?.kind === 'directory') files.push(...walk(io, root, path));
+    const info = inspectPath(io, root, path, undefined, options);
+    if (info?.kind === 'directory')
+      files.push(...walkFiles(io, root, path, options));
     else if (info?.kind === 'file') files.push(path);
   }
   return files;

@@ -9,7 +9,7 @@ import {
 } from './contracts.mjs';
 import { decode, frontmatter } from './markdown.mjs';
 import { containedPath, portableKey, uniquePaths } from './paths.mjs';
-import { disk, inspect, walk } from './io.mjs';
+import { disk, inspect, walk, walkPackageFiles } from './io.mjs';
 import { renderParsed } from './render.mjs';
 import { validateResources } from './content.mjs';
 import { validateProductResources } from './resources.mjs';
@@ -32,17 +32,20 @@ export function isGenerated(content) {
 export function loadResources() {
   // The CLI resolves its own installed asset engine, never a mutable project copy.
   const root = fileURLToPath(new URL('../../../../', import.meta.url));
+  return readPackageResources(disk, root);
+}
+export function readPackageResources(io, root) {
   function tree(directory) {
-    if (!inspect(disk, root, directory, 'directory'))
+    if (!inspect(io, root, directory, 'directory'))
       throw new EngineError(
         'PACKAGE_RESOURCE',
         `Missing package resource: ${directory}.`,
         3,
       );
     return Object.fromEntries(
-      walk(disk, root, directory).map((path) => [
+      walkPackageFiles(io, root, directory).map((path) => [
         path.slice(directory.length + 1),
-        disk.read(containedPath(root, path)),
+        io.read(containedPath(root, path)),
       ]),
     );
   }

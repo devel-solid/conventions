@@ -1,7 +1,7 @@
 import { createRequire as createNodeRequire } from 'node:module'; const require = createNodeRequire(import.meta.url);
 
 // <define:__CONVENTIONS_RUNTIME__>
-var define_CONVENTIONS_RUNTIME_default = { caller: "conventions-optimize", entry: "9ac0ac8d00a16c54a86713951599bd524520e13cd532205f775eebc8b443500f", build: "33b50b77de444409165507677b7dcd7b1df4d84a2a0cb092ec31c7b0c64b35ba", runtime: "7aae4a84faff421fc7ea21d39f37dea4d7e496090a14e61a924022aac052876f" };
+var define_CONVENTIONS_RUNTIME_default = { caller: "conventions-optimize", entry: "9ac0ac8d00a16c54a86713951599bd524520e13cd532205f775eebc8b443500f", build: "33b50b77de444409165507677b7dcd7b1df4d84a2a0cb092ec31c7b0c64b35ba", runtime: "50380c73e18acb8487a097d101c2539b628e16b3a3582cee20963017b38dfb61" };
 
 // skills/conventions-optimize/scripts/review-conventions.mjs
 import { readFileSync } from "node:fs";

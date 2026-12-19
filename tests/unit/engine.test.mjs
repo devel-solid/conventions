@@ -16,7 +16,7 @@ import {
 import { relativePath, uniquePaths } from '../../src/paths.mjs';
 import { validateResources, validateSkill } from '../../src/content.mjs';
 import { render, INDEX_HEADER } from '../../src/render.mjs';
-import { isGenerated } from '../../src/plan.mjs';
+import { isGenerated, readPackageResources } from '../../src/plan.mjs';
 import { execute } from '../../src/runtime.mjs';
 import { run } from '../../skills/conventions-build/scripts/build-agents.mjs';
 export const bytes = (text) => new TextEncoder().encode(text);
@@ -327,6 +327,121 @@ test('supported links reject cross-resource references, HTML, encoded aliases, a
     ],
   });
 });
+function bundledSkills(nlink = 1) {
+  const source = memory();
+  for (const [id, files] of Object.entries(resources.skills))
+    for (const [path, content] of Object.entries(files))
+      source.put(`skills/${id}/${path}`, content, { nlink });
+  return source;
+}
+function installFrom(source, project, dryRun) {
+  return execute(
+    'install',
+    { repoRoot: project.root, dryRun },
+    {
+      io: project.io,
+      get resources() {
+        return readPackageResources(source.io, source.root);
+      },
+    },
+  );
+}
+test('bundled skills produce identical previews for copies and hard links', async () => {
+  const copies = bundledSkills();
+  const linked = bundledSkills(2);
+  const project = client();
+  assert.deepEqual(readPackageResources(linked.io, linked.root), resources);
+  const preview = await installFrom(copies, project, true);
+  assert.equal(preview.exitCode, 0);
+  assert.ok(preview.result.changes.length);
+  assert.deepEqual(await installFrom(linked, project, true), preview);
+  assert.deepEqual(project.writes, []);
+  assert.deepEqual(copies.writes, []);
+  assert.deepEqual(linked.writes, []);
+});
+
+test('hard-linked package files install independently and only once', async () => {
+  const source = bundledSkills(2);
+  const project = client();
+  const installed = await installFrom(source, project, false);
+  assert.equal(installed.exitCode, 0);
+  for (const [id, files] of Object.entries(resources.skills))
+    for (const [path, content] of Object.entries(files)) {
+      const target = join(project.root, '.agents/skills', id, path);
+      assert.deepEqual(project.io.read(target), content);
+      assert.equal(project.io.info(target).nlink, 1);
+    }
+  project.writes.length = 0;
+  const repeat = await installFrom(source, project, false);
+  assert.equal(repeat.exitCode, 0);
+  assert.deepEqual(repeat.result.changes, []);
+  assert.deepEqual(project.writes, []);
+  assert.deepEqual(source.writes, []);
+  assert.deepEqual(readPackageResources(source.io, source.root), resources);
+});
+async function assertInstallBlocked(source, project, code, path) {
+  for (const dryRun of [true, false]) {
+    const { result, exitCode } = await installFrom(source, project, dryRun);
+    assert.equal(exitCode, code === 'PACKAGE_RESOURCE' ? 3 : 2);
+    assert.equal(result.diagnostics[0].code, code);
+    assert.equal(result.diagnostics[0].path, path);
+    assert.deepEqual(result.changes, []);
+    assert.deepEqual(project.writes, []);
+    assert.deepEqual(source.writes, []);
+  }
+}
+test('bundled skills reject unsafe ancestors, links and special files', async () => {
+  for (const [path, kind] of [
+    ['skills', 'link'],
+    ['skills/conventions-build/scripts/lib', 'link'],
+    ['skills/conventions-write/SKILL.md', 'link'],
+    ['skills/conventions-write/SKILL.md', 'other'],
+  ]) {
+    const source = bundledSkills(2);
+    source.put(path, '', { kind });
+    await assertInstallBlocked(
+      source,
+      client(),
+      'PATH_UNSAFE',
+      path === 'skills' ? 'skills/conventions-write' : path,
+    );
+  }
+});
+test('bundled skills reject portable aliases and incomplete support', async () => {
+  const source = bundledSkills(2);
+  const alias = 'skills/conventions-write/skill.md';
+  source.put(alias, 'alias');
+  await assertInstallBlocked(
+    source,
+    client(),
+    'PATH_ALIAS',
+    'skills/conventions-write/SKILL.md',
+  );
+
+  const incomplete = bundledSkills(2);
+  const missing = 'skills/conventions-build/scripts/lib/index.mjs';
+  incomplete.nodes.delete(join(incomplete.root, missing));
+  await assertInstallBlocked(
+    incomplete,
+    client(),
+    'PACKAGE_RESOURCE',
+    `.agents/${missing}`,
+  );
+});
+
+test('a hard-linked project file blocks repairs to other managed skills', async () => {
+  const source = bundledSkills(2);
+  const project = client();
+  assert.equal((await installFrom(source, project, false)).exitCode, 0);
+  const drift = '.agents/skills/conventions-write/references/note.md';
+  const shared = '.agents/skills/conventions-build/scripts/lib/index.mjs';
+  project.put(drift, 'pending repair');
+  project.nodes.get(join(project.root, shared)).nlink = 2;
+  project.writes.length = 0;
+  await assertInstallBlocked(source, project, 'PATH_UNSAFE', shared);
+  assert.equal(project.text(drift), 'pending repair');
+});
+
 test('install previews directory creation and skill replacement while preserving authored state', async () => {
   const fs = memory();
   const preview = await invoke(fs, 'install', { dryRun: true });
