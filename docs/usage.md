@@ -12,9 +12,9 @@ For installation and your first convention, start with the [README](../README.md
 
 ## Update the rules as your project changes
 
-Edit your conventions, then regenerate the index with `agentscli-build-agents`. Added conventions get new entries. Deleted conventions disappear from the next index.
+Edit your conventions, then regenerate the index with `conventions-build`. Added conventions get new entries. Deleted conventions disappear from the next index.
 
-For more topics, add files such as `api-errors.md` with the heading `# API errors`. Each convention requires a YAML `trigger` list with one or more nonempty strings, one H1, and its rules. The optional `reviewedHash` and `reviewPolicyVersion` fields record completed refactoring review; omitting either keeps the convention pending. Match the filename to the title, and keep the rules self-contained, without links to other conventions or skills. Subfolders and other content languages are supported.
+For more topics, add files such as `api-errors.md` with the heading `# API errors`. Each convention requires a YAML `trigger` list with one or more nonempty strings, one H1, and its rules. The optional `reviewedHash` records completed review. Omitting it leaves a convention pending. Match the filename to the title, and keep the rules self-contained, without links to other conventions or skills. Subfolders and other content languages are supported.
 
 The [authoring reference](#authoring) covers the complete format and naming rules.
 
@@ -88,27 +88,27 @@ The index is sorted by final convention paths. Each convention gets an H3 derive
 
 ```markdown
 ---
-generatedBy: '@devel-solid/agentscli'
+generatedBy: '@devel-solid/conventions'
 ---
 
 # AGENTS.md
 
 ### Fixed test clocks
 
-File: `.agentscli/conventions/fixed-test-clocks.md`
+File: `.conventions/fixed-test-clocks.md`
 
 - Read when testing behavior that depends on elapsed time.
 - Read when choosing how a test supplies a clock without changing global time.
 
 ### Fixture independence
 
-File: `.agentscli/conventions/fixture-independence.md`
+File: `.conventions/fixture-independence.md`
 
 - Read when creating or changing reusable fixture factories.
 - Read when diagnosing shared mutable state between fixture results.
 ```
 
-The generated frontmatter and title are agentscli's output contract, rather than requirements of the general AGENTS.md format.
+The generated frontmatter and title are the Conventions output contract.
 
 Derive each convention's `.md` basename from its H1: normalize with NFKD, remove combining marks, lowercase, and collapse runs other than Unicode letters or numbers to hyphens. Trim outer hyphens and normalize the result to NFC. For example, `日本語` becomes `日本語.md`. Nested directories are allowed. The YAML frontmatter, H1, and body remain in this final authored file. Conventions are self-contained: no links to other conventions, skills, or their support. Trigger links use root AGENTS as their base, and body links use the final convention location. Literal code examples stay literal.
 
@@ -123,9 +123,7 @@ trigger:
 
 These items cover different tasks that need the same shortcut agreement. An unrelated icon change should not activate it. A single item remains appropriate when it covers the agreement; no minimum beyond one is imposed.
 
-Optional review metadata is `reviewedHash` (64 lowercase hexadecimal characters) and `reviewPolicyVersion` (a positive decimal string). A numeric YAML version or malformed hash is rejected. Each optional field can be absent independently; files containing only a valid trigger list remain valid. No other convention frontmatter fields are supported. The index ignores review fields and renders titles, paths, and trigger items, so metadata-only review recording or invalidation does not change AGENTS.md.
-
-Skills have their own standard description trigger and carry their operation's instructions in their own entrypoint or bundled support. They may mention other skill identities, but must discover their actual project location rather than link or hardcode another resource's path. Own support links are allowed; project files remain legitimate work inputs. Standard string metadata is preserved. Assembly stamps only the three distributed operational skills using the package's actual name and version. Project-owned skills keep their own metadata.
+The only optional field is `reviewedHash`, a 64-character lowercase hexadecimal SHA-256 digest. The index ignores this field. Conventions checks its own skill resources during packaging and installation. It never opens third-party skills to validate conventions.
 
 ## Refactor an existing collection
 
@@ -133,7 +131,7 @@ Ask your agent:
 
 > Audit our conventions for mixed responsibilities. Show complete proposed files and a preservation mapping; do not edit yet.
 
-The refactoring skill first runs its read-only selection script. It reviews conventions whose content/location or review criteria changed, or whose review fields are missing. It identifies independent decisions and overlapping ownership, then proposes exact target paths, titles, triggers, contents, removals, and index effects. You approve that concrete proposal before it changes agreements or file organization. Completed reviews normally record only their two metadata fields; reopening an already cached review can remove those fields to keep it pending. An explicit instruction to write no files forbids both metadata operations too. Approval of the proposal and index synchronization covers both operations without repeated per-file questions.
+The refactoring skill first runs its read-only selection script. It reviews conventions whose content/location or review criteria changed, or whose receipt is missing. It identifies independent decisions and overlapping ownership, then proposes exact target paths, titles, triggers, contents, removals, and index effects. You approve that concrete proposal before it changes agreements or file organization. Completed reviews normally record only their fingerprint; reopening an already cached review can remove that receipt to keep it pending. An explicit instruction to write no files forbids both metadata operations too. Approval of the proposal and index synchronization covers both operations without repeated per-file questions.
 
 In the request above, "do not edit yet" also defers metadata receipt writes. The agent can show findings and metadata previews, but preserves every authored file until that restriction changes.
 
@@ -145,77 +143,31 @@ An invalid baseline does not prevent diagnosis. The proposal identifies any nece
 
 ### Select, record, and invalidate review state
 
-The convention frontmatter may contain:
+Optimize selects candidates without writing. Its digest covers the project-relative path, parsed trigger list, LF-normalized body and review policy. Changing the package version alone leaves reviews current. Use exact hashes from selection to record completed reviews or invalidate unresolved reopened ones.
 
-| Field                 | Meaning                                                                            |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| `reviewedHash`        | The 64-character lowercase SHA-256 digest for the exact reviewed path and content. |
-| `reviewPolicyVersion` | The positive decimal string identifying the criteria used, initially `'1'`.        |
-
-Both fields are optional. A convention is selected when either is absent, the hash differs, or the stored version differs from the current review policy. A matching receipt allows a repeated standalone review to be skipped. It does not certify correctness or compatibility with future conventions. The full title/trigger inventory remains available; the agent can read skipped bodies to detect overlap or conflict with a new candidate.
-
-The refactoring skill owns its private script. Discover that skill's actual project location and run:
-
-```sh
-node <refactor-skill>/scripts/review-conventions.mjs select --repo-root <project> --json
-```
-
-Selection writes nothing. After completing semantic review of a surviving convention, use its returned hash to record completion:
-
-```sh
-node <refactor-skill>/scripts/review-conventions.mjs record --repo-root <project> --path <relative-convention> --expected-hash <hash-from-selection> --expected-policy-version <policy-version-from-selection> --dry-run --json
-node <refactor-skill>/scripts/review-conventions.mjs record --repo-root <project> --path <relative-convention> --expected-hash <hash-from-selection> --expected-policy-version <policy-version-from-selection> --json
-```
-
-The dry run previews metadata-only effects. Recording requires the exact selected hash and `policyVersion`; it rejects stale hashes, changed criteria, and invalid or unsafe targets. After approved content changes, select again and review the final version before recording its final hash. A criteria upgrade between selection and recording returns STALE_REVIEW_POLICY even if the file is unchanged. Do not reuse a pre-edit hash or blindly replace either expectation after a concurrent change. Deleted source files receive no receipt, and final split/merge targets are reviewed individually. Metadata updates preserve existing BOM and LF, CRLF, or bare-CR line endings.
-
-For example, an unchanged Fixture independence agreement can be reviewed and recorded. Adding a new exception, changing its trigger, or copying it to a different project-relative path makes it pending again. Merely opening it or preparing an unapproved split does not complete review. Leave unresolved findings pending so the next invocation does not hide unfinished work. If the user explicitly resolves the finding by retaining the agreement, report that decision when recording completion.
-
-For an unresolved convention that is already pending, simply leave it unrecorded. A previously skipped convention is different: if new context reopens its review, avoiding a new record does not clear the old valid receipt. Invalidate that receipt using the cached entry's hash and the selected policy version:
-
-```sh
-node <refactor-skill>/scripts/review-conventions.mjs invalidate --repo-root <project> --path <relative-convention> --expected-hash <hash-from-selection> --expected-policy-version <policy-version-from-selection> --dry-run --json
-node <refactor-skill>/scripts/review-conventions.mjs invalidate --repo-root <project> --path <relative-convention> --expected-hash <hash-from-selection> --expected-policy-version <policy-version-from-selection> --json
-```
-
-Invalidation removes both review fields without changing the agreement or unrelated metadata, so the next selection includes the file as a candidate. It uses the same stale-content, stale-policy, and safe-target guards as recording; when both fields are already absent, a matching repeated invalidation is a no-op. For example, a cached Job retries file requiring three attempts becomes an unresolved conflict when a new Worker retries file requires two. Invalidate the earlier receipt as well as leaving the new file unrecorded. Neither rule changes until the policy decision is resolved.
-
-The hash covers parsed frontmatter except these two fields, the LF-normalized Markdown body including H1/examples, and the project-relative path. YAML presentation, UTF-8 BOM, and line-ending representation, including bare CR, do not change it; body whitespace remains content. The policy version is maintained with the refactoring skill and changes when criteria or the hash contract change, independently of npm package versions. No timestamps are required. Authoring preserves old receipt values while content edits make them stale naturally; authoring, installation, generation, and validation never run selection, claim review completion, or clear receipts automatically.
-
-For "audit without changing files," the agent reports findings without recording or invalidating receipts. An unrecorded candidate can be selected again; a reopened file with an old valid receipt can still appear in `skipped` because its invalidation was not persisted. Report that limitation instead of claiming the cached file was made pending. Both metadata operations support `--dry-run`. Detailed complete before/after cases are bundled with the refactoring skill.
+Pass a JSON array of objects with `path` and `expectedHash` on standard input to `record` or `invalidate`. A one-item array covers individual reviews. `--dry-run` previews the entire request. A stale or unsafe item blocks the whole batch during preflight. For interrupted writes, inspect completed and pending items before retrying.
 
 ## Update the installed skills
 
-After upgrading the CLI, refresh the project skills from the version you are running:
-
-```sh
-agentscli update --dry-run
-agentscli update
-```
-
-Both `init` and `update` install the same complete skill resources. They check package resources and safe destinations before writing; convention content and index ownership belong to the build workflow. Neither command validates conventions or generates the index.
-
-An installation exists when at least one product skill has a `SKILL.md` with its matching `name`, `metadata.generatedBy: "@devel-solid/agentscli"`, and a valid semantic `metadata.generatorVersion`. `update` can then restore any missing product skill or entrypoint. Without that evidence, it asks you to run `init`. Initialization accepts missing or empty skill directories; conflicting or unrecognizable content must be preserved elsewhere before retrying. Neither command overwrites a foreign skill entrypoint. `update` does not require or recreate the conventions folder.
-
-When upgrading from a version that installed `agentscli-refactor-conventions`, `init` and `update` preserve that former skill directory. After installing `agentscli-optimize-conventions`, remove the old directory manually when you no longer need it.
+After upgrading the CLI, run `conventions install --dry-run` to preview or `conventions install` to refresh the project. This also repairs missing resources. A matching skill identity, generator and semantic version establish ownership. A recognized sibling allows repair of a missing entrypoint. Preserve or move foreign or ambiguous contents before retrying.
 
 ## Know which files to edit
 
-| Resource                                      | What agentscli does                             | Where to make your changes                     |
+| Resource                                      | What conventions does                           | Where to make your changes                     |
 | --------------------------------------------- | ----------------------------------------------- | ---------------------------------------------- |
-| `.agentscli/conventions/**/*.md`              | Build validates; setup preserves authored bytes | Edit your rules here                           |
+| `.conventions/**/*.md`                        | Build validates; setup preserves authored bytes | Edit your rules here                           |
 | Root `AGENTS.md`                              | Build skill generates the convention index      | Update its source conventions, then regenerate |
-| The three installed product skill directories | `init` and `update` replace complete contents   | Keep custom rules in conventions               |
+| The three installed product skill directories | `install` replaces complete contents            | Keep custom rules in conventions               |
 | Other skills, unrelated files, and Git state  | Preserves them                                  | Continue managing them as usual                |
 
 Installing again removes obsolete files inside the three managed skill directories and replaces local edits there. Commit your conventions, generated index, and all three complete installed skills so the project carries its own resources.
 
 ### Adopting an existing project
 
-`init` and `update` preserve any existing root `AGENTS.md`. The build skill can replace it only if its frontmatter contains exactly:
+`install` preserves any existing root `AGENTS.md`. The build skill can replace it only if its frontmatter contains exactly:
 
 ```yaml
-generatedBy: '@devel-solid/agentscli'
+generatedBy: '@devel-solid/conventions'
 ```
 
 Handwritten instructions, another generator's metadata, and invalid metadata block index generation. Move your existing rules into convention files and preserve the original document separately before generating the index.
@@ -224,7 +176,7 @@ Validation and collision checks run before writes. Application replaces files in
 
 ## Offline agent workflow
 
-Ask the installed operational skills to author conventions, refactor responsibilities, or build the index. They remain independent. The build skill owns a self-contained Node engine. Discover its actual directory through project skills, then run its private entrypoint:
+Ask the installed operational skills to author conventions, refactor responsibilities, or build the index. They share one versioned runtime. The build skill owns a self-contained Node engine. Discover its actual directory through project skills, then run its private entrypoint:
 
 ```sh
 node <build-skill>/scripts/build-agents.mjs validate --repo-root <project> --json
@@ -233,7 +185,7 @@ node <build-skill>/scripts/build-agents.mjs sync --repo-root <project> --json
 node <build-skill>/scripts/build-agents.mjs sync --repo-root <project> --check --json
 ```
 
-These are skill scripts, not public CLI commands. Structural validation does not prove single responsibility or example quality; those require semantic review. No semantic score or new public command is required. The optional review fields belong to refactoring review and are not created, refreshed, or removed by the build operation. Scripts use Node and versioned project files with no installed CLI, compiler, Git, or network. Private sync updates only AGENTS.md; validation, previews, and freshness checks write nothing. Authored convention edits change the next index, and authored deletions remove entries without recreating files. Use `init` to prepare or recover setup and `update` to refresh an existing installation. Missing unrelated operational skills do not block a present build engine.
+These private entrypoints work offline with Node and versioned project files. Write requests baseline validation before editing, then one final sync validates the combined inputs, writes only the index and confirms the result. Use preview and freshness modes independently for read-only requests. Structural checks cannot determine the quality or scope of an agreement.
 
 Input `validate` does not read or plan replacement of root AGENTS.md. Valid conventions beside handwritten root instructions therefore pass validation, while all `sync` modes reject that unowned index with DOCUMENT_CONFLICT. Resolve adoption explicitly before synchronizing; convention authorship does not require claiming ownership of root instructions.
 
@@ -250,3 +202,10 @@ This is literal teaching data. Putting the same command in a `sh` fence would ma
 **Starting without conventions?** With no conventions, generation produces only its frontmatter and title. See [adopting an existing project](#adopting-an-existing-project) before replacing handwritten root instructions.
 
 Exit codes: 0 success, 1 freshness drift under private `sync --check`, 2 usage/validation/collision, 3 operational failure. JSON has `schemaVersion: 1`, `command`, `ok`, `changes`, and `diagnostics`; changes distinguish pending and completed effects. After partial failure fix its cause and repeat the same authorized operation.
+
+## Migrate from agentscli
+
+1. Preserve the previous checkout state, including any local edits. Verify that the old index matches the generated output and identify the old managed trees by their stamps. Resolve collisions and handwritten additions before retiring generated files.
+2. Move the files from `.agentscli/conventions/` to `.conventions/`. Preserve their relative structure, triggers, content and language. Check relative links. Remove the old `reviewedHash` and `reviewPolicyVersion` fields during this one-time migration. Each migrated agreement awaits fresh review.
+3. Install `@devel-solid/conventions` and run `conventions install`. Compare the inventory with the original. Retire only verified old product skills and the verified old generated index, then ask Build to synchronize and check the index. The installer leaves previous resources untouched.
+4. Verify the new index covers every expected convention and other skills are unchanged. Update any tooling and Docker exclusions referring to the old directory. Commit the entire installed set with the authored files and index. If interrupted, compare against the preserved state before resuming.
