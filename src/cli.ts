@@ -19,32 +19,19 @@ const version = (
 ).version;
 
 export function helpText(packageVersion = version): string {
-  return `agentscli ${packageVersion} — install project convention skills
+  return `conventions ${packageVersion} — install project convention skills
 
 Usage:
-  agentscli init [--dry-run]
-  agentscli update [--dry-run]
-  agentscli --help
-  agentscli --version
+  conventions install [--repo-root <directory>] [--dry-run] [--json]
+  conventions --help
+  conventions --version
 
-Common options: --repo-root <directory>, --json.
-
-init creates .agentscli/conventions/ if needed and installs the three product skills.
-update refreshes all product skills from this CLI version; it requires at least one
-installed product SKILL.md with matching name, generator identity and valid version.
-Missing skill files are repaired; ambiguous existing entries require manual recovery.
-Both commands replace managed skill trees and remove obsolete files. Conventions,
-AGENTS.md, local skills, Git state and unrelated files stay preserved. --dry-run
-previews without writes. Repeat init safely to prepare an existing project.
-The former agentscli-refactor-conventions tree is preserved; remove it manually
-after installing agentscli-optimize-conventions with init or update.
-Use agentscli-write-conventions to create or edit conventions, then
-agentscli-build-agents to validate them and generate/check AGENTS.md.
-Use agentscli-optimize-conventions to audit conventions and propose a reorganization.
-Approval is required for content or structural changes. During review, the skill
-may record or invalidate review metadata; instructions to write no files prevent
-those metadata writes too.
-After partial failure repeat the same authorized operation; there is no rollback.
+Install, refresh or repair the three product skills and create .conventions/ if needed.
+Managed skill trees are replaced. Conventions, AGENTS.md, local skills, Git state
+and unrelated files stay preserved. --dry-run previews without writes.
+Use conventions-write to create or edit conventions, conventions-build to validate
+and synchronize AGENTS.md, and conventions-optimize to review responsibilities.
+After partial failure fix the cause and repeat the same operation.
 Exit codes: 0 success; 2 usage/validation/conflict; 3 operational failure.
 `;
 }
@@ -88,30 +75,20 @@ export function parseArguments(
       throw new Error('Use --version by itself.');
     return { action: 'version', json: false };
   }
-  if (positionals.length > 1)
-    throw new Error('Expected one command: init or update.');
+  if (positionals.length > 1) throw new Error('Expected one command: install.');
   const command = positionals[0];
-  if (command && !['init', 'update'].includes(command))
-    throw new Error(`Unknown command: ${command}. Use agentscli --help.`);
+  if (command && command !== 'install')
+    throw new Error(`Unknown command: ${command}. Use conventions --help.`);
   if (!command && !values.help)
-    throw new Error('Choose init or update. Use agentscli --help.');
-  const allowed: Record<string, string[]> = {
-    init: ['dry-run'],
-    update: ['dry-run'],
-  };
-  for (const name of seen) {
-    if (['repo-root', 'json', 'help'].includes(name)) continue;
-    if (!command || !allowed[command]!.includes(name))
-      throw new Error(`--${name} does not apply to ${command ?? 'help'}.`);
-  }
-  for (const name of ['repo-root'] as const) {
-    if (values[name] !== undefined && !values[name]!.trim())
-      throw new Error(`Provide a nonempty value for --${name}.`);
-  }
+    throw new Error('Choose install. Use conventions --help.');
+  if (!command && values['dry-run'])
+    throw new Error('--dry-run requires install.');
+  if (values['repo-root'] !== undefined && !values['repo-root'].trim())
+    throw new Error('Provide a nonempty value for --repo-root.');
   if (values.help) return { action: 'help', json };
   return {
     action: 'execute',
-    command: command as Command,
+    command: 'install',
     json,
     options: {
       repoRoot: resolve(cwd, values['repo-root'] ?? '.'),
@@ -179,7 +156,7 @@ export async function runCli(
     parsed = parseArguments(args, dependencies.cwd);
   } catch (error) {
     return failure(
-      args.find((arg) => ['init', 'update'].includes(arg)) ?? 'unknown',
+      args.find((arg) => arg === 'install') ?? 'unknown',
       'USAGE',
       error instanceof Error ? error.message : 'Invalid arguments.',
       args.includes('--json'),

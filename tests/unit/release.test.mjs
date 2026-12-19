@@ -1,3 +1,4 @@
+import { verifyTag } from '../../.agents/skills/conventions-publish/scripts/release-tag.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve, dirname } from 'node:path';
@@ -6,16 +7,16 @@ import {
   packageRoot,
   regular,
   checkPath,
-} from '../../.agents/skills/agentscli-publish-package/scripts/lib.mjs';
+} from '../../.agents/skills/conventions-publish/scripts/lib.mjs';
 import {
   parseArgs,
   validate,
-} from '../../.agents/skills/agentscli-publish-package/scripts/check.mjs';
+} from '../../.agents/skills/conventions-publish/scripts/check.mjs';
 import {
   inspectArchive,
   inspectMetadata,
   readArchive,
-} from '../../.agents/skills/agentscli-publish-package/scripts/candidate.mjs';
+} from '../../.agents/skills/conventions-publish/scripts/candidate.mjs';
 
 const root = resolve('fixture');
 function memory(entries) {
@@ -54,25 +55,25 @@ function memory(entries) {
 test('release discovery verifies the public source root and package executable', () => {
   const entries = {
     'package.json': JSON.stringify({
-      name: '@devel-solid/agentscli',
-      bin: { agentscli: 'dist/cli.js' },
+      name: '@devel-solid/conventions',
+      bin: { conventions: 'dist/cli.js' },
     }),
     'project-settings.yml': 'unrelated data',
   };
   assert.equal(packageRoot(resolve(root, 'src'), memory(entries)), root);
   for (const pkg of [
     { private: true, workspaces: ['legacy-package'] },
-    { name: '@example/other', bin: { agentscli: 'dist/cli.js' } },
-    { name: '@devel-solid/agentscli', bin: { agentscli: {} } },
-    { name: '@devel-solid/agentscli', bin: { agentscli: 'other.js' } },
+    { name: '@example/other', bin: { conventions: 'dist/cli.js' } },
+    { name: '@devel-solid/conventions', bin: { conventions: {} } },
+    { name: '@devel-solid/conventions', bin: { conventions: 'other.js' } },
     {
-      name: '@devel-solid/agentscli',
-      bin: { agentscli: 'dist/cli.js' },
+      name: '@devel-solid/conventions',
+      bin: { conventions: 'dist/cli.js' },
       private: true,
     },
     {
-      name: '@devel-solid/agentscli',
-      bin: { agentscli: 'dist/cli.js' },
+      name: '@devel-solid/conventions',
+      bin: { conventions: 'dist/cli.js' },
       workspaces: [],
     },
   ])
@@ -84,12 +85,12 @@ test('release discovery verifies the public source root and package executable',
 
 test('release discovery rejects installed packages and aliased metadata', () => {
   const pkg = JSON.stringify({
-    name: '@devel-solid/agentscli',
-    bin: { agentscli: 'dist/cli.js' },
+    name: '@devel-solid/conventions',
+    bin: { conventions: 'dist/cli.js' },
   });
   for (const location of [
-    'node_modules/@devel-solid/agentscli',
-    'node_modules/agentscli',
+    'node_modules/@devel-solid/conventions',
+    'node_modules/conventions',
   ]) {
     const io = memory({ [`${location}/package.json`]: pkg });
     assert.throws(
@@ -108,10 +109,10 @@ test('release discovery rejects installed packages and aliased metadata', () => 
 test('candidate validation reads metadata and delivery documents from the public root', () => {
   const io = memory({
     'package.json': JSON.stringify({
-      name: '@devel-solid/agentscli',
+      name: '@devel-solid/conventions',
       version: '0.4.0',
       license: 'MIT',
-      bin: { agentscli: 'dist/cli.js' },
+      bin: { conventions: 'dist/cli.js' },
       files: ['dist'],
       engines: { node: '^22.0.0' },
     }),
@@ -121,18 +122,12 @@ test('candidate validation reads metadata and delivery documents from the public
   assert.deepEqual(validate(resolve(root, 'src'), {}, io), {
     ok: true,
     root,
-    packages: [
-      {
-        name: '@devel-solid/agentscli',
-        version: '0.4.0',
-        tag: 'agentscli-v0.4.0',
-      },
-    ],
+    candidate: {
+      name: '@devel-solid/conventions',
+      version: '0.4.0',
+      tag: 'conventions-v0.4.0',
+    },
   });
-  assert.throws(
-    () => validate(root, { package: 'other' }, io),
-    /Select agentscli/,
-  );
 });
 
 test('release file inspection rejects escapes, linked files and aliased paths', () => {
@@ -161,17 +156,9 @@ test('release file inspection rejects escapes, linked files and aliased paths', 
 
 test('release argument parsing accepts only unique supported options with values', () => {
   assert.deepEqual(
-    parseArgs([
-      '--repo-root',
-      '.',
-      '--package',
-      'agentscli',
-      '--archive',
-      'candidate.tgz',
-    ]),
+    parseArgs(['--repo-root', '.', '--archive', 'candidate.tgz']),
     {
       '--repo-root': '.',
-      '--package': 'agentscli',
       '--archive': 'candidate.tgz',
     },
   );
@@ -179,7 +166,8 @@ test('release argument parsing accepts only unique supported options with values
     ['--unknown', '.'],
     ['--package'],
     ['--package', '--archive'],
-    ['--package', 'agentscli', '--package', 'agentscli'],
+    ['--package', 'conventions'],
+    ['--archive', 'x', '--archive', 'y'],
   ])
     assert.throws(() => parseArgs(args), /Invalid or repeated/);
 });
@@ -207,20 +195,17 @@ function tar(entries) {
 
 test('candidate metadata and tar parsing reject wrong identities, aliases, duplicate paths and corruption', () => {
   const pkg = {
-    name: '@devel-solid/agentscli',
+    name: '@devel-solid/conventions',
     version: '0.4.0',
     license: 'MIT',
-    bin: { agentscli: 'dist/cli.js' },
+    bin: { conventions: 'dist/cli.js' },
     files: ['dist'],
     engines: { node: '^22.0.0' },
   };
-  inspectMetadata(pkg, 'agentscli');
+  inspectMetadata(pkg);
+  assert.throws(() => inspectMetadata({ ...pkg, private: true }), /identity/);
   assert.throws(
-    () => inspectMetadata({ ...pkg, private: true }, 'agentscli'),
-    /identity/,
-  );
-  assert.throws(
-    () => inspectMetadata({ ...pkg, name: 'agentscli-monorepo' }, 'agentscli'),
+    () => inspectMetadata({ ...pkg, name: 'conventions-monorepo' }),
     /identity/,
   );
   assert.equal(
@@ -264,28 +249,27 @@ test('tar PAX paths count UTF-8 bytes rather than JavaScript characters', () => 
 
 function consumerArchive() {
   const pkg = {
-    name: '@devel-solid/agentscli',
+    name: '@devel-solid/conventions',
     version: '0.4.0',
     type: 'module',
     imports: {
-      '#engine':
-        './dist/assets/skills/agentscli-build-agents/scripts/lib/index.mjs',
+      '#engine': './dist/assets/skills/conventions-build/scripts/lib/index.mjs',
     },
     license: 'MIT',
-    bin: { agentscli: 'dist/cli.js' },
+    bin: { conventions: 'dist/cli.js' },
     files: ['dist'],
     engines: { node: '^22.0.0' },
   };
   const entries = [
     { name: 'package/package.json', body: JSON.stringify(pkg) },
-    { name: 'package/README.md', body: '# agentscli' },
+    { name: 'package/README.md', body: '# conventions' },
     { name: 'package/LICENSE', body: 'MIT' },
     { name: 'package/dist/cli.js', body: '#!/usr/bin/env node\n', mode: 0o755 },
   ];
   for (const id of [
-    'agentscli-write-conventions',
-    'agentscli-build-agents',
-    'agentscli-optimize-conventions',
+    'conventions-write',
+    'conventions-build',
+    'conventions-optimize',
   ]) {
     entries.push({
       name: `package/dist/assets/skills/${id}/SKILL.md`,
@@ -295,19 +279,15 @@ function consumerArchive() {
   return { pkg, entries };
 }
 
-test('release inspection requires complete skill trees and compares every prepared byte', () => {
+function completeArchive() {
   const { pkg, entries } = consumerArchive();
-  assert.throws(
-    () => inspectArchive(tar(entries), pkg),
-    /Missing runtime closure/,
-  );
   for (const path of [
-    'agentscli-write-conventions/scripts/check.mjs',
-    'agentscli-write-conventions/references/writing-examples.md',
-    'agentscli-build-agents/scripts/build-agents.mjs',
-    'agentscli-build-agents/scripts/lib/index.mjs',
-    'agentscli-optimize-conventions/references/refactoring-examples.md',
-    'agentscli-optimize-conventions/scripts/review-conventions.mjs',
+    'conventions-build/scripts/THIRD-PARTY-NOTICES.txt',
+    'conventions-write/references/writing-examples.md',
+    'conventions-build/scripts/build-agents.mjs',
+    'conventions-build/scripts/lib/index.mjs',
+    'conventions-optimize/references/refactoring-examples.md',
+    'conventions-optimize/scripts/review-conventions.mjs',
   ])
     entries.push({
       name: `package/dist/assets/skills/${path}`,
@@ -315,6 +295,31 @@ test('release inspection requires complete skill trees and compares every prepar
         ? '# Writing examples\n'
         : 'export const valid = true;\n',
     });
+  return { pkg, entries };
+}
+
+test('archive inspection accepts only valid optional skill compatibility text', () => {
+  const { pkg, entries } = completeArchive();
+  const skill = entries.find((entry) => entry.name.endsWith('/SKILL.md'));
+  const original = skill.body;
+  const inspect = (value) => {
+    skill.body = original.replace(
+      'license:',
+      'compatibility: ' + JSON.stringify(value) + '\nlicense:',
+    );
+    return inspectArchive(tar(entries), pkg);
+  };
+  assert.equal(inspect('📝'.repeat(500)).version, pkg.version);
+  for (const invalid of ['  ', 42, 'a'.repeat(501)])
+    assert.throws(() => inspect(invalid), /compatibility/);
+});
+
+test('release inspection requires complete skill trees and compares every prepared byte', () => {
+  const { pkg, entries } = completeArchive();
+  assert.throws(
+    () => inspectArchive(tar(consumerArchive().entries), pkg),
+    /Missing runtime closure/,
+  );
   const prepared = new Map(
     entries
       .filter((entry) => entry.name !== 'package/package.json')
@@ -381,12 +386,12 @@ test('release inspection requires complete skill trees and compares every prepar
           entries.filter(
             (entry) =>
               entry.name !==
-              'package/dist/assets/skills/agentscli-optimize-conventions/scripts/review-conventions.mjs',
+              'package/dist/assets/skills/conventions-optimize/scripts/review-conventions.mjs',
           ),
         ),
         pkg,
       ),
-    /Missing runtime closure: agentscli-optimize-conventions\/scripts\/review-conventions\.mjs/,
+    /Missing runtime closure: conventions-optimize\/scripts\/review-conventions\.mjs/,
   );
   assert.throws(
     () =>
@@ -395,7 +400,7 @@ test('release inspection requires complete skill trees and compares every prepar
           entries.filter(
             (entry) =>
               entry.name !==
-              'package/dist/assets/skills/agentscli-optimize-conventions/SKILL.md',
+              'package/dist/assets/skills/conventions-optimize/SKILL.md',
           ),
         ),
         pkg,
@@ -409,7 +414,7 @@ test('release inspection requires complete skill trees and compares every prepar
           entries.filter(
             (entry) =>
               entry.name !==
-              'package/dist/assets/skills/agentscli-optimize-conventions/references/refactoring-examples.md',
+              'package/dist/assets/skills/conventions-optimize/references/refactoring-examples.md',
           ),
         ),
         pkg,
@@ -483,7 +488,7 @@ test('release inspection requires complete skill trees and compares every prepar
   }
   const changed = entries.map((entry) =>
     entry.name ===
-    'package/dist/assets/skills/agentscli-build-agents/scripts/lib/index.mjs'
+    'package/dist/assets/skills/conventions-build/scripts/lib/index.mjs'
       ? { ...entry, body: 'changed' }
       : entry,
   );
@@ -497,7 +502,7 @@ test('release inspection requires complete skill trees and compares every prepar
         tar([
           ...entries,
           {
-            name: 'package/dist/assets/skills/agentscli-build-agents/scripts/extra.mjs',
+            name: 'package/dist/assets/skills/conventions-build/scripts/extra.mjs',
             body: 'extra',
           },
         ]),
@@ -506,4 +511,40 @@ test('release inspection requires complete skill trees and compares every prepar
       ),
     /Archive inventory differs/,
   );
+});
+
+test('only an annotated matching tag on the intended repository and commit can publish', () => {
+  const pkg = { name: '@devel-solid/conventions', version: '1.0.0' };
+  const env = {
+    GITHUB_REPOSITORY: 'devel-solid/conventions',
+    GITHUB_EVENT_NAME: 'push',
+    GITHUB_REF_TYPE: 'tag',
+    GITHUB_SHA: 'commit',
+    RELEASE_TAG: 'conventions-v1.0.0',
+  };
+  const integrity = 'sha512-' + 'a'.repeat(86) + '==';
+  const responses = {
+    'cat-file': 'tag',
+    'rev-parse': 'commit',
+    'for-each-ref': 'Release\nIntegrity: ' + integrity + '\n',
+  };
+  const git = ([command]) => responses[command];
+  assert.deepEqual(verifyTag(pkg, env, git), {
+    version: pkg.version,
+    integrity,
+  });
+  for (const field of Object.keys(env))
+    assert.throws(() => verifyTag(pkg, { ...env, [field]: 'other' }, git));
+  for (const override of [
+    { 'cat-file': 'commit' },
+    { 'for-each-ref': 'Integrity: bad' },
+    { 'for-each-ref': responses['for-each-ref'].repeat(2) },
+  ])
+    assert.throws(() =>
+      verifyTag(
+        pkg,
+        env,
+        ([command]) => ({ ...responses, ...override })[command],
+      ),
+    );
 });

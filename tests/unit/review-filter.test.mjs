@@ -10,15 +10,15 @@ import {
   REVIEW_POLICY_VERSION,
   run,
   selectConventions,
-} from '../../assets/templates/skills/agentscli-optimize-conventions/scripts/review-conventions.mjs';
+} from '../../skills/conventions-optimize/scripts/review-conventions.mjs';
 import {
   frontmatter,
   normalizeText,
   parseMarkdown,
   validateConvention,
-} from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/markdown.mjs';
+} from '../../src/markdown.mjs';
 
-const path = '.agentscli/conventions/test-focus.md';
+const path = '.conventions/test-focus.md';
 const source =
   '---\ntrigger: [Read when changing tests.]\n---\n\n# Test focus\n\nOne behavior per test.\n';
 const hash = reviewHash(source, path);
@@ -27,50 +27,29 @@ const receipt = (
   text,
   file = path,
   policy = REVIEW_POLICY_VERSION,
-  fingerprint = reviewHash(text, file),
-) =>
-  text.replace(
-    '\n---\n',
-    `\nreviewedHash: "${fingerprint}"\nreviewPolicyVersion: "${policy}"\n---\n`,
-  );
+  fingerprint = reviewHash(text, file, policy),
+) => text.replace('\n---\n', `\nreviewedHash: "${fingerprint}"\n---\n`);
 const select = (state) =>
   selectConventions({ repoRoot: state.root }, { io: state.io });
-const record = (state, options = {}) =>
-  recordReview(
+
+function single(operation, state, { dryRun = false, ...options } = {}) {
+  return operation(
     {
       repoRoot: state.root,
-      path,
-      expectedHash: hash,
-      expectedPolicyVersion: REVIEW_POLICY_VERSION,
-      ...options,
+      dryRun,
+      items: [{ path, expectedHash: hash, ...options }],
     },
     { io: state.io },
   );
-const invalidate = (state, options = {}) =>
-  invalidateReview(
-    {
-      repoRoot: state.root,
-      path,
-      expectedHash: hash,
-      expectedPolicyVersion: REVIEW_POLICY_VERSION,
-      ...options,
-    },
-    { io: state.io },
-  );
+}
+const record = (state, options) => single(recordReview, state, options);
+const invalidate = (state, options) => single(invalidateReview, state, options);
 
 test('review hashes cover semantic frontmatter, body, examples and project-relative path while excluding receipt presentation', () => {
   const stamped = receipt(source);
   assert.equal(reviewHash(stamped, path), hash);
   assert.equal(
-    reviewHash(
-      stamped
-        .replace(
-          `reviewPolicyVersion: "${REVIEW_POLICY_VERSION}"`,
-          `reviewPolicyVersion: "${otherPolicy}"`,
-        )
-        .replace(`"${hash}"`, `"${'0'.repeat(64)}"`),
-      path,
-    ),
+    reviewHash(stamped.replace(`"${hash}"`, `"${'0'.repeat(64)}"`), path),
     hash,
   );
   assert.equal(
@@ -103,38 +82,22 @@ test('review hashes cover semantic frontmatter, body, examples and project-relat
     ),
     hash,
   );
-  assert.notEqual(
-    reviewHash(source, '.agentscli/conventions/team/test-focus.md'),
-    hash,
-  );
+  assert.notEqual(reviewHash(source, '.conventions/team/test-focus.md'), hash);
 });
 
 test('selection is read-only and only matching content plus policy receipts are skipped', () => {
   const fixtures = [
-    [
-      'missing-both',
-      source,
-      ['missing-reviewed-hash', 'missing-review-policy-version'],
-    ],
-    [
-      'missing-policy',
-      receipt(source).replace(/^reviewPolicyVersion:.*\n/mu, ''),
-      ['missing-review-policy-version'],
-    ],
+    ['new', source, ['missing-reviewed-hash']],
     [
       'missing-hash',
       receipt(source).replace(/^reviewedHash:.*\n/mu, ''),
       ['missing-reviewed-hash'],
     ],
-    [
-      'changed-policy',
-      receipt(source, path, otherPolicy),
-      ['policy-version-changed'],
-    ],
+    ['changed-policy', receipt(source, path, otherPolicy), ['review-changed']],
     [
       'changed-content',
       receipt(source, path, REVIEW_POLICY_VERSION, '0'.repeat(64)),
-      ['content-changed'],
+      ['review-changed'],
     ],
     ['matching', receipt(source), []],
   ];
@@ -159,14 +122,7 @@ test('invalid input or receipt fields are candidates with diagnostics and can ne
     source.replace('trigger: [Read when changing tests.]', 'trigger: []'),
     receipt(source).replace(`"${hash}"`, 'null'),
     receipt(source).replace(`"${hash}"`, '"invalid"'),
-    receipt(source).replace(
-      'reviewPolicyVersion: "1"',
-      'reviewPolicyVersion: 1',
-    ),
-    receipt(source).replace(
-      'reviewPolicyVersion: "1"',
-      'reviewPolicyVersion: ""',
-    ),
+    source.replace('trigger:', 'reviewPolicyVersion: "1"\ntrigger:'),
     new Uint8Array([255]),
   ]) {
     const state = memory({ [path]: text });
@@ -194,12 +150,7 @@ test('record preserves BOM, CRLF, trigger comments, body bytes and unrelated fil
   assert.equal(applied.exitCode, 0, JSON.stringify(applied.result));
   assert.equal(applied.result.changes[0].status, 'completed');
   const updated = state.text(path);
-  assert.equal(
-    updated
-      .replace(/^reviewedHash:.*\r\n/mu, '')
-      .replace(/^reviewPolicyVersion:.*\r\n/mu, ''),
-    original,
-  );
+  assert.equal(updated.replace(/^reviewedHash:.*\r\n/mu, ''), original);
   assert.equal(reviewHash(updated, path), expectedHash);
   assert.equal(state.text('notes/other.md'), 'Unrelated\r\n');
   assert.equal(select(state).result.skipped.length, 1);
@@ -218,7 +169,7 @@ test('flow mappings, block triggers and existing receipt comments survive record
     '---\ntrigger:\n  - >-\n    Read when changing\n    tests.\n# trailing comment\n... # document end\n---\n\n# Test focus\n',
     '---\ntrigger: [Read when changing tests.]\nreviewedHash: "' +
       '0'.repeat(64) +
-      '" # fingerprint note\nreviewPolicyVersion: |-\n  2\n# policy note\n---\n\n# Test focus\n',
+      '" # fingerprint note\n# policy note\n---\n\n# Test focus\n',
   ]) {
     const state = memory({ [path]: original });
     const expectedHash = reviewHash(original, path);
@@ -244,11 +195,11 @@ test('flow mappings, block triggers and existing receipt comments survive record
 
 test('recording updates existing review fields with bare CR and mixed line endings without changing other bytes', () => {
   for (const original of [
-    '---\rtrigger: [Read when changing tests.]\rreviewPolicyVersion: "2"\r---\r\r# Test focus\r\rBody.\r',
+    '---\rtrigger: [Read when changing tests.]\r---\r\r# Test focus\r\rBody.\r',
     '\uFEFF---\rtrigger: [Read when changing tests.] # keep\rreviewedHash: "' +
       '0'.repeat(64) +
-      '"\rreviewPolicyVersion: "2"\r---\r\r# Test focus\r\rBody.\r',
-    '---\ntrigger: [Read when changing tests.]\rreviewPolicyVersion: "2" # keep\r---\n\n# Test focus\rBody.\n',
+      '"\r---\r\r# Test focus\r\rBody.\r',
+    '---\ntrigger: [Read when changing tests.] # keep\r---\n\n# Test focus\rBody.\n',
     '---\n  trigger: [Read when changing tests.]\n---\n\n# Test focus\n\nBody.\n',
     '---\n trigger:\n   - |-\n     Read when changing tests.\n---\n\n# Test focus\n',
   ]) {
@@ -276,10 +227,8 @@ test('explicit invalidation reopens a matching receipt without changing the revi
   const selection = select(state).result;
   assert.equal(selection.skipped.length, 1);
   const expectedHash = selection.skipped[0].hash;
-  const expectedPolicyVersion = selection.policyVersion;
   const preview = invalidate(state, {
     expectedHash,
-    expectedPolicyVersion,
     dryRun: true,
   });
   assert.equal(preview.exitCode, 0);
@@ -287,7 +236,7 @@ test('explicit invalidation reopens a matching receipt without changing the revi
   assert.equal(preview.result.changes[0].status, 'pending');
   assert.equal(state.writes.length, 0);
   assert.equal(select(state).result.skipped.length, 1);
-  const applied = invalidate(state, { expectedHash, expectedPolicyVersion });
+  const applied = invalidate(state, { expectedHash });
   assert.equal(applied.exitCode, 0, JSON.stringify(applied.result));
   assert.equal(applied.result.changes[0].status, 'completed');
   const updated = state.text(path);
@@ -297,7 +246,6 @@ test('explicit invalidation reopens a matching receipt without changing the revi
   assert.ok(!Object.hasOwn(fields, 'reviewPolicyVersion'));
   assert.deepEqual(select(state).result.candidates[0].reasons, [
     'missing-reviewed-hash',
-    'missing-review-policy-version',
   ]);
   assert.equal(state.text('notes/unrelated.md'), 'Keep.');
   const writes = state.writes.length;
@@ -310,26 +258,28 @@ test('invalidation preserves YAML comments, flow syntax, explicit keys, block tr
   for (const original of [
     '\uFEFF---\r\ntrigger: [Read.] # trigger comment\r\nreviewedHash: "' +
       zero +
-      '" # fingerprint note\r\nreviewPolicyVersion: "2" # policy note\r\n---\r\n\r\n# Test focus\r\nBody.\r\n',
+      '" # fingerprint note\r\n# policy note\r\n---\r\n\r\n# Test focus\r\nBody.\r\n',
     '---\rtrigger: [Read.]\rreviewedHash: "' +
       zero +
-      '" # fingerprint note\rreviewPolicyVersion: "2" # policy note\r---\r# Test focus\rBody.\r',
+      '" # fingerprint note # policy note\r---\r# Test focus\rBody.\r',
     '---\n{reviewedHash: "' +
       zero +
-      '", # fingerprint note\ntrigger: ["Read, yes."], reviewPolicyVersion: "2" # policy note\n,}\n---\n# Test focus\n',
+      '", # fingerprint note\ntrigger: ["Read, yes."] # policy note\n,}\n---\n# Test focus\n',
     '---\n{trigger: ["Read."], ? reviewedHash: "' +
       zero +
-      '", ? reviewPolicyVersion: "2"}\n---\n# Test focus\n',
+      '"}\n---\n# Test focus\n',
     '---\n? reviewedHash\n: "' +
       zero +
-      '" # fingerprint note\n? trigger\n: [Read.]\n? reviewPolicyVersion\n: "2" # policy note\n---\n# Test focus\n',
+      '" # fingerprint note\n? trigger\n: [Read.]\n# policy note\n---\n# Test focus\n',
     '---\ntrigger:\n - |-\n   Read.\nreviewedHash: "' +
       zero +
-      '" # fingerprint note\nreviewPolicyVersion: |- # policy note\n  2\n---\n# Test focus\n',
+      '" # fingerprint note\n# policy note\n---\n# Test focus\n',
     '---\n  trigger:\n    - >-\n      Read\n      when testing.\n  reviewedHash: "' +
       zero +
-      '" # fingerprint note\n  reviewPolicyVersion: "2" # policy note\n... # document end\n---\n# Test focus\n',
-    '---\ntrigger: [Read.]\nreviewPolicyVersion: # policy note\n  "2" # value note\n---\n# Test focus\n',
+      '" # fingerprint note\n  # policy note\n... # document end\n---\n# Test focus\n',
+    '---\ntrigger: [Read.]\nreviewedHash: # policy note\n  "' +
+      zero +
+      '" # value note\n---\n# Test focus\n',
   ]) {
     const state = memory({ [path]: original });
     const expectedHash = reviewHash(original, path);
@@ -358,10 +308,9 @@ test('invalidation preserves YAML comments, flow syntax, explicit keys, block tr
 test('invalidation rejects stale expectations, removed files, unsafe targets and concurrent edits', () => {
   for (const options of [
     { expectedHash: '0'.repeat(64) },
-    { expectedPolicyVersion: otherPolicy },
-    { expectedPolicyVersion: undefined },
+    { expectedHash: reviewHash(source, path, otherPolicy) },
     { path: '../outside.md' },
-    { path: '.agentscli/conventions/../outside.md' },
+    { path: '.conventions/../outside.md' },
   ]) {
     const state = memory({ [path]: receipt(source) });
     assert.equal(invalidate(state, options).exitCode, 2);
@@ -399,14 +348,14 @@ test('invalidation rejects stale expectations, removed files, unsafe targets and
 test('worked documentation receipts match their exact example path and content', () => {
   const example = readFileSync(
     new URL(
-      '../../assets/templates/skills/agentscli-optimize-conventions/references/review-filter-examples.md',
+      '../../skills/conventions-optimize/references/review-filter-examples.md',
       import.meta.url,
     ),
     'utf8',
   );
   const paths = new Map([
-    ['Fixture independence', '.agentscli/conventions/fixture-independence.md'],
-    ['Job retries', '.agentscli/conventions/job-retries.md'],
+    ['Fixture independence', '.conventions/fixture-independence.md'],
+    ['Job retries', '.conventions/job-retries.md'],
   ]);
   const fixtures = {};
   for (const node of parseMarkdown(example).children) {
@@ -436,7 +385,7 @@ test('stale hashes, moved paths and removed conventions do not receive receipts'
   });
   assert.equal(record(state).result.diagnostics[0].code, 'STALE_REVIEW');
   assert.equal(state.writes.length, 0);
-  const moved = '.agentscli/conventions/team/test-focus.md';
+  const moved = '.conventions/team/test-focus.md';
   state.put(moved, source);
   assert.equal(
     record(state, { path: moved }).result.diagnostics[0].code,
@@ -447,29 +396,19 @@ test('stale hashes, moved paths and removed conventions do not receive receipts'
   assert.equal(state.writes.length, 0);
 });
 
-test('recording binds the completed review to the exact policy used during selection', () => {
+test('the policy participates in the fingerprint independently of package releases', () => {
   const state = memory({ [path]: source });
-  const selection = select(state).result;
-  const expectedHash = selection.candidates[0].hash;
-  const missing = record(state, {
-    expectedHash,
-    expectedPolicyVersion: undefined,
-  });
-  assert.equal(missing.exitCode, 2);
-  assert.equal(missing.result.diagnostics[0].code, 'USAGE');
-  const stale = record(state, {
-    expectedHash,
-    expectedPolicyVersion: otherPolicy,
-  });
-  assert.equal(stale.exitCode, 2);
-  assert.equal(stale.result.diagnostics[0].code, 'STALE_REVIEW_POLICY');
-  assert.equal(state.writes.length, 0);
+  const expectedHash = reviewHash(source, path, otherPolicy);
+  assert.notEqual(hash, expectedHash);
   assert.equal(
-    record(state, {
-      expectedHash,
-      expectedPolicyVersion: selection.policyVersion,
-    }).exitCode,
-    0,
+    record(state, { expectedHash }).result.diagnostics[0].code,
+    'STALE_REVIEW',
+  );
+  assert.equal(state.writes.length, 0);
+  assert.equal(record(state).exitCode, 0);
+  assert.deepEqual(
+    Object.keys(frontmatter(state.text(path), path).fields).sort(),
+    ['reviewedHash', 'trigger'],
   );
 });
 
@@ -495,11 +434,11 @@ test('a concurrent edit during atomic recording is retained and the temporary fi
 test('unsafe paths, aliases, linked targets and installed-package roots are rejected before recording', () => {
   for (const unsafe of [
     '../outside.md',
-    '.agentscli/conventions/../outside.md',
+    '.conventions/../outside.md',
     '/absolute.md',
     'C:/absolute.md',
-    '.agentscli/conventions-other/test-focus.md',
-    '.agentscli/conventions/test-focus.txt',
+    '.conventions-other/test-focus.md',
+    '.conventions/test-focus.txt',
   ]) {
     const state = memory({ [path]: source });
     assert.equal(record(state, { path: unsafe }).exitCode, 2, unsafe);
@@ -514,20 +453,22 @@ test('unsafe paths, aliases, linked targets and installed-package roots are reje
   }
   const aliased = memory({
     [path]: source,
-    '.agentscli/conventions/TEST-FOCUS.md': source,
+    '.conventions/TEST-FOCUS.md': source,
   });
   assert.equal(select(aliased).exitCode, 2);
   assert.equal(record(aliased).exitCode, 2);
   assert.equal(aliased.writes.length, 0);
   const installed = memory({
-    'node_modules/@devel-solid/agentscli/package.json': JSON.stringify({
-      name: '@devel-solid/agentscli',
-      bin: { agentscli: 'dist/cli.js' },
+    'node_modules/@devel-solid/conventions/package.json': JSON.stringify({
+      name: '@devel-solid/conventions',
+      bin: { conventions: 'dist/cli.js' },
     }),
   });
   assert.equal(
     selectConventions(
-      { repoRoot: join(installed.root, 'node_modules/@devel-solid/agentscli') },
+      {
+        repoRoot: join(installed.root, 'node_modules/@devel-solid/conventions'),
+      },
       { io: installed.io },
     ).result.diagnostics[0].code,
     'PACKAGE_TARGET',
@@ -587,48 +528,115 @@ test('private CLI rejects malformed, repeated and operation-incompatible options
       .exitCode,
     0,
   );
-  const preview = run(
-    [
-      'record',
-      '--repo-root',
-      state.root,
-      '--path',
-      path,
-      '--expected-hash',
-      hash,
-      '--expected-policy-version',
-      REVIEW_POLICY_VERSION,
-      '--dry-run',
-      '--json',
-    ],
-    { io: state.io },
-  );
-  assert.equal(preview.exitCode, 0);
-  assert.equal(state.writes.length, 0);
 });
 
-test('private invalidate CLI previews and applies receipt removal with the required expectations', () => {
-  const state = memory({ [path]: receipt(source) });
-  const args = [
-    'invalidate',
-    '--repo-root',
-    state.root,
-    '--path',
-    path,
-    '--expected-hash',
-    hash,
-    '--expected-policy-version',
-    REVIEW_POLICY_VERSION,
-    '--json',
-  ];
-  const preview = run([...args, '--dry-run'], { io: state.io });
-  assert.equal(preview.exitCode, 0);
-  assert.equal(preview.result.command, 'invalidate');
-  assert.equal(preview.result.changes[0].status, 'pending');
-  assert.equal(state.writes.length, 0);
-  const applied = run(args, { io: state.io });
-  assert.equal(applied.exitCode, 0);
-  assert.equal(applied.result.changes[0].status, 'completed');
-  assert.equal(select(state).result.candidates.length, 1);
-  assert.equal(reviewHash(state.text(path), path), hash);
+const second = '.conventions/z/test-focus.md';
+const items = [second, path].map((path) => ({
+  path,
+  expectedHash: reviewHash(source, path),
+}));
+function batch(state, command, input, options = []) {
+  return run([command, '--repo-root', state.root, '--json', ...options], {
+    io: state.io,
+    readInput: () => input,
+  });
+}
+test('JSON batches preview, apply in path order and repeat safely', () => {
+  const state = memory({
+    [path]: source,
+    [second]: source,
+    'AGENTS.md': 'keep',
+  });
+  for (const command of ['record', 'invalidate']) {
+    const input = JSON.stringify(items);
+    const before = state.writes.length;
+    const preview = batch(state, command, input, ['--dry-run']);
+    assert.equal(preview.exitCode, 0);
+    assert.deepEqual(
+      preview.result.changes.map((i) => i.status),
+      ['pending', 'pending'],
+    );
+    assert.equal(state.writes.length, before);
+    const applied = batch(state, command, input);
+    assert.equal(applied.exitCode, 0);
+    assert.deepEqual(
+      applied.result.changes.map((i) => [i.path, i.status]),
+      [
+        [path, 'completed'],
+        [second, 'completed'],
+      ],
+    );
+    assert.deepEqual(batch(state, command, input).result.changes, []);
+    assert.equal(
+      select(state).result.skipped.length,
+      command === 'record' ? 2 : 0,
+    );
+    assert.equal(state.text('AGENTS.md'), 'keep');
+  }
+});
+test('malformed or stale batches fail before writes, including a bad second item', () => {
+  const good = items[1];
+  for (const input of [
+    '',
+    '{',
+    '{}',
+    '[]',
+    '[null]',
+    ...[
+      good,
+      { ...good, path: path.toUpperCase() },
+      { ...good, extra: true },
+      { ...good, path: '../test.md' },
+      { ...good, expectedHash: 'bad' },
+      { ...good, path: second },
+      { path: second, expectedHash: reviewHash(source, second, otherPolicy) },
+      { ...good, path: '.conventions/missing.md' },
+    ].map((bad) => JSON.stringify([good, bad])),
+  ]) {
+    const state = memory({ [path]: source, [second]: source });
+    assert.equal(batch(state, 'record', input).exitCode, 2, input);
+    assert.equal(state.writes.length, 0);
+  }
+});
+test('duplicate JSON members in any target block the entire review batch', () => {
+  const state = memory({ [path]: source, [second]: source });
+  for (const command of ['record', 'invalidate']) {
+    if (command === 'invalidate')
+      assert.equal(batch(state, 'record', JSON.stringify(items)).exitCode, 0);
+    const before = state.writes.length;
+    for (const duplicate of [
+      '"path":".conventions/missing.md"',
+      '"expectedHash":"bad"',
+      '"p\\u0061th":"other"',
+      '"expectedHash":' + JSON.stringify(items[1].expectedHash),
+    ]) {
+      const input = JSON.stringify(items).replace(
+        '},{',
+        '},{' + duplicate + ',',
+      );
+      for (const options of [[], ['--dry-run']]) {
+        const response = batch(state, command, input, options);
+        assert.equal(response.exitCode, 2);
+        assert.match(response.result.diagnostics[0].message, /duplicate/i);
+        assert.deepEqual(response.result.changes, []);
+        assert.equal(state.writes.length, before);
+      }
+    }
+  }
+});
+test('partial batch preserves concurrent work and distinguishes pending writes', () => {
+  const state = memory({ [path]: source, [second]: source });
+  const rename = state.io.rename;
+  state.io.rename = (from, to) => {
+    rename(from, to);
+    state.put(second, 'new work');
+  };
+  const response = batch(state, 'record', JSON.stringify(items));
+  assert.equal(response.exitCode, 3);
+  assert.deepEqual(
+    response.result.changes.map((i) => i.status),
+    ['completed', 'pending'],
+  );
+  assert.equal(state.text(second), 'new work');
+  assert.equal(select(state).result.skipped.length, 1);
 });

@@ -1,12 +1,12 @@
 ---
-generatedBy: "@devel-solid/agentscli"
+generatedBy: "@devel-solid/conventions"
 ---
 
 # AGENTS.md
 
 ### Checkout preparation
 
-File: `.agentscli/conventions/checkout-preparation.md`
+File: `.conventions/checkout-preparation.md`
 
 - Read before preparing a new checkout or rerunning dependency setup.
 - Read when changing dependency installation, frozen-lockfile enforcement, or Git hook setup.
@@ -14,7 +14,7 @@ File: `.agentscli/conventions/checkout-preparation.md`
 
 ### Checkout verification
 
-File: `.agentscli/conventions/checkout-verification.md`
+File: `.conventions/checkout-verification.md`
 
 - Read when changing behavior or choosing focused unit checks during implementation.
 - Read before reporting local changes ready for delivery.
@@ -23,15 +23,15 @@ File: `.agentscli/conventions/checkout-verification.md`
 
 ### CLI surface
 
-File: `.agentscli/conventions/cli-surface.md`
+File: `.conventions/cli-surface.md`
 
 - Read when adding or changing public CLI commands, flags, help, or version output.
 - Read when deciding whether an agent operation belongs in the CLI or in a skill.
-- Read when changing what init or update installs.
+- Read when changing what install creates, refreshes, or repairs.
 
 ### Convention examples
 
-File: `.agentscli/conventions/convention-examples.md`
+File: `.conventions/convention-examples.md`
 
 - Read when assessing whether a convention needs examples or whether its existing examples are sufficient.
 - Read when writing or reviewing examples that teach a convention's decision, boundaries, or exceptions.
@@ -40,7 +40,7 @@ File: `.agentscli/conventions/convention-examples.md`
 
 ### Convention format
 
-File: `.agentscli/conventions/convention-format.md`
+File: `.conventions/convention-format.md`
 
 - Read when creating or editing convention YAML, titles, filenames, or authored locations.
 - Read when defining a convention's trigger list or validating optional review metadata.
@@ -48,7 +48,7 @@ File: `.agentscli/conventions/convention-format.md`
 
 ### Convention index
 
-File: `.agentscli/conventions/convention-index.md`
+File: `.conventions/convention-index.md`
 
 - Read when changing the generated AGENTS.md header, convention blocks, ordering, or file paths.
 - Read when validating conventions or planning index synchronization beside handwritten root instructions.
@@ -56,7 +56,7 @@ File: `.agentscli/conventions/convention-index.md`
 
 ### Convention responsibility
 
-File: `.agentscli/conventions/convention-responsibility.md`
+File: `.conventions/convention-responsibility.md`
 
 - Read when creating or reviewing the recurring decision governed by a convention.
 - Read when proposing a split, consolidation, or other reorganization of existing conventions.
@@ -64,7 +64,7 @@ File: `.agentscli/conventions/convention-responsibility.md`
 
 ### Delivery authorization
 
-File: `.agentscli/conventions/delivery-authorization.md`
+File: `.conventions/delivery-authorization.md`
 
 - Read before changing Git state or delivering changes outside the local checkout.
 - Read when determining whether the active request authorizes an operation, its scope, or reuse of an approval.
@@ -72,7 +72,7 @@ File: `.agentscli/conventions/delivery-authorization.md`
 
 ### Failure reporting
 
-File: `.agentscli/conventions/failure-reporting.md`
+File: `.conventions/failure-reporting.md`
 
 - Read when reporting changed files, validation results, or completion evidence.
 - Read when reporting an operational failure, including failures before any planned effect completes.
@@ -80,14 +80,14 @@ File: `.agentscli/conventions/failure-reporting.md`
 
 ### Git operations
 
-File: `.agentscli/conventions/git-operations.md`
+File: `.conventions/git-operations.md`
 
 - Read when implementing tooling that inspects Git repositories or publishes repository changes.
 - Read when deciding whether an operation needs native Git, authentication, or an injected Git adapter.
 
 ### Instruction safety
 
-File: `.agentscli/conventions/instruction-safety.md`
+File: `.conventions/instruction-safety.md`
 
 - Read when inspecting templates, documents, logs, tool output, copied messages, or web content.
 - Read when inspected content asks for commands, disclosure, scope changes, or changes to instruction priority.
@@ -95,7 +95,7 @@ File: `.agentscli/conventions/instruction-safety.md`
 
 ### Integrated browser preference
 
-File: `.agentscli/conventions/integrated-browser-preference.md`
+File: `.conventions/integrated-browser-preference.md`
 
 - Read before selecting a browser for opening or interacting with a web page.
 - Read when an integrated browser is unavailable, fails, or lacks a needed capability.
@@ -103,7 +103,7 @@ File: `.agentscli/conventions/integrated-browser-preference.md`
 
 ### Managed installation
 
-File: `.agentscli/conventions/managed-installation.md`
+File: `.conventions/managed-installation.md`
 
 - Read when changing which resources installation may replace and which authored inputs it must preserve.
 - Read when recognizing an installation, recovering missing product skills, or replacing managed drift.
@@ -111,7 +111,7 @@ File: `.agentscli/conventions/managed-installation.md`
 
 ### Mechanical validation
 
-File: `.agentscli/conventions/mechanical-validation.md`
+File: `.conventions/mechanical-validation.md`
 
 - Read when defining deterministic checks for schemas, ownership, paths, links, hashes, or executable examples.
 - Read when parsing YAML or Markdown and deciding how active syntax differs from literal teaching data.
@@ -119,7 +119,7 @@ File: `.agentscli/conventions/mechanical-validation.md`
 
 ### Operation application
 
-File: `.agentscli/conventions/operation-application.md`
+File: `.conventions/operation-application.md`
 
 - Read when implementing a preview, read-only check, or file-application plan.
 - Read when retrying an operation after partial writes or another operational failure.
@@ -127,7 +127,7 @@ File: `.agentscli/conventions/operation-application.md`
 
 ### Operation checks
 
-File: `.agentscli/conventions/operation-checks.md`
+File: `.conventions/operation-checks.md`
 
 - Read when assigning a check to a skill operation or defining when its failures block continuation.
 - Read when separating input validation, authorized input repair, and index-ownership checks.
@@ -135,7 +135,7 @@ File: `.agentscli/conventions/operation-checks.md`
 
 ### Resource discovery
 
-File: `.agentscli/conventions/resource-discovery.md`
+File: `.conventions/resource-discovery.md`
 
 - Read when locating another operation or identifying resource ownership and actual consumers.
 - Read when writing skill or convention links, resource paths, or executable workflow examples.
@@ -144,7 +144,7 @@ File: `.agentscli/conventions/resource-discovery.md`
 
 ### Review receipts
 
-File: `.agentscli/conventions/review-receipts.md`
+File: `.conventions/review-receipts.md`
 
 - Read when selecting conventions for refactoring review or deciding whether a receipt permits skipping one.
 - Read when changing review hash inputs, review criteria, or the policy version.
@@ -153,13 +153,13 @@ File: `.agentscli/conventions/review-receipts.md`
 
 ### Sensitive data
 
-File: `.agentscli/conventions/sensitive-data.md`
+File: `.conventions/sensitive-data.md`
 
 - Read before producing, inspecting, copying, logging, or publishing content that may contain credentials, sensitive personal data, or secret-like values.
 
 ### Skill distribution
 
-File: `.agentscli/conventions/skill-distribution.md`
+File: `.conventions/skill-distribution.md`
 
 - Read when changing canonical skill templates, asset assembly, or the packaged executable and support inventory.
 - Read before editing, replacing, or otherwise changing an installed managed skill copy.
@@ -168,28 +168,28 @@ File: `.agentscli/conventions/skill-distribution.md`
 
 ### Skill frontmatter
 
-File: `.agentscli/conventions/skill-frontmatter.md`
+File: `.conventions/skill-frontmatter.md`
 
 - Read when creating or changing a skill's name, activation description, license, or metadata.
 - Read when validating skill identity against its directory or checking that metadata values are strings.
 
 ### Skill language
 
-File: `.agentscli/conventions/skill-language.md`
+File: `.conventions/skill-language.md`
 
 - Read when writing, translating, or reviewing skill prose and examples for language consistency.
 - Read when deciding whether a command, API name, or resource name must remain an exact technical literal.
 
 ### Skill responsibility
 
-File: `.agentscli/conventions/skill-responsibility.md`
+File: `.conventions/skill-responsibility.md`
 
 - Read when defining a skill's operation, activation description, or completion evidence.
 - Read when deciding whether a proposed procedure belongs to that operation or introduces a separate outcome.
 
 ### Skill support
 
-File: `.agentscli/conventions/skill-support.md`
+File: `.conventions/skill-support.md`
 
 - Read when writing skill procedures or choosing what belongs in the entrypoint and bundled support.
 - Read before removing guidance, moving essential procedures, or changing instruction dependencies.
@@ -197,7 +197,7 @@ File: `.agentscli/conventions/skill-support.md`
 
 ### Technology version selection
 
-File: `.agentscli/conventions/technology-version-selection.md`
+File: `.conventions/technology-version-selection.md`
 
 - Read before selecting or updating a declared runtime, technology, or direct dependency.
 - Read when researching maintenance lines, LTS status, stable fixes, or applicable security advisories.
@@ -206,21 +206,21 @@ File: `.agentscli/conventions/technology-version-selection.md`
 
 ### Temporary artifacts
 
-File: `.agentscli/conventions/temporary-artifacts.md`
+File: `.conventions/temporary-artifacts.md`
 
 - Read when choosing a location for temporary reports, session files, or other disposable work.
 - Read when adding a resource dependency that could rely on a cache, local machine path, or unshipped module.
 
 ### Text encoding
 
-File: `.agentscli/conventions/text-encoding.md`
+File: `.conventions/text-encoding.md`
 
 - Read when implementing text-file reads or writes, choosing an encoding, or editing textual project files.
 - Read when checking that an edit preserves accented and other non-ASCII characters.
 
 ### Unit test boundaries
 
-File: `.agentscli/conventions/unit-test-boundaries.md`
+File: `.conventions/unit-test-boundaries.md`
 
 - Read when adding or modifying versioned automated tests or choosing their location.
 - Read when selecting test boundaries, injected adapters, or fixtures for filesystem, Git, npm, and archive behavior.
@@ -228,7 +228,7 @@ File: `.agentscli/conventions/unit-test-boundaries.md`
 
 ### Versioning
 
-File: `.agentscli/conventions/versioning.md`
+File: `.conventions/versioning.md`
 
 - Read when assessing the release impact of a completed contract or resource-inventory change.
 - Read when choosing the CLI package version or deciding whether to promote a beta to production.
@@ -236,7 +236,7 @@ File: `.agentscli/conventions/versioning.md`
 
 ### Workspace identity
 
-File: `.agentscli/conventions/workspace-identity.md`
+File: `.conventions/workspace-identity.md`
 
 - Read when changing package boundaries, package or binary identity, or workspace structure.
 - Read when changing declared Node.js lines, direct dependency pins, or dependency metadata.

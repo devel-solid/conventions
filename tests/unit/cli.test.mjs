@@ -16,18 +16,18 @@ function engineResult(command, exitCode = 0, changes = []) {
   };
 }
 
-test('dispatch forwards root and read-only init preview', async () => {
+test('dispatch forwards root and read-only install preview', async () => {
   const calls = [];
   const response = await runCli(
-    ['--repo-root', 'client', 'init', '--dry-run', '--json'],
+    ['--repo-root', 'client', 'install', '--dry-run', '--json'],
     {
       cwd: resolve('workspace'),
       execute: async (...args) => {
         calls.push(args);
-        return engineResult('init', 0, [
+        return engineResult('install', 0, [
           {
             action: 'update',
-            path: '.agents/skills/agentscli-build-agents/SKILL.md',
+            path: '.agents/skills/conventions-build/SKILL.md',
             status: 'pending',
           },
         ]);
@@ -36,7 +36,7 @@ test('dispatch forwards root and read-only init preview', async () => {
   );
   assert.deepEqual(calls, [
     [
-      'init',
+      'install',
       {
         repoRoot: resolve('workspace/client'),
         dryRun: true,
@@ -54,19 +54,19 @@ test('dispatch forwards root and read-only init preview', async () => {
     'changes',
     'diagnostics',
   ]);
-  const preview = await runCli(['init', '--dry-run'], {
+  const preview = await runCli(['install', '--dry-run'], {
     execute: async () =>
-      engineResult('init', 0, [
+      engineResult('install', 0, [
         {
           action: 'update',
-          path: '.agents/skills/agentscli-build-agents/SKILL.md',
+          path: '.agents/skills/conventions-build/SKILL.md',
           status: 'pending',
         },
       ]),
   });
   assert.equal(
     preview.stdout,
-    'Planned changes; no files written.\npending update: .agents/skills/agentscli-build-agents/SKILL.md\n',
+    'Planned changes; no files written.\npending update: .agents/skills/conventions-build/SKILL.md\n',
   );
   assert.equal(preview.stderr, '');
 });
@@ -75,14 +75,16 @@ test('unknown, private, misplaced, duplicate, and incompatible options never dis
   const invalid = [
     [],
     ['unknown'],
+    ['init'],
+    ['update'],
     ['validate'],
     ['sync'],
-    ['init', '--unknown'],
-    ['init', '--check'],
-    ['init', '--dry-run=true'],
-    ['init', '--repo-root='],
-    ['init', '--json', '--json'],
-    ['init', 'extra'],
+    ['install', '--unknown'],
+    ['install', '--check'],
+    ['install', '--dry-run=true'],
+    ['install', '--repo-root='],
+    ['install', '--json', '--json'],
+    ['install', 'extra'],
     ['--help', '--check'],
     ['--version', '--help'],
     ['--version', '--json'],
@@ -113,11 +115,11 @@ test('help and standalone version use no runtime or project writes', async () =>
     stdout: '0.1.0\n',
     stderr: '',
   });
-  for (const args of [['--help'], ['init', '--help'], ['update', '--help']]) {
+  for (const args of [['--help'], ['install', '--help']]) {
     const response = await runCli(args, dependencies);
     assert.equal(response.exitCode, 0);
-    assert.match(response.stdout, /agentscli 0\.1\.0/);
-    assert.match(response.stdout, /agentscli init/);
+    assert.match(response.stdout, /conventions 0\.1\.0/);
+    assert.match(response.stdout, /conventions install/);
     assert.match(response.stdout, /three product skills/);
     assert.match(response.stdout, /repeat the same/);
     assert.equal(response.stderr, '');
@@ -127,17 +129,17 @@ test('help and standalone version use no runtime or project writes', async () =>
   assert.match(JSON.parse(help.stdout).text, /Git state/);
   assert.match(
     helpText('0.1.0'),
-    /agentscli-write-conventions to create or edit conventions/,
+    /conventions-write to create or edit conventions/,
   );
   assert.match(helpText('0.1.0'), /AGENTS.md, local skills, Git state/);
 });
 
 test('JSON preserves drift, validation, and operational exit codes in one document', async () => {
   for (const exitCode of [0, 1, 2, 3]) {
-    const expected = engineResult('init', exitCode, [
+    const expected = engineResult('install', exitCode, [
       {
         action: 'update',
-        path: '.agents/skills/agentscli-build-agents/SKILL.md',
+        path: '.agents/skills/conventions-build/SKILL.md',
         status: 'pending',
       },
     ]);
@@ -146,7 +148,7 @@ test('JSON preserves drift, validation, and operational exit codes in one docume
         code: 'FAILURE',
         message: 'Blocked.',
       });
-    const response = await runCli(['init', '--json'], {
+    const response = await runCli(['install', '--json'], {
       execute: async () => expected,
     });
     assert.equal(response.exitCode, exitCode);
@@ -157,32 +159,32 @@ test('JSON preserves drift, validation, and operational exit codes in one docume
 });
 
 test('partial failures retain completed and pending effects without claiming success', async () => {
-  const failed = engineResult('init', 3, [
+  const failed = engineResult('install', 3, [
     {
       action: 'update',
-      path: '.agents/skills/agentscli-build-agents/SKILL.md',
+      path: '.agents/skills/conventions-build/SKILL.md',
       status: 'completed',
     },
     {
       action: 'update',
-      path: '.agents/skills/agentscli-build-agents/SKILL.md',
+      path: '.agents/skills/conventions-build/SKILL.md',
       status: 'pending',
     },
   ]);
   failed.result.diagnostics.push({
     code: 'OPERATION_FAILED',
-    message: 'Repeat init to finish.',
+    message: 'Repeat install to finish.',
   });
-  const response = await runCli(['init'], { execute: async () => failed });
+  const response = await runCli(['install'], { execute: async () => failed });
   assert.equal(response.exitCode, 3);
   assert.match(response.stdout, /completed update: \.agents\/skills/);
   assert.match(response.stdout, /pending update: \.agents\/skills/);
-  assert.match(response.stderr, /Repeat init/);
+  assert.match(response.stderr, /Repeat install/);
   assert.doesNotMatch(response.stdout, /Everything is up to date/);
 });
 
 test('unexpected boundary exceptions become operational results and usage remains JSON', async () => {
-  const response = await runCli(['init', '--json'], {
+  const response = await runCli(['install', '--json'], {
     execute: async () => {
       throw new Error('Read failed.');
     },
@@ -192,39 +194,18 @@ test('unexpected boundary exceptions become operational results and usage remain
   assert.deepEqual(JSON.parse(response.stdout).diagnostics, [
     { code: 'OPERATION_FAILED', message: 'Read failed.' },
   ]);
-  const usage = await runCli(['init', '--unknown', '--json']);
+  const usage = await runCli(['install', '--unknown', '--json']);
   assert.equal(usage.exitCode, 2);
   assert.equal(JSON.parse(usage.stdout).diagnostics[0].code, 'USAGE');
   assert.equal(usage.stderr, '');
 });
 
-test('init uses the current root and accepts only common flags', () => {
+test('install uses the current root and accepts only common flags', () => {
   const root = resolve('client');
-  assert.deepEqual(parseArguments(['init', '--json'], root), {
+  assert.deepEqual(parseArguments(['install', '--json'], root), {
     action: 'execute',
-    command: 'init',
+    command: 'install',
     json: true,
     options: { repoRoot: root },
   });
 });
-
-for (const command of ['init', 'update']) {
-  test(`${command} accepts the shared preview and root options`, async () => {
-    const calls = [];
-    const response = await runCli(
-      [command, '--dry-run', '--repo-root', 'project', '--json'],
-      {
-        cwd: resolve('workspace'),
-        execute: async (...args) => {
-          calls.push(args);
-          return engineResult(command);
-        },
-      },
-    );
-    assert.equal(response.exitCode, 0);
-    assert.deepEqual(calls, [
-      [command, { repoRoot: resolve('workspace/project'), dryRun: true }],
-    ]);
-    assert.equal(JSON.parse(response.stdout).command, command);
-  });
-}

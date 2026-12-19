@@ -1,5 +1,5 @@
 declare module '#engine' {
-  export type PublicCommand = 'init' | 'update';
+  export type PublicCommand = 'install';
   export type Command = PublicCommand | 'validate' | 'sync';
   export interface ExecuteOptions {
     repoRoot: string;
@@ -35,9 +35,7 @@ declare module '#engine' {
     io?: EngineIO;
     resources?: {
       skills: Record<
-        | 'agentscli-write-conventions'
-        | 'agentscli-build-agents'
-        | 'agentscli-optimize-conventions',
+        'conventions-write' | 'conventions-build' | 'conventions-optimize',
         Record<string, Uint8Array>
       >;
     };

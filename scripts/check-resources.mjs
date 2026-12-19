@@ -3,16 +3,11 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packageAssets } from './package-assets.mjs';
-import {
-  disk,
-  execute,
-  PRODUCT_SKILLS,
-  walk,
-} from '../assets/templates/skills/agentscli-build-agents/scripts/lib/index.mjs';
-import { validate } from '../.agents/skills/agentscli-publish-package/scripts/check.mjs';
+import { disk, execute, PRODUCT_SKILLS, walk } from '../src/index.mjs';
+import { validate } from '../.agents/skills/conventions-publish/scripts/check.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const temporary = fs.mkdtempSync(join(tmpdir(), 'agentscli-resources-'));
+const temporary = fs.mkdtempSync(join(tmpdir(), 'conventions-resources-'));
 try {
   await packageAssets(root, {
     output: temporary,
@@ -34,7 +29,7 @@ try {
     ),
   };
   const { exitCode, result } = await execute(
-    'update',
+    'install',
     { repoRoot: root, dryRun: true },
     { resources },
   );

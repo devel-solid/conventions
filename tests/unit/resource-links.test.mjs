@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateResources } from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/content.mjs';
+import { validateResources } from '../../src/content.mjs';
 
 const bytes = (text) => new TextEncoder().encode(text);
 function sample(body, support = {}, root = '.agents/skills/sample') {
@@ -68,13 +68,13 @@ test('quoted links, references, images and HTML remain active across resource bo
         validateResources({
           conventions: [
             {
-              path: '.agentscli/conventions/testing.md',
+              path: '.conventions/testing.md',
               text:
                 '---\ntrigger:\n  - Read when testing.\n---\n# Testing\n\n' +
                 body,
             },
             {
-              path: '.agentscli/conventions/other.md',
+              path: '.conventions/other.md',
               text: '---\ntrigger:\n  - Read when reviewing.\n---\n# Other\n',
             },
           ],

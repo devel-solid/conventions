@@ -1,21 +1,21 @@
-name: Publish agentscli
+name: Publish conventions
 run-name: Publish ${{ github.ref_name }}
 
 on:
   push:
     tags:
-      - agentscli-v[0-9]*.[0-9]*.[0-9]*
+      - conventions-v[0-9]*.[0-9]*.[0-9]*
 
 permissions:
   contents: read
 
 concurrency:
-  group: publish-agentscli
+  group: publish-conventions
   cancel-in-progress: false
 
 jobs:
   publish:
-    if: github.repository == 'devel-solid/agentscli' && github.ref_type == 'tag'
+    if: github.repository == 'devel-solid/conventions' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -49,25 +49,11 @@ jobs:
           import { readFileSync, appendFileSync } from 'node:fs';
           import { execFileSync } from 'node:child_process';
           const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-          assert.equal(process.env.GITHUB_EVENT_NAME, 'push');
-          assert.equal(process.env.GITHUB_REF_TYPE, 'tag');
-          const match = /^agentscli-v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))$/.exec(process.env.RELEASE_TAG);
-          assert.ok(match, 'Expected an agentscli-vX.Y.Z release tag');
-          const version = match[1];
-          assert.equal(pkg.name, '@devel-solid/agentscli');
+          import { verifyTag } from './.agents/skills/conventions-publish/scripts/release-tag.mjs';
+          const { version, integrity } = verifyTag(pkg, process.env, args => execFileSync('git', args, { encoding: 'utf8' }));
           const manager = /^pnpm@(\d+\.\d+\.\d+)$/.exec(pkg.packageManager);
           assert.ok(manager, 'Expected one exact pnpm version');
           assert.equal(execFileSync('pnpm', ['--version'], { encoding: 'utf8' }).trim(), manager[1]);
-          assert.equal(pkg.version, version);
-          const tag = `refs/tags/${process.env.RELEASE_TAG}`;
-          assert.equal(execFileSync('git', ['cat-file', '-t', tag], { encoding: 'utf8' }).trim(), 'tag', 'Release tag must be annotated');
-          const commit = execFileSync('git', ['rev-parse', `${tag}^{commit}`], { encoding: 'utf8' }).trim();
-          assert.equal(commit, process.env.GITHUB_SHA, 'Release tag must identify this exact commit');
-          const annotation = execFileSync('git', ['for-each-ref', '--format=%(contents)', tag], { encoding: 'utf8' });
-          const integrityLines = annotation.split('\n').filter(line => line.startsWith('Integrity:'));
-          assert.equal(integrityLines.length, 1, 'Release annotation must contain exactly one Integrity line');
-          const integrity = integrityLines[0].slice('Integrity: '.length);
-          assert.match(integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
           appendFileSync(process.env.GITHUB_ENV, `RELEASE_VERSION=${version}\nRELEASE_INTEGRITY=${integrity}\n`);
           NODE
       - run: pnpm ci
@@ -76,7 +62,7 @@ jobs:
       - name: Pack the public package
         run: |
           mkdir -p .tmp/release
-          pnpm pack --ignore-scripts --json --out ".tmp/release/devel-solid-agentscli-$RELEASE_VERSION.tgz" > .tmp/release/pack.json
+          pnpm pack --ignore-scripts --json --out ".tmp/release/devel-solid-conventions-$RELEASE_VERSION.tgz" > .tmp/release/pack.json
       - name: Inspect the archive and match the reviewed integrity
         run: |
           node --input-type=module <<'NODE'
@@ -87,7 +73,7 @@ jobs:
           import { execFileSync } from 'node:child_process';
           const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
           const packed = JSON.parse(readFileSync('.tmp/release/pack.json', 'utf8'));
-          const filename = `devel-solid-agentscli-${process.env.RELEASE_VERSION}.tgz`;
+          const filename = `devel-solid-conventions-${process.env.RELEASE_VERSION}.tgz`;
           const archive = `.tmp/release/${filename}`;
           assert.equal(resolve(packed.filename), resolve(archive));
           assert.equal(packed.name, pkg.name);
@@ -96,8 +82,8 @@ jobs:
           assert.equal(integrity, process.env.RELEASE_INTEGRITY, 'Archive differs from the reviewed candidate');
           assert.equal(packed.integrity, integrity);
           execFileSync(process.execPath, [
-            '.agents/skills/agentscli-publish-package/scripts/check.mjs',
-            '--repo-root', '.', '--package', 'agentscli', '--archive', archive,
+            '.agents/skills/conventions-publish/scripts/check.mjs',
+            '--repo-root', '.', '--archive', archive,
           ], { stdio: 'inherit' });
           appendFileSync(process.env.GITHUB_ENV, `RELEASE_ARCHIVE=${archive}\n`);
           appendFileSync(process.env.GITHUB_STEP_SUMMARY,
@@ -111,11 +97,11 @@ jobs:
           set -e
           PUBLISH_STATUS="$publish_status" node --input-type=module <<'NODE'
           import { readFileSync } from 'node:fs';
-          import { canVerifyPublication } from './.agents/skills/agentscli-publish-package/scripts/verify-published.mjs';
+          import { canVerifyPublication } from './.agents/skills/conventions-publish/scripts/verify-published.mjs';
           const status = Number(process.env.PUBLISH_STATUS);
           const output = readFileSync('.tmp/release/publish.log', 'utf8');
           if (!canVerifyPublication(status, output)) process.exit(status || 1);
           if (status !== 0) console.log('::warning::Upload accepted, but native availability waiting timed out. Verifying the same version without republishing.');
           NODE
       - name: Verify the published identity and integrity
-        run: node .agents/skills/agentscli-publish-package/scripts/verify-published.mjs
+        run: node .agents/skills/conventions-publish/scripts/verify-published.mjs

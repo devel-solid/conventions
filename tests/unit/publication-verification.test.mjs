@@ -5,13 +5,13 @@ import {
   canVerifyPublication,
   registryQueryFailure,
   verifyPublished,
-} from '../../.agents/skills/agentscli-publish-package/scripts/verify-published.mjs';
+} from '../../.agents/skills/conventions-publish/scripts/verify-published.mjs';
 
 const pkg = {
-  name: '@devel-solid/agentscli',
+  name: '@devel-solid/conventions',
   version: '0.9.1',
   license: 'MIT',
-  bin: { agentscli: 'dist/cli.js' },
+  bin: { conventions: 'dist/cli.js' },
 };
 const archive = Buffer.from('reviewed archive fixture');
 const integrity =
@@ -141,7 +141,7 @@ test('identity, integrity, authentication and corrupt archive failures cannot be
     { ...published, name: '@example/other' },
     { ...published, version: '0.9.0' },
     { ...published, license: 'other' },
-    { ...published, bin: { agentscli: 'other.js' } },
+    { ...published, bin: { conventions: 'other.js' } },
     { ...published, dist: { ...published.dist, integrity: 'sha512-other' } },
   ])
     await assert.rejects(

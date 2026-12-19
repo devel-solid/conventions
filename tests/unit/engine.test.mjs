@@ -6,28 +6,19 @@ import {
   EngineError,
   PRODUCT_SKILLS,
   parseYaml,
-} from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/contracts.mjs';
+} from '../../src/contracts.mjs';
 import {
   validateConvention,
   validateConventionFilename,
   decode,
   parseMarkdown,
-} from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/markdown.mjs';
-import {
-  relativePath,
-  uniquePaths,
-} from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/paths.mjs';
-import {
-  validateResources,
-  validateSkill,
-} from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/content.mjs';
-import {
-  render,
-  INDEX_HEADER,
-} from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/render.mjs';
-import { isGenerated } from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/plan.mjs';
-import { execute } from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/runtime.mjs';
-import { run } from '../../assets/templates/skills/agentscli-build-agents/scripts/build-agents.mjs';
+} from '../../src/markdown.mjs';
+import { relativePath, uniquePaths } from '../../src/paths.mjs';
+import { validateResources, validateSkill } from '../../src/content.mjs';
+import { render, INDEX_HEADER } from '../../src/render.mjs';
+import { isGenerated } from '../../src/plan.mjs';
+import { execute } from '../../src/runtime.mjs';
+import { run } from '../../skills/conventions-build/scripts/build-agents.mjs';
 export const bytes = (text) => new TextEncoder().encode(text);
 export const convention = (
   title = 'Testing',
@@ -44,17 +35,17 @@ export const resources = {
       {
         'SKILL.md': skill(
           id,
-          'license: MIT\nmetadata:\n  generatedBy: \"@devel-solid/agentscli\"\n  generatorVersion: \"0.6.0\"\n',
+          'license: MIT\nmetadata:\n  generatedBy: \"@devel-solid/conventions\"\n  generatorVersion: \"0.6.0\"\n',
         ),
         'references/note.md': bytes('Own support.\n'),
-        ...(id === 'agentscli-build-agents'
+        ...(id === 'conventions-build'
           ? {
               'scripts/build-agents.mjs': bytes('export const build = true;'),
+              'scripts/THIRD-PARTY-NOTICES.txt': bytes('MIT'),
               'scripts/lib/index.mjs': bytes('export const engine = true;'),
             }
-          : id === 'agentscli-write-conventions'
+          : id === 'conventions-write'
             ? {
-                'scripts/check.mjs': bytes('export const check = true;'),
                 'references/writing-examples.md': bytes('# Writing examples\n'),
               }
             : {
@@ -121,7 +112,7 @@ test('triggers require a nonempty list of nonempty texts and preserve item order
 });
 
 test('legacy scalar triggers explain conversion and leave authored input unchanged', async () => {
-  const path = '.agentscli/conventions/testing.md';
+  const path = '.conventions/testing.md';
   const source = '---\ntrigger: Read when testing.\n---\n# Testing\n';
   const state = client({ [path]: source });
   for (const [command, options] of [
@@ -263,10 +254,10 @@ test('standard skill frontmatter rejects extension keys and non-string optional 
 
 test('supported links reject cross-resource references, HTML, encoded aliases, and skill command paths', () => {
   const base = {
-    path: '.agentscli/conventions/testing.md',
+    path: '.conventions/testing.md',
   };
   const other = {
-    path: '.agentscli/conventions/other.md',
+    path: '.conventions/other.md',
     text: convention('Other'),
   };
   for (const link of [
@@ -275,9 +266,9 @@ test('supported links reject cross-resource references, HTML, encoded aliases, a
     '<a href="other.md">rule</a>',
     '![rule](%6fther.md)',
     '[skill](../../.agents/skills/review/SKILL.md)',
-    '[directory](/.agentscli/conventions/)',
-    '[directory](https://example.org/team/conventions)',
-    '[directory](https://example.org/team/conventions/team/)',
+    '[directory](/.conventions/)',
+    '[directory](https://example.org/team/.conventions)',
+    '[directory](https://example.org/team/.conventions/team/)',
     '[skills](/.agents/skills)',
     '[skills](https://example.org/team/skills/)',
   ])
@@ -336,36 +327,33 @@ test('supported links reject cross-resource references, HTML, encoded aliases, a
     ],
   });
 });
-test('init previews directory creation and skill replacement while preserving authored state', async () => {
+test('install previews directory creation and skill replacement while preserving authored state', async () => {
   const fs = memory();
-  const preview = await invoke(fs, 'init', { dryRun: true });
+  const preview = await invoke(fs, 'install', { dryRun: true });
   assert.equal(preview.exitCode, 0);
   assert.equal(fs.writes.length, 0);
   assert.ok(
     preview.result.changes.some(
-      (c) => c.path === '.agentscli/conventions' && c.action === 'create',
+      (c) => c.path === '.conventions' && c.action === 'create',
     ),
   );
-  const installed = await invoke(fs, 'init');
+  const installed = await invoke(fs, 'install');
   assert.equal(installed.exitCode, 0);
   assert.deepEqual(
     installed.result.changes.map((c) => ({ ...c, status: 'pending' })),
     preview.result.changes,
   );
-  assert.equal((await invoke(fs, 'init')).result.changes.length, 0);
-  fs.put('.agentscli/conventions/custom.md', '# Draft without metadata.');
-  fs.put('.agents/skills/agentscli-build-agents/unwanted.txt', 'obsolete');
+  assert.equal((await invoke(fs, 'install')).result.changes.length, 0);
+  fs.put('.conventions/custom.md', '# Draft without metadata.');
+  fs.put('.agents/skills/conventions-build/unwanted.txt', 'obsolete');
   fs.put('.agents/skills/unrelated/SKILL.md', '# Authored draft.');
   fs.put('AGENTS.md', '# Handwritten instructions.');
-  assert.equal((await invoke(fs, 'init')).exitCode, 0);
+  assert.equal((await invoke(fs, 'install')).exitCode, 0);
   assert.equal(fs.text('AGENTS.md'), '# Handwritten instructions.');
-  assert.equal(
-    fs.text('.agentscli/conventions/custom.md'),
-    '# Draft without metadata.',
-  );
+  assert.equal(fs.text('.conventions/custom.md'), '# Draft without metadata.');
   assert.equal(
     fs.nodes.has(
-      join(fs.root, '.agents/skills/agentscli-build-agents/unwanted.txt'),
+      join(fs.root, '.agents/skills/conventions-build/unwanted.txt'),
     ),
     false,
   );
@@ -376,17 +364,17 @@ test('init previews directory creation and skill replacement while preserving au
 });
 
 test('repeated operations preserve authored convention bytes including BOM, CRLF and whitespace', async () => {
-  const path = '.agentscli/conventions/team/regras-gerais.md';
+  const path = '.conventions/team/regras-gerais.md';
   const authored = bytes(
     '\ufeff---\r\ntrigger:\r\n  - "Leia ao revisar."\r\n---\r\n\r\n# Regras gerais\r\n\r\n日本語の本文。  \r\n\r\n',
   );
   const fs = client({ [path]: authored });
   for (let repeat = 0; repeat < 2; repeat++) {
     for (const [command, options] of [
-      ['init', { dryRun: true }],
+      ['install', { dryRun: true }],
       ['validate', {}],
       ['sync', { dryRun: true }],
-      ['init', {}],
+      ['install', {}],
       ['sync', {}],
       ['sync', { check: true }],
     ]) {
@@ -401,8 +389,7 @@ test('repeated operations preserve authored convention bytes including BOM, CRLF
         fs.writes
           .slice(before)
           .every(
-            ([, target]) =>
-              !target.startsWith(join(fs.root, '.agentscli/conventions')),
+            ([, target]) => !target.startsWith(join(fs.root, '.conventions')),
           ),
       );
       if (options.dryRun || options.check || command === 'validate')
@@ -411,7 +398,7 @@ test('repeated operations preserve authored convention bytes including BOM, CRLF
   }
   assert.equal(
     fs.text('AGENTS.md'),
-    `${INDEX_HEADER}\n### Regras gerais\n\nFile: \`.agentscli/conventions/team/regras-gerais.md\`\n\n- Leia ao revisar.\n`,
+    `${INDEX_HEADER}\n### Regras gerais\n\nFile: \`.conventions/team/regras-gerais.md\`\n\n- Leia ao revisar.\n`,
   );
 });
 
@@ -423,7 +410,7 @@ test('unrelated authored files are never read or changed', async () => {
   };
   const fs = client({
     ...files,
-    '.agentscli/conventions/testing.md': convention(),
+    '.conventions/testing.md': convention(),
   });
   const originalRead = fs.io.read;
   fs.io.read = (path) => {
@@ -432,10 +419,10 @@ test('unrelated authored files are never read or changed', async () => {
     return originalRead(path);
   };
   for (const [command, options] of [
-    ['init', { dryRun: true }],
+    ['install', { dryRun: true }],
     ['validate', {}],
     ['sync', { check: true }],
-    ['init', {}],
+    ['install', {}],
     ['sync', {}],
   ]) {
     const response = await invoke(fs, command, options);
@@ -454,41 +441,67 @@ test('unrelated authored files are never read or changed', async () => {
   assert.match(fs.text('AGENTS.md'), /Testing/);
 });
 
-test('local skills have protected ownership and full validation', async () => {
-  for (const id of ['review', 'test-helper']) {
-    const base = `.agents/skills/${id}`;
-    const files = {
-      [`${base}/SKILL.md`]: skill(id),
-      [`${base}/references/note.md`]: bytes('Authored support.\n'),
+test('foreign skill contents stay opaque across all product operations', async () => {
+  const base = '.agents/skills/third-party';
+  const fs = client({
+    [base + '/SKILL.md']: '---\nunknown: true\n---\n',
+    [base + '/private']: 'unreadable',
+    '.conventions/testing.md': convention(),
+  });
+  const accesses = [];
+  for (const method of ['info', 'names', 'read']) {
+    const original = fs.io[method];
+    fs.io[method] = (path) => {
+      if (path.startsWith(join(fs.root, base))) {
+        accesses.push(path);
+        throw new Error('foreign access');
+      }
+      return original(path);
     };
-    const fs = client(files);
-    for (const [command, options] of [
-      ['init', { dryRun: true }],
-      ['validate', {}],
-      ['init', {}],
-      ['sync', {}],
-      ['sync', { check: true }],
-    ]) {
-      const response = await invoke(fs, command, options);
-      assert.equal(response.exitCode, 0, JSON.stringify(response.result));
-      assert.ok(
-        response.result.changes.every(({ path }) => !path.startsWith(base)),
-      );
-    }
-    for (const [path, content] of Object.entries(files))
-      assert.deepEqual(fs.io.read(join(fs.root, path)), content);
-
-    fs.put(`${base}/SKILL.md`, '# Missing required metadata.\n');
-    const before = fs.writes.length;
-    for (const command of ['validate', 'sync']) {
-      assert.equal((await invoke(fs, command)).exitCode, 2);
-      assert.equal(fs.writes.length, before);
-    }
-
-    const metadata = client({ [base]: 'An unrelated regular file.\n' });
-    assert.equal((await invoke(metadata)).exitCode, 0);
-    assert.equal(metadata.text(base), 'An unrelated regular file.\n');
   }
+  for (const [command, options] of [
+    ['install', { dryRun: true }],
+    ['install', {}],
+    ['validate', {}],
+    ['sync', { dryRun: true }],
+    ['sync', {}],
+    ['sync', { check: true }],
+  ]) {
+    const response = await invoke(fs, command, options);
+    assert.equal(response.exitCode, 0, JSON.stringify(response.result));
+  }
+  const { selectConventions } =
+    await import('../../skills/conventions-optimize/scripts/review-conventions.mjs');
+  assert.equal(
+    selectConventions({ repoRoot: fs.root }, { io: fs.io }).exitCode,
+    0,
+  );
+  fs.put(
+    '.conventions/testing.md',
+    convention() + '[private](../.agents/skills/third-party/private)',
+  );
+  assert.equal(
+    (await invoke(fs, 'validate')).result.diagnostics[0].code,
+    'RESOURCE_LINK',
+  );
+  assert.deepEqual(accesses, []);
+  assert.ok(
+    fs.writes.every(([, path]) => !path.startsWith(join(fs.root, base))),
+  );
+});
+
+test('sync detects an index changed immediately after replacement', async () => {
+  const fs = client({ '.conventions/testing.md': convention() });
+  const rename = fs.io.rename;
+  fs.io.rename = (from, to) => {
+    rename(from, to);
+    fs.put('AGENTS.md', 'concurrent edit');
+  };
+  const response = await invoke(fs);
+  assert.equal(response.exitCode, 3);
+  assert.equal(response.result.diagnostics[0].code, 'INDEX_CHANGED');
+  assert.equal(response.result.changes[0].status, 'completed');
+  assert.equal(fs.text('AGENTS.md'), 'concurrent edit');
 });
 
 test('generation preserves a non-Latin title, trigger, file path and body', async () => {
@@ -496,7 +509,7 @@ test('generation preserves a non-Latin title, trigger, file path and body', asyn
   const trigger = '\u958b\u767a\u6642\u306b\u8aad\u3080\u3002';
   const body = `\n# ${title}\n\n\u898f\u7d04\u3092\u5b88\u308b\u3002\n`;
   const source = `---\ntrigger:\n  - ${trigger}\n---\n${body}`;
-  const path = `.agentscli/conventions/${title}.md`;
+  const path = `.conventions/${title}.md`;
   const fs = client({ [path]: source });
   assert.equal((await invoke(fs)).exitCode, 0);
   assert.equal(fs.text(path), source);
@@ -511,7 +524,7 @@ test('first sync generates an empty index and sync indexes a first authored conv
   const fs = client();
   assert.equal((await invoke(fs)).exitCode, 0);
   assert.equal(fs.text('AGENTS.md'), INDEX_HEADER);
-  fs.put('.agentscli/conventions/testing.md', convention());
+  fs.put('.conventions/testing.md', convention());
   assert.equal((await invoke(fs, 'sync')).exitCode, 0);
   assert.match(fs.text('AGENTS.md'), /Testing/);
 });
@@ -526,14 +539,12 @@ test('private validate/check are offline, write-free, and do not need unrelated 
   assert.equal((await invoke(fs, 'sync')).exitCode, 0);
   assert.equal((await invoke(fs, 'sync', { check: true })).exitCode, 0);
   assert.equal(
-    fs.nodes.has(
-      join(fs.root, '.agents/skills/agentscli-write-conventions/SKILL.md'),
-    ),
+    fs.nodes.has(join(fs.root, '.agents/skills/conventions-write/SKILL.md')),
     false,
   );
 });
 
-test('skill discovery preserves regular metadata across init and private generation', async () => {
+test('skill discovery preserves regular metadata across install and private generation', async () => {
   const metadata = {
     '.agents/skills/.tool-target': bytes('codex\n'),
     '.agents/skills/tool-metadata.bin': new Uint8Array([0, 255, 13, 10]),
@@ -544,7 +555,7 @@ test('skill discovery preserves regular metadata across init and private generat
     '.agents/skills/check/SKILL.md': skill('check'),
   });
   for (const [command, options] of [
-    ['init', { dryRun: true }],
+    ['install', { dryRun: true }],
     ['validate', {}],
     ['sync', { dryRun: true }],
     ['sync', { check: true }],
@@ -559,7 +570,7 @@ test('skill discovery preserves regular metadata across init and private generat
     );
   }
   assert.equal((await invoke(fs)).exitCode, 0);
-  fs.put('.agentscli/conventions/testing.md', convention());
+  fs.put('.conventions/testing.md', convention());
   const before = fs.writes.length;
   assert.equal((await invoke(fs, 'sync', { dryRun: true })).exitCode, 0);
   assert.equal((await invoke(fs, 'sync', { check: true })).exitCode, 1);
@@ -574,73 +585,13 @@ test('skill discovery preserves regular metadata across init and private generat
   );
 });
 
-test('regular metadata does not bypass custom skill validation', async () => {
-  for (const files of [
-    { 'SKILL.md': 'Missing required skill metadata.\n' },
-    {
-      'SKILL.md': skill('review'),
-      'references/rule.md': '[Foreign](../../other/SKILL.md)\n',
-    },
-  ]) {
-    const fs = client({
-      '.agents/skills/.tool-target': 'codex\n',
-      ...Object.fromEntries(
-        Object.entries(files).map(([path, content]) => [
-          `.agents/skills/review/${path}`,
-          content,
-        ]),
-      ),
-    });
-    for (const [command, options] of [
-      ['validate', {}],
-      ['sync', { dryRun: true }],
-      ['sync', { check: true }],
-    ]) {
-      assert.equal((await invoke(fs, command, options)).exitCode, 2);
-      assert.equal(fs.writes.length, 0);
-    }
-  }
-});
-
-test('skill metadata and discovered support retain safe-path inspection before classification', async () => {
-  for (const path of [
-    '.agents/skills/.tool-target',
-    '.agents/skills/review/references/note.md',
-  ])
-    // Windows junctions and symbolic links have the same injected link kind.
-    for (const overrides of [
-      { kind: 'link' },
-      { nlink: 2 },
-      { kind: 'other' },
-    ]) {
-      const fs = client({ '.agents/skills/review/SKILL.md': skill('review') });
-      fs.put(path, 'unsafe', overrides);
-      for (const command of ['validate', 'sync']) {
-        const response = await invoke(fs, command);
-        assert.equal(response.exitCode, 2);
-        assert.equal(response.result.diagnostics[0].code, 'PATH_UNSAFE');
-        assert.equal(fs.writes.length, 0);
-      }
-    }
-  const fs = client({
-    '.agents/skills/.tool-target': 'codex\n',
-    '.agents/skills/.TOOL-TARGET': 'alias\n',
-  });
-  const response = await invoke(fs);
-  assert.equal(response.exitCode, 2);
-  assert.equal(response.result.diagnostics[0].code, 'PATH_ALIAS');
-  assert.equal(fs.writes.length, 0);
-});
-
 test('regular files cannot occupy packaged skill directories', async () => {
   for (const id of PRODUCT_SKILLS) {
     const path = `.agents/skills/${id}`;
     const fs = client({ [path]: 'Protected authored file.\n' });
     for (const [command, options] of [
-      ['init', { dryRun: true }],
-      ['init', {}],
-      ['validate', {}],
-      ['sync', { check: true }],
+      ['install', { dryRun: true }],
+      ['install', {}],
     ]) {
       const response = await invoke(fs, command, options);
       assert.equal(response.exitCode, 2);
@@ -654,7 +605,7 @@ test('manual root AGENTS blocks only sync while invalid authored input also bloc
   for (const files of [
     { 'AGENTS.md': '# Handwritten\n' },
     {
-      '.agentscli/conventions/testing.md': convention().replace(
+      '.conventions/testing.md': convention().replace(
         'trigger:',
         'unknown: true\ntrigger:',
       ),
@@ -679,21 +630,18 @@ test('manual root AGENTS blocks only sync while invalid authored input also bloc
 });
 
 test('nested convention body links resolve at their final path and trigger links resolve in AGENTS', async () => {
-  const path = '.agentscli/conventions/team/testing.md';
+  const path = '.conventions/team/testing.md';
   const ownBody = '[Own](#testing) [Project](../../../README.md)\n';
   const fs = client({ [path]: convention() + ownBody });
   assert.equal((await invoke(fs)).exitCode, 0);
   assert.equal(fs.text(path), convention() + ownBody);
   for (const text of [
     convention() + '[Other](../other.md)\n',
-    convention(
-      'Testing',
-      '"[Other](.agentscli/conventions/other.md) before testing."',
-    ),
+    convention('Testing', '"[Other](.conventions/other.md) before testing."'),
   ]) {
     const rejected = client({
       [path]: text,
-      '.agentscli/conventions/other.md': convention('Other'),
+      '.conventions/other.md': convention('Other'),
     });
     const response = await invoke(rejected);
     assert.equal(response.exitCode, 2);
@@ -702,22 +650,20 @@ test('nested convention body links resolve at their final path and trigger links
     assert.equal(rejected.text(path), text);
   }
 });
-test('the public source package initializes and synchronizes its own authored conventions', async () => {
+test('the public source package installs skills and synchronizes its own authored conventions', async () => {
   const authored = convention().replaceAll('\n', '\r\n');
   const files = {
     'package.json': JSON.stringify({
-      name: '@devel-solid/agentscli',
-      bin: { agentscli: 'dist/cli.js' },
+      name: '@devel-solid/conventions',
+      bin: { conventions: 'dist/cli.js' },
     }),
-    '.agentscli/conventions/testing.md': authored,
-    '.agents/skills/agentscli-publish-package/SKILL.md': skill(
-      'agentscli-publish-package',
-    ),
+    '.conventions/testing.md': authored,
+    '.agents/skills/conventions-publish/SKILL.md': skill('conventions-publish'),
   };
   const fs = client(files);
   assert.equal((await invoke(fs, 'validate')).exitCode, 0);
   assert.equal(fs.writes.length, 0);
-  assert.equal((await invoke(fs, 'init')).exitCode, 0);
+  assert.equal((await invoke(fs, 'install')).exitCode, 0);
   assert.equal((await invoke(fs)).exitCode, 0);
   assert.equal((await invoke(fs, 'sync', { check: true })).exitCode, 0);
   assert.equal((await invoke(fs)).result.changes.length, 0);
@@ -727,7 +673,7 @@ test('the public source package initializes and synchronizes its own authored co
       typeof content === 'string' ? bytes(content) : content,
     );
   fs.put(
-    '.agentscli/conventions/testing.md',
+    '.conventions/testing.md',
     convention('Testing', 'Read when checking changes.'),
   );
   assert.equal((await invoke(fs, 'sync')).exitCode, 0);
@@ -736,17 +682,17 @@ test('the public source package initializes and synchronizes its own authored co
 
 test('installed package targets and descendants are protected before mutation', async () => {
   const identity = JSON.stringify({
-    name: '@devel-solid/agentscli',
-    bin: { agentscli: 'dist/cli.js' },
+    name: '@devel-solid/conventions',
+    bin: { conventions: 'dist/cli.js' },
   });
   for (const location of [
-    'node_modules/@devel-solid/agentscli',
-    'node_modules/agentscli',
+    'node_modules/@devel-solid/conventions',
+    'node_modules/conventions',
   ]) {
     const fs = client({ [`${location}/package.json`]: identity });
     fs.put(`${location}/nested/project.txt`, 'Preserved');
     for (const target of [location, `${location}/nested`])
-      for (const command of ['init', 'update', 'sync', 'validate']) {
+      for (const command of ['install', 'sync', 'validate']) {
         const response = await execute(
           command,
           { repoRoot: join(fs.root, target) },
@@ -764,18 +710,18 @@ test('installed package targets and descendants are protected before mutation', 
 test('safe path preflight rejects symlinks, hardlinks, and portable aliases before mutation', async () => {
   for (const overrides of [{ kind: 'link' }, { nlink: 2 }]) {
     const fs = client();
-    fs.put('.agentscli/conventions/testing.md', convention(), overrides);
+    fs.put('.conventions/testing.md', convention(), overrides);
     assert.equal((await invoke(fs)).exitCode, 2);
     assert.equal(fs.writes.length, 0);
   }
   const fs = client({
-    '.agentscli/Conventions/testing.md': convention(),
+    '.Conventions/testing.md': convention(),
   });
   assert.equal((await invoke(fs)).exitCode, 2);
   assert.equal(fs.writes.length, 0);
   const collision = client({
-    '.agentscli/conventions/team/testing.md': convention(),
-    '.agentscli/conventions/TEAM/other.md': convention('Other'),
+    '.conventions/team/testing.md': convention(),
+    '.conventions/TEAM/other.md': convention('Other'),
   });
   const response = await invoke(collision);
   assert.equal(response.exitCode, 2);
@@ -783,7 +729,7 @@ test('safe path preflight rejects symlinks, hardlinks, and portable aliases befo
   assert.equal(collision.writes.length, 0);
 });
 test('partial file failure report completed/pending effects and retry converges', async () => {
-  const path = '.agentscli/conventions/testing.md';
+  const path = '.conventions/testing.md';
   const authored = bytes(convention().replaceAll('\n', '\r\n'));
   const fs = memory({ [path]: authored }),
     original = fs.io.rename;
@@ -792,19 +738,19 @@ test('partial file failure report completed/pending effects and retry converges'
     if (++count === 3) throw new Error('unit failure');
     original(...args);
   };
-  const failed = await invoke(fs, 'init');
+  const failed = await invoke(fs, 'install');
   assert.equal(failed.exitCode, 3);
   assert.ok(failed.result.changes.some((c) => c.status === 'completed'));
   assert.ok(failed.result.changes.some((c) => c.status === 'pending'));
   assert.deepEqual(fs.io.read(join(fs.root, path)), authored);
   fs.io.rename = original;
-  assert.equal((await invoke(fs, 'update')).exitCode, 0);
-  assert.equal((await invoke(fs, 'init')).result.changes.length, 0);
+  assert.equal((await invoke(fs, 'install')).exitCode, 0);
+  assert.equal((await invoke(fs, 'install')).result.changes.length, 0);
   assert.deepEqual(fs.io.read(join(fs.root, path)), authored);
 });
 
 test('authored edits and deletions update only the index and are never recreated', async () => {
-  const path = '.agentscli/conventions/nested/testing.md';
+  const path = '.conventions/nested/testing.md';
   const fs = client({ [path]: convention() });
   assert.equal((await invoke(fs)).exitCode, 0);
   const edited = bytes(
@@ -832,6 +778,7 @@ test('authored edits and deletions update only the index and are never recreated
 
 test('private argument parser rejects public commands, unknown flags and incompatible modes', async () => {
   for (const args of [
+    ['install'],
     ['init'],
     ['update'],
     ['validate', '--check'],
@@ -866,8 +813,8 @@ test('skill resource aliases reject local paths, remote URLs, HTML entities, cas
     '[Other](https://example.org/team/tree/main/skills/other/)',
     '<a title=">" href="../&#111;ther/SKILL.md">Other</a>',
     '[Other](skill://other)',
-    '[Rule](https://example.org/team/blob/main/conventions/testing.md)',
-    '[Directory](https://example.org/team/conventions/team/)',
+    '[Rule](https://example.org/team/blob/main/.conventions/testing.md)',
+    '[Directory](https://example.org/team/.conventions/team/)',
     '[Skills](/.agents/skills)',
     '[Skills](https://example.org/team/skills/)',
   ])
@@ -893,10 +840,10 @@ test('skill resource aliases reject local paths, remote URLs, HTML entities, cas
   );
 });
 
-test('update replaces proven managed file and directory topologies without adopting unrelated paths', async () => {
+test('install replaces proven managed file and directory topologies without adopting unrelated paths', async () => {
   const fs = memory();
-  assert.equal((await invoke(fs, 'init')).exitCode, 0);
-  const id = 'agentscli-build-agents',
+  assert.equal((await invoke(fs, 'install')).exitCode, 0);
+  const id = 'conventions-build',
     base = `.agents/skills/${id}`;
   fs.put(`${base}/support/item.mjs`, 'obsolete support');
   let upgraded = {
@@ -907,7 +854,7 @@ test('update replaces proven managed file and directory topologies without adopt
     },
   };
   let response = await execute(
-    'update',
+    'install',
     { repoRoot: fs.root },
     { io: fs.io, resources: upgraded },
   );
@@ -924,42 +871,42 @@ test('update replaces proven managed file and directory topologies without adopt
     },
   };
   response = await execute(
-    'update',
+    'install',
     { repoRoot: fs.root },
     { io: fs.io, resources: upgraded },
   );
   assert.equal(response.exitCode, 0, JSON.stringify(response.result));
   assert.equal(fs.text(`${base}/support/item.mjs`), 'nested again');
   fs.put('.agents/skills/unrelated/support', 'authored');
-  assert.equal((await invoke(fs, 'init')).exitCode, 0);
+  assert.equal((await invoke(fs, 'install')).exitCode, 0);
   assert.equal(fs.text('.agents/skills/unrelated/support'), 'authored');
 });
 
 test('index bytes are fixed, sorted, escaped and independent of source order', () => {
   const inputs = [
     {
-      path: '.agentscli/conventions/z pasta/(dados)/seguranca-dados.md',
+      path: '.conventions/z pasta/(dados)/seguranca-dados.md',
       text: convention(
         'Segurança [dados]',
         '"Consultar ao manipular\\r\\ndados **sensíveis**."',
       ),
     },
     {
-      path: '.agentscli/conventions/testes.md',
+      path: '.conventions/testes.md',
       text: convention('Testes', 'consultar ao criar ou alterar testes.'),
     },
   ];
   const expected =
-    '---\ngeneratedBy: "@devel-solid/agentscli"\n---\n\n# AGENTS.md\n\n' +
-    '### Testes\n\nFile: `.agentscli/conventions/testes.md`\n\n- consultar ao criar ou alterar testes.\n\n' +
-    '### Segurança \\[dados\\]\n\nFile: `.agentscli/conventions/z pasta/(dados)/seguranca-dados.md`\n\n- Consultar ao manipular dados **sensíveis**.\n';
+    '---\ngeneratedBy: "@devel-solid/conventions"\n---\n\n# AGENTS.md\n\n' +
+    '### Testes\n\nFile: `.conventions/testes.md`\n\n- consultar ao criar ou alterar testes.\n\n' +
+    '### Segurança \\[dados\\]\n\nFile: `.conventions/z pasta/(dados)/seguranca-dados.md`\n\n- Consultar ao manipular dados **sensíveis**.\n';
   assert.equal(render(inputs).get('AGENTS.md'), expected);
   assert.equal(render([...inputs].reverse()).get('AGENTS.md'), expected);
   assert.equal(render([]).get('AGENTS.md'), INDEX_HEADER);
 });
 
 test('index blocks preserve trigger order and raw paths containing Markdown delimiters', () => {
-  const path = '.agentscli/conventions/team `[notes]/testing.md';
+  const path = '.conventions/team `[notes]/testing.md';
   const triggers = [
     'Read when writing\r\n tests **carefully**.',
     'Read when reviewing [test results](README.md#results).',
@@ -999,7 +946,7 @@ test('block-like trigger prefixes stay inline within one bullet per item', () =>
   ];
   const output = render([
     {
-      path: '.agentscli/conventions/testing.md',
+      path: '.conventions/testing.md',
       text: `---\ntrigger: ${JSON.stringify(triggers)}\n---\n# Testing\n`,
     },
   ]).get('AGENTS.md');
@@ -1024,13 +971,14 @@ test('block-like trigger prefixes stay inline within one bullet per item', () =>
 test('root ownership requires exact structural generatedBy frontmatter', async () => {
   for (const root of [
     '# Handwritten\n',
+    '---\ngeneratedBy: "@devel-solid/agentscli"\n---\n# AGENTS.md\n',
     '---\ngeneratedBy: another-generator\n---\n# Other output\n',
-    '---\ngeneratedBy: ["@devel-solid/agentscli"]\n---\n',
-    '---\ngeneratedBy: "@devel-solid/agentscli"\ngeneratedBy: "@devel-solid/agentscli"\n---\n',
-    '---\ngeneratedBy: "@devel-solid/agentscli"\nextra: true\n---\n',
-    '---\ngeneratedBy: &source "@devel-solid/agentscli"\nother: *source\n---\n',
-    '---\ngeneratedBy: !!str "@devel-solid/agentscli"\n---\n',
-    '---\ngeneratedBy: "@devel-solid/agentscli"\n',
+    '---\ngeneratedBy: ["@devel-solid/conventions"]\n---\n',
+    '---\ngeneratedBy: "@devel-solid/conventions"\ngeneratedBy: "@devel-solid/conventions"\n---\n',
+    '---\ngeneratedBy: "@devel-solid/conventions"\nextra: true\n---\n',
+    '---\ngeneratedBy: &source "@devel-solid/conventions"\nother: *source\n---\n',
+    '---\ngeneratedBy: !!str "@devel-solid/conventions"\n---\n',
+    '---\ngeneratedBy: "@devel-solid/conventions"\n',
     new Uint8Array([0xff]),
   ]) {
     assert.equal(
@@ -1050,7 +998,7 @@ test('root ownership requires exact structural generatedBy frontmatter', async (
     }
   }
   const owned =
-    "---\r\ngeneratedBy: '@devel-solid/agentscli'\r\n---\r\nChanged body.\r\n";
+    "---\r\ngeneratedBy: '@devel-solid/conventions'\r\n---\r\nChanged body.\r\n";
   assert.equal(isGenerated(bytes(owned)), true);
   const fs = client({ 'AGENTS.md': owned });
   assert.equal((await invoke(fs)).exitCode, 0);
@@ -1064,7 +1012,7 @@ test('comment-bearing discovery triggers are rejected before any planned writes'
     'texto\n<!-- hidden -->',
   ]) {
     const fs = client({
-      '.agentscli/conventions/testing.md': convention(
+      '.conventions/testing.md': convention(
         'Testing',
         JSON.stringify(trigger),
       ).replace('trigger:\n', 'trigger:\n  - Read when testing.\n'),
@@ -1082,12 +1030,12 @@ test('comment-bearing discovery triggers are rejected before any planned writes'
 
 test('normalized discovery triggers retain cross-resource link validation', async () => {
   for (const trigger of [
-    '> [Other](.agentscli/conventions/other.md)',
+    '> [Other](.conventions/other.md)',
     '[Other](.agents/skills/review/SKILL.md)\nwhen editing tests.',
-    '<div><a href=".agentscli/conventions/other.md">Other</a></div>',
+    '<div><a href=".conventions/other.md">Other</a></div>',
   ]) {
     const fs = client({
-      '.agentscli/conventions/testing.md': convention(
+      '.conventions/testing.md': convention(
         'Testing',
         JSON.stringify(trigger),
       ).replace('trigger:\n', 'trigger:\n  - Read when testing.\n'),
@@ -1102,29 +1050,23 @@ test('normalized discovery triggers retain cross-resource link validation', asyn
 test('multiline setext convention titles occupy one index line', () => {
   const document = render([
     {
-      path: '.agentscli/conventions/testing-policy.md',
+      path: '.conventions/testing-policy.md',
       text: '---\ntrigger:\n  - Read before testing.\n---\n\nTesting\npolicy\n======\n\nKeep useful rules.\n',
     },
   ]).get('AGENTS.md');
   assert.equal(
     document,
-    '---\ngeneratedBy: "@devel-solid/agentscli"\n---\n\n# AGENTS.md\n\n### Testing policy\n\nFile: `.agentscli/conventions/testing-policy.md`\n\n- Read before testing.\n',
+    '---\ngeneratedBy: "@devel-solid/conventions"\n---\n\n# AGENTS.md\n\n### Testing policy\n\nFile: `.conventions/testing-policy.md`\n\n- Read before testing.\n',
   );
 });
 
-test('update requires recognized installation and repairs missing skill resources without creating conventions', async () => {
-  const fresh = client();
-  const rejected = await invoke(fresh, 'update', { dryRun: true });
-  assert.equal(rejected.exitCode, 2);
-  assert.equal(rejected.result.diagnostics[0].code, 'NOT_INITIALIZED');
-  assert.match(rejected.result.diagnostics[0].message, /agentscli init/);
-  assert.equal(fresh.writes.length, 0);
+test('installation repairs missing skill resources and ensures the convention directory', async () => {
   const base = `.agents/skills/${PRODUCT_SKILLS[0]}`;
   const state = client({
     [`${base}/SKILL.md`]: resources.skills[PRODUCT_SKILLS[0]]['SKILL.md'],
     'AGENTS.md': '# Authored root',
   });
-  const preview = await invoke(state, 'update', { dryRun: true });
+  const preview = await invoke(state, 'install', { dryRun: true });
   assert.equal(preview.exitCode, 0);
   assert.equal(state.writes.length, 0);
   assert.ok(
@@ -1132,16 +1074,13 @@ test('update requires recognized installation and repairs missing skill resource
       c.path.endsWith('scripts/build-agents.mjs'),
     ),
   );
-  assert.equal((await invoke(state, 'update')).exitCode, 0);
-  assert.equal(
-    state.nodes.has(join(state.root, '.agentscli/conventions')),
-    false,
-  );
+  assert.equal((await invoke(state, 'install')).exitCode, 0);
+  assert.equal(state.nodes.has(join(state.root, '.conventions')), true);
   assert.equal(state.text('AGENTS.md'), '# Authored root');
-  assert.equal((await invoke(state, 'update')).result.changes.length, 0);
-  assert.equal((await invoke(state, 'init')).exitCode, 0);
+  assert.equal((await invoke(state, 'install')).result.changes.length, 0);
+  assert.equal((await invoke(state, 'install')).exitCode, 0);
   assert.equal(
-    state.io.info(join(state.root, '.agentscli/conventions')).kind,
+    state.io.info(join(state.root, '.conventions')).kind,
     'directory',
   );
 });
@@ -1154,49 +1093,47 @@ test('recognized installation can recover a sibling without an entry, but ambigu
     [`${base}/SKILL.md`]: resources.skills[id]['SKILL.md'],
     [`${sibling}/obsolete.mjs`]: 'partial support',
   });
-  assert.equal((await invoke(fs, 'update')).exitCode, 0);
+  assert.equal((await invoke(fs, 'install')).exitCode, 0);
   assert.equal(fs.nodes.has(join(fs.root, `${sibling}/obsolete.mjs`)), false);
   for (const entry of [
     '# Authored local procedure',
-    '---\nname: other\nmetadata: {generatedBy: "@devel-solid/agentscli", generatorVersion: "0.6.0"}\n---\n',
-    '---\nname: agentscli-build-agents\nmetadata: {generatedBy: "@devel-solid/agentscli", generatorVersion: invalid}\n---\n',
+    '---\nname: other\nmetadata: {generatedBy: "@devel-solid/conventions", generatorVersion: "0.6.0"}\n---\n',
+    '---\nname: conventions-build\nmetadata: {generatedBy: "@devel-solid/conventions", generatorVersion: invalid}\n---\n',
   ]) {
     const fs = client({
       [`${base}/SKILL.md`]: resources.skills[id]['SKILL.md'],
       [`${sibling}/SKILL.md`]: entry,
     });
-    for (const command of ['init', 'update']) {
-      assert.equal(
-        (await invoke(fs, command)).result.diagnostics[0].code,
-        'SKILL_CONFLICT',
-      );
-      assert.equal(fs.writes.length, 0);
-      assert.equal(fs.text(`${sibling}/SKILL.md`), entry);
-    }
+    assert.equal(
+      (await invoke(fs, 'install')).result.diagnostics[0].code,
+      'SKILL_CONFLICT',
+    );
+    assert.equal(fs.writes.length, 0);
+    assert.equal(fs.text(`${sibling}/SKILL.md`), entry);
   }
   const partial = client({ [`${base}/notes.txt`]: 'unproven content' });
   assert.equal(
-    (await invoke(partial, 'init')).result.diagnostics[0].code,
+    (await invoke(partial, 'install')).result.diagnostics[0].code,
     'SKILL_CONFLICT',
   );
   assert.equal(partial.writes.length, 0);
 });
 
-test('legacy two-skill installations gain the complete refactoring skill without changing authored inputs', async () => {
+test('install restores a missing refactoring skill without changing authored inputs', async () => {
   const authored = convention(
     'Fixture independence',
     'Read when changing fixtures.',
   );
   const fs = client({
-    '.agentscli/conventions/fixture-independence.md': authored,
+    '.conventions/fixture-independence.md': authored,
     'AGENTS.md': '# Handwritten instructions\r\nKeep this exact content.\r\n',
     '.agents/skills/custom/SKILL.md': '# Unrelated authored skill',
   });
-  for (const id of ['agentscli-write-conventions', 'agentscli-build-agents'])
+  for (const id of ['conventions-write', 'conventions-build'])
     for (const [path, content] of Object.entries(resources.skills[id]))
       fs.put(`.agents/skills/${id}/${path}`, content);
-  const refactor = '.agents/skills/agentscli-optimize-conventions';
-  const preview = await invoke(fs, 'update', { dryRun: true });
+  const refactor = '.agents/skills/conventions-optimize';
+  const preview = await invoke(fs, 'install', { dryRun: true });
   assert.equal(preview.exitCode, 0);
   assert.equal(fs.writes.length, 0);
   assert.ok(
@@ -1210,20 +1147,17 @@ test('legacy two-skill installations gain the complete refactoring skill without
   assert.ok(
     preview.result.changes.every((c) => c.path.startsWith(refactor + '/')),
   );
-  const applied = await invoke(fs, 'update');
+  const applied = await invoke(fs, 'install');
   assert.equal(applied.exitCode, 0);
   assert.deepEqual(
     applied.result.changes.map(({ status, ...effect }) => effect),
     preview.result.changes.map(({ status, ...effect }) => effect),
   );
   for (const [path, content] of Object.entries(
-    resources.skills['agentscli-optimize-conventions'],
+    resources.skills['conventions-optimize'],
   ))
     assert.deepEqual(fs.io.read(join(fs.root, refactor, path)), content);
-  assert.equal(
-    fs.text('.agentscli/conventions/fixture-independence.md'),
-    authored,
-  );
+  assert.equal(fs.text('.conventions/fixture-independence.md'), authored);
   assert.equal(
     fs.text('AGENTS.md'),
     '# Handwritten instructions\r\nKeep this exact content.\r\n',
@@ -1232,15 +1166,15 @@ test('legacy two-skill installations gain the complete refactoring skill without
     fs.text('.agents/skills/custom/SKILL.md'),
     '# Unrelated authored skill',
   );
-  assert.equal((await invoke(fs, 'update')).result.changes.length, 0);
+  assert.equal((await invoke(fs, 'install')).result.changes.length, 0);
 });
 
-test('init and update install the optimization skill while preserving the former skill tree', async () => {
-  const former = '.agents/skills/agentscli-refactor-conventions';
-  const current = '.agents/skills/agentscli-optimize-conventions';
+test('install adds the optimization skill while preserving the former skill tree', async () => {
+  const former = '.agents/skills/agentscli-optimize-conventions';
+  const current = '.agents/skills/conventions-optimize';
   const formerFiles = {
     [`${former}/SKILL.md`]: skill(
-      'agentscli-refactor-conventions',
+      'agentscli-optimize-conventions',
       'license: MIT\nmetadata:\n  generatedBy: "@devel-solid/agentscli"\n  generatorVersion: "0.8.3"\n',
     ),
     [`${former}/scripts/review-conventions.mjs`]: bytes(
@@ -1250,46 +1184,44 @@ test('init and update install the optimization skill while preserving the former
       'Preserve this local edit.\r\n',
     ),
   };
-  for (const command of ['init', 'update']) {
-    const fs = client({
-      ...formerFiles,
-      '.agents/skills/agentscli-build-agents/SKILL.md':
-        resources.skills['agentscli-build-agents']['SKILL.md'],
-    });
-    const preview = await invoke(fs, command, { dryRun: true });
-    assert.equal(preview.exitCode, 0);
-    assert.equal(fs.writes.length, 0);
-    assert.ok(
-      preview.result.changes.some((c) => c.path === `${current}/SKILL.md`),
-    );
-    assert.ok(
-      preview.result.changes.every((c) => !c.path.startsWith(former + '/')),
-    );
+  const fs = client({
+    ...formerFiles,
+    '.agents/skills/conventions-build/SKILL.md':
+      resources.skills['conventions-build']['SKILL.md'],
+  });
+  const preview = await invoke(fs, 'install', { dryRun: true });
+  assert.equal(preview.exitCode, 0);
+  assert.equal(fs.writes.length, 0);
+  assert.ok(
+    preview.result.changes.some((c) => c.path === `${current}/SKILL.md`),
+  );
+  assert.ok(
+    preview.result.changes.every((c) => !c.path.startsWith(former + '/')),
+  );
 
-    const applied = await invoke(fs, command);
-    assert.equal(applied.exitCode, 0);
-    assert.deepEqual(
-      applied.result.changes.map(({ status, ...effect }) => effect),
-      preview.result.changes.map(({ status, ...effect }) => effect),
-    );
-    for (const [path, content] of Object.entries(formerFiles))
-      assert.deepEqual(fs.io.read(join(fs.root, path)), content);
-    for (const [path, content] of Object.entries(
-      resources.skills['agentscli-optimize-conventions'],
-    ))
-      assert.deepEqual(fs.io.read(join(fs.root, current, path)), content);
-    assert.equal((await invoke(fs, command)).result.changes.length, 0);
-  }
+  const applied = await invoke(fs, 'install');
+  assert.equal(applied.exitCode, 0);
+  assert.deepEqual(
+    applied.result.changes.map(({ status, ...effect }) => effect),
+    preview.result.changes.map(({ status, ...effect }) => effect),
+  );
+  for (const [path, content] of Object.entries(formerFiles))
+    assert.deepEqual(fs.io.read(join(fs.root, path)), content);
+  for (const [path, content] of Object.entries(
+    resources.skills['conventions-optimize'],
+  ))
+    assert.deepEqual(fs.io.read(join(fs.root, current, path)), content);
+  assert.equal((await invoke(fs, 'install')).result.changes.length, 0);
 });
 
-test('a foreign refactoring entrypoint blocks legacy updates before any writes', async () => {
-  const path = '.agents/skills/agentscli-optimize-conventions/SKILL.md';
+test('a foreign refactoring entrypoint blocks installation before any writes', async () => {
+  const path = '.agents/skills/conventions-optimize/SKILL.md';
   const fs = client({
-    '.agents/skills/agentscli-build-agents/SKILL.md':
-      resources.skills['agentscli-build-agents']['SKILL.md'],
+    '.agents/skills/conventions-build/SKILL.md':
+      resources.skills['conventions-build']['SKILL.md'],
     [path]: '# Locally authored refactoring procedure',
   });
-  const response = await invoke(fs, 'update');
+  const response = await invoke(fs, 'install');
   assert.equal(response.exitCode, 2);
   assert.equal(response.result.diagnostics[0].code, 'SKILL_CONFLICT');
   assert.equal(fs.writes.length, 0);
@@ -1297,16 +1229,16 @@ test('a foreign refactoring entrypoint blocks legacy updates before any writes',
 });
 
 test('index sync reflects an authored split while preserving both replacement documents', async () => {
-  const old = '.agentscli/conventions/testing.md';
+  const old = '.conventions/testing.md';
   const fs = client({ [old]: convention() });
   assert.equal((await invoke(fs)).exitCode, 0);
   fs.nodes.delete(join(fs.root, old));
   const replacements = {
-    '.agentscli/conventions/fixture-independence.md': convention(
+    '.conventions/fixture-independence.md': convention(
       'Fixture independence',
       'Read when changing fixtures.',
     ),
-    '.agentscli/conventions/fixed-test-clocks.md': convention(
+    '.conventions/fixed-test-clocks.md': convention(
       'Fixed test clocks',
       'Read when testing elapsed time.',
     ),
@@ -1336,34 +1268,35 @@ test('index sync reflects an authored split while preserving both replacement do
   assert.equal((await invoke(fs, 'sync', { check: true })).exitCode, 0);
 });
 
-test('init adopts empty target directories and update preserves invalid authored content without reading it', async () => {
+test('install adopts empty target directories and preserves invalid authored content without reading it', async () => {
   const fs = client();
   const base = `.agents/skills/${PRODUCT_SKILLS[0]}`;
   fs.put(`${base}/placeholder`, '');
   fs.nodes.delete(join(fs.root, `${base}/placeholder`));
-  assert.equal((await invoke(fs, 'init')).exitCode, 0);
-  fs.put('.agentscli/conventions/draft.md', new Uint8Array([255]));
+  assert.equal((await invoke(fs, 'install')).exitCode, 0);
+  fs.put('.conventions/draft.md', new Uint8Array([255]));
   fs.put('AGENTS.md', new Uint8Array([255]));
   fs.put('.agents/skills/local/SKILL.md', '# Draft');
   const read = fs.io.read;
   fs.io.read = (path) => {
     assert.notEqual(path, join(fs.root, 'AGENTS.md'));
-    assert.ok(!path.startsWith(join(fs.root, '.agentscli/conventions')));
+    assert.ok(!path.startsWith(join(fs.root, '.conventions')));
     assert.ok(!path.startsWith(join(fs.root, '.agents/skills/local')));
     return read(path);
   };
-  assert.equal((await invoke(fs, 'update', { dryRun: true })).exitCode, 0);
-  assert.equal((await invoke(fs, 'update')).exitCode, 0);
+  assert.equal((await invoke(fs, 'install', { dryRun: true })).exitCode, 0);
+  assert.equal((await invoke(fs, 'install')).exitCode, 0);
 });
 
-test('init validates complete package resources before any directory or file writes', async () => {
+test('install validates complete package resources before any directory or file writes', async () => {
   for (const mutate of [
     (r) => delete r.skills[PRODUCT_SKILLS[1]],
-    (r) => delete r.skills[PRODUCT_SKILLS[0]]['scripts/check.mjs'],
-    (r) => delete r.skills[PRODUCT_SKILLS[0]]['references/writing-examples.md'],
-    (r) => delete r.skills['agentscli-optimize-conventions'],
     (r) =>
-      delete r.skills['agentscli-optimize-conventions'][
+      delete r.skills[PRODUCT_SKILLS[1]]['scripts/THIRD-PARTY-NOTICES.txt'],
+    (r) => delete r.skills[PRODUCT_SKILLS[0]]['references/writing-examples.md'],
+    (r) => delete r.skills['conventions-optimize'],
+    (r) =>
+      delete r.skills['conventions-optimize'][
         'references/refactoring-examples.md'
       ],
     (r) => {
@@ -1377,7 +1310,7 @@ test('init validates complete package resources before any directory or file wri
     const assets = structuredClone(resources);
     mutate(assets);
     const response = await execute(
-      'init',
+      'install',
       { repoRoot: fs.root },
       { io: fs.io, resources: assets },
     );
@@ -1395,15 +1328,10 @@ test('public installation rejects unsafe skill targets before creating conventio
       resources.skills[id]['SKILL.md'],
       override,
     );
-    for (const command of ['init', 'update']) {
-      const response = await invoke(fs, command);
-      assert.equal(response.exitCode, 2);
-      assert.equal(response.result.diagnostics[0].code, 'PATH_UNSAFE');
-      assert.equal(fs.writes.length, 0);
-      assert.equal(
-        fs.nodes.has(join(fs.root, '.agentscli/conventions')),
-        false,
-      );
-    }
+    const response = await invoke(fs, 'install');
+    assert.equal(response.exitCode, 2);
+    assert.equal(response.result.diagnostics[0].code, 'PATH_UNSAFE');
+    assert.equal(fs.writes.length, 0);
+    assert.equal(fs.nodes.has(join(fs.root, '.conventions')), false);
   }
 });

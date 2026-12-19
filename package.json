@@ -1,18 +1,18 @@
 {
-  "name": "@devel-solid/agentscli",
-  "version": "0.10.0",
+  "name": "@devel-solid/conventions",
+  "version": "1.0.0",
   "description": "Install skills for authoring and refactoring conventions and generating a project AGENTS.md index.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/devel-solid/agentscli.git"
+    "url": "git+https://github.com/devel-solid/conventions.git"
   },
-  "homepage": "https://github.com/devel-solid/agentscli#readme",
-  "bugs": "https://github.com/devel-solid/agentscli/issues",
+  "homepage": "https://github.com/devel-solid/conventions#readme",
+  "bugs": "https://github.com/devel-solid/conventions/issues",
   "type": "module",
   "packageManager": "pnpm@12.23.0",
   "bin": {
-    "agentscli": "dist/cli.js"
+    "conventions": "dist/cli.js"
   },
   "files": [
     "dist/**/*.js",
@@ -25,10 +25,10 @@
   },
   "scripts": {
     "build": "node scripts/clean-dist.mjs && tsc && node scripts/package-assets.mjs",
-    "dogfood": "pnpm run build && node dist/cli.js init --repo-root . && node .agents/skills/agentscli-build-agents/scripts/build-agents.mjs sync --repo-root .",
+    "dogfood": "pnpm run build && node dist/cli.js install --repo-root . && node .agents/skills/conventions-build/scripts/build-agents.mjs sync --repo-root .",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write src assets/templates/skills scripts tests/unit package.json pnpm-workspace.yaml tsconfig.json .agentscli/conventions README.md CONTRIBUTING.md \"docs/**/*.md\" \".github/workflows/*.yml\" \".agents/skills/agentscli-publish-package/**/*\"",
-    "format:check": "prettier --check src assets/templates/skills scripts tests/unit package.json pnpm-workspace.yaml tsconfig.json .agentscli/conventions README.md CONTRIBUTING.md \"docs/**/*.md\" \".github/workflows/*.yml\" \".agents/skills/agentscli-publish-package/**/*\"",
+    "format": "prettier --write src skills scripts tests/unit package.json pnpm-workspace.yaml tsconfig.json .conventions README.md CONTRIBUTING.md \"docs/**/*.md\" \".github/workflows/*.yml\" \".agents/skills/conventions-publish/**/*\"",
+    "format:check": "prettier --check src skills scripts tests/unit package.json pnpm-workspace.yaml tsconfig.json .conventions README.md CONTRIBUTING.md \"docs/**/*.md\" \".github/workflows/*.yml\" \".agents/skills/conventions-publish/**/*\"",
     "test": "tsc && node scripts/test.mjs",
     "check:resources": "node scripts/check-resources.mjs",
     "check": "pnpm run typecheck && pnpm run format:check && pnpm test && pnpm run check:resources",
@@ -48,6 +48,6 @@
     "yaml": "2.9.1"
   },
   "imports": {
-    "#engine": "./dist/assets/skills/agentscli-build-agents/scripts/lib/index.mjs"
+    "#engine": "./dist/assets/skills/conventions-build/scripts/lib/index.mjs"
   }
 }

@@ -1,30 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { join } from 'node:path';
-import { validateConvention } from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/markdown.mjs';
-import { render } from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/render.mjs';
-import { execute } from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/runtime.mjs';
+import { validateConvention } from '../../src/markdown.mjs';
+import { render } from '../../src/render.mjs';
+import { execute } from '../../src/runtime.mjs';
 import { memory } from './memory.mjs';
 
-const path = '.agentscli/conventions/test-focus.md';
+const path = '.conventions/test-focus.md';
 const body = '\n# Test focus\n\nTest one observable behavior at a time.\n';
 const hash = '0123456789abcdef'.repeat(4);
 const document = (metadata = '') =>
   `---\ntrigger:\n  - Read when defining test cases.\n${metadata}---\n${body}`;
 const input = (text) => [{ path, text }];
 
-test('conventions with either optional review field retain the parser result', () => {
+test('conventions with an optional review hash retain the parser result', () => {
   const expected = validateConvention(document(), path);
-  for (const metadata of [
-    `reviewedHash: '${hash}'\n`,
-    "reviewPolicyVersion: '1'\n",
-    `reviewedHash: '${hash}'\nreviewPolicyVersion: '2'\n`,
-  ]) {
+  for (const metadata of [`reviewedHash: '${hash}'\n`]) {
     assert.deepEqual(validateConvention(document(metadata), path), expected);
   }
 });
 
-test('review metadata accepts only SHA-256 hex strings and positive decimal version strings', () => {
+test('review metadata accepts only SHA-256 hex strings', () => {
   for (const metadata of [
     'reviewedHash: null\n',
     'reviewedHash: 123\n',
@@ -35,16 +31,6 @@ test('review metadata accepts only SHA-256 hex strings and positive decimal vers
     `reviewedHash: '${hash.toUpperCase()}'\n`,
     `reviewedHash: 'sha256:${hash}'\n`,
     `reviewedHash: ['${hash}']\n`,
-    'reviewPolicyVersion: 1\n',
-    'reviewPolicyVersion: true\n',
-    'reviewPolicyVersion: null\n',
-    "reviewPolicyVersion: ''\n",
-    "reviewPolicyVersion: '0'\n",
-    "reviewPolicyVersion: '-1'\n",
-    "reviewPolicyVersion: '01'\n",
-    "reviewPolicyVersion: '1.0'\n",
-    "reviewPolicyVersion: ' 1'\n",
-    "reviewPolicyVersion: ['1']\n",
   ]) {
     assert.throws(
       () => validateConvention(document(metadata), path),
@@ -59,6 +45,7 @@ test('review metadata accepts only SHA-256 hex strings and positive decimal vers
 
 test('tracking metadata does not relax the remaining convention schema or YAML rules', () => {
   for (const metadata of [
+    "reviewPolicyVersion: '1'\n",
     "lastReviewed: '2026-11-26'\n",
     "lastModified: '2026-11-26'\n",
     `reviewedHash: '${hash}'\nreviewedHash: '${hash}'\n`,
@@ -81,16 +68,10 @@ test('tracking metadata does not relax the remaining convention schema or YAML r
 test('recording review metadata does not alter the generated index or authored bytes', async () => {
   const initial = document().replaceAll('\n', '\r\n');
   const reviewed =
-    '\uFEFF' +
-    document(`reviewedHash: '${hash}'\nreviewPolicyVersion: '1'\n`).replaceAll(
-      '\n',
-      '\r\n',
-    );
+    '\uFEFF' + document(`reviewedHash: '${hash}'\n`).replaceAll('\n', '\r\n');
   assert.equal(
     render(input(document())).get('AGENTS.md'),
-    render(
-      input(document(`reviewedHash: '${hash}'\nreviewPolicyVersion: '1'\n`)),
-    ).get('AGENTS.md'),
+    render(input(document(`reviewedHash: '${hash}'\n`))).get('AGENTS.md'),
   );
   const state = memory({ [path]: initial });
   const invoke = (command, options = {}) =>
@@ -115,9 +96,7 @@ test('recording review metadata does not alter the generated index or authored b
 });
 
 test('malformed review metadata blocks validation and sync before writing an index', async () => {
-  const authored = document(
-    "reviewedHash: 'broken'\nreviewPolicyVersion: '1'\n",
-  );
+  const authored = document("reviewedHash: 'broken'\n");
   const state = memory({ [path]: authored });
   for (const [command, options] of [
     ['validate', {}],

@@ -1,22 +1,26 @@
+import { digest } from '../src/load-runtime.mjs';
+import {
+  PACKAGE_NAME,
+  BUILD_SKILL,
+  RUNTIME,
+  NOTICES,
+} from '../src/product.mjs';
 import * as fs from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
-import { frontmatter } from '../assets/templates/skills/agentscli-build-agents/scripts/lib/markdown.mjs';
+import { frontmatter } from '../src/markdown.mjs';
 import {
   stringifyYaml,
   PRODUCT_SKILLS,
   validPackageVersion,
-} from '../assets/templates/skills/agentscli-build-agents/scripts/lib/contracts.mjs';
-import { validateProductResources } from '../assets/templates/skills/agentscli-build-agents/scripts/lib/resources.mjs';
-import {
-  uniquePaths,
-  containedPath,
-} from '../assets/templates/skills/agentscli-build-agents/scripts/lib/paths.mjs';
+} from '../src/contracts.mjs';
+import { validateProductResources } from '../src/resources.mjs';
+import { uniquePaths, containedPath } from '../src/paths.mjs';
 export function collectResources(root, io = fs) {
   root = io.realpathSync(root);
   const resources = [];
-  function collect(source, destination) {
+  function collect(source) {
     const absolute = containedPath(root, source);
     let current = root;
     for (const part of relative(root, absolute).split(sep)) {
@@ -28,20 +32,18 @@ export function collectResources(root, io = fs) {
     const stat = io.lstatSync(absolute);
     if (stat.isDirectory())
       for (const name of io.readdirSync(absolute).sort())
-        collect(`${source}/${name}`, `${destination}/${name}`);
+        collect(`${source}/${name}`);
     else if (stat.isFile())
-      resources.push({ destination, content: io.readFileSync(absolute) });
+      resources.push({
+        destination: source,
+        content: io.readFileSync(absolute),
+      });
     else throw new Error(`Nonregular resource ${source}.`);
   }
-  if (io.readdirSync(resolve(root, 'assets/templates')).join('\n') !== 'skills')
-    throw new Error(
-      'Expected only operational skill sources in assets/templates.',
-    );
-  const names = io.readdirSync(resolve(root, 'assets/templates/skills')).sort();
+  const names = io.readdirSync(resolve(root, 'skills')).sort();
   if (names.join('\n') !== [...PRODUCT_SKILLS].sort().join('\n'))
     throw new Error('Expected exactly the declared product skill directories.');
-  for (const name of PRODUCT_SKILLS)
-    collect(`assets/templates/skills/${name}`, `skills/${name}`);
+  for (const name of PRODUCT_SKILLS) collect(`skills/${name}`);
   uniquePaths(resources.map((r) => r.destination));
   const skills = Object.fromEntries(
     PRODUCT_SKILLS.map((id) => [
@@ -59,10 +61,7 @@ export function collectResources(root, io = fs) {
 export function stampSkill(content, pkg, path) {
   const header = frontmatter(Buffer.from(content).toString('utf8'), path);
   if (!header) throw new Error(`Missing skill metadata ${path}.`);
-  if (
-    pkg.name !== '@devel-solid/agentscli' ||
-    !validPackageVersion(pkg.version)
-  )
+  if (pkg.name !== PACKAGE_NAME || !validPackageVersion(pkg.version))
     throw new Error(
       'Generator must use the actual package name and semantic version.',
     );
@@ -114,72 +113,81 @@ export async function packageAssets(
 ) {
   const resources = collectResources(root),
     pkg = JSON.parse(fs.readFileSync(resolve(root, 'package.json'), 'utf8'));
+  const shared = 'skills/' + BUILD_SKILL + '/' + RUNTIME;
+  const entries = new Map();
   for (const { destination, content } of resources) {
-    // Unbundled source modules are not an extra operational runtime installation.
-    if (
-      destination.startsWith('skills/agentscli-build-agents/scripts/lib/') &&
-      destination.endsWith('.mjs') &&
-      !destination.endsWith('/scripts/lib/index.mjs')
-    )
-      continue;
-    const target = containedPath(output, destination);
-    fs.mkdirSync(dirname(target), { recursive: true });
-    if (destination.endsWith('/SKILL.md'))
-      fs.writeFileSync(target, stampSkill(content, pkg, destination));
-    else if (
-      destination === 'skills/agentscli-build-agents/scripts/lib/index.mjs' ||
-      destination === 'skills/agentscli-write-conventions/scripts/check.mjs' ||
-      destination ===
-        'skills/agentscli-optimize-conventions/scripts/review-conventions.mjs'
-    ) {
-      const bundle = await build({
-        absWorkingDir: root,
-        entryPoints: [resolve(root, 'assets/templates', destination)],
-        bundle: true,
-        platform: 'node',
-        format: 'esm',
-        target: 'node22',
-        outfile: target,
-        metafile: true,
-        banner: {
-          js: "import { createRequire as __agentscliCreateRequire } from 'node:module'; const require = __agentscliCreateRequire(import.meta.url);",
-        },
-        legalComments: 'linked',
-        logLevel: 'silent',
-      });
-      const licenses = new Map();
-      for (const input of Object.keys(bundle.metafile.inputs))
-        if (input.replaceAll('\\', '/').includes('node_modules/')) {
-          const owner = packageOf(resolve(root, input));
-          if (owner) licenses.set(owner.pkg.name, owner);
-        }
-      for (const [name, owner] of [...licenses].sort(([a], [b]) =>
-        a.localeCompare(b),
-      )) {
-        for (const filename of fs.readdirSync(owner.root).sort())
-          if (/^(?:licen[cs]e|copying|notice)(?:\.|$)/iu.test(filename)) {
-            const from = resolve(owner.root, filename),
-              stat = fs.lstatSync(from);
-            if (!stat.isFile() || stat.isSymbolicLink()) continue;
-            const licenseTarget = resolve(
-              output,
-              'skills',
-              destinationSkill(destination),
-              'scripts',
-              'licenses',
-              name.replaceAll('/', '__'),
-              filename,
-            );
-            fs.mkdirSync(dirname(licenseTarget), { recursive: true });
-            fs.copyFileSync(from, licenseTarget);
-          }
-      }
-    } else fs.writeFileSync(target, content);
+    const file = containedPath(output, destination);
+    fs.mkdirSync(dirname(file), { recursive: true });
+    if (destination.endsWith('/SKILL.md')) {
+      const stamped = stampSkill(content, pkg, destination);
+      entries.set(destination.split('/')[1], digest(stamped));
+      fs.writeFileSync(file, stamped);
+    } else if (!destination.endsWith('.mjs')) fs.writeFileSync(file, content);
   }
+  const licenses = new Map();
+  async function bundle(destination, define = {}) {
+    const result = await build({
+      absWorkingDir: root,
+      entryPoints: [resolve(root, destination)],
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      target: 'node22',
+      outfile: containedPath(output, destination),
+      metafile: true,
+      define,
+      banner: {
+        js: "import { createRequire as createNodeRequire } from 'node:module'; const require = createNodeRequire(import.meta.url);",
+      },
+      legalComments: 'eof',
+      logLevel: 'silent',
+    });
+    for (const input of Object.keys(result.metafile.inputs)) {
+      if (!input.replaceAll('\\', '/').includes('node_modules/')) continue;
+      if (destination !== shared)
+        throw new Error('Entrypoint duplicates a runtime dependency: ' + input);
+      const owner = packageOf(resolve(root, input));
+      if (!owner) throw new Error('Missing license owner: ' + input);
+      licenses.set(owner.pkg.name + '@' + owner.pkg.version, owner.root);
+    }
+  }
+  await bundle(shared);
+  const runtime = digest(fs.readFileSync(containedPath(output, shared)));
+  for (const { destination } of resources) {
+    if (destination === shared || !destination.endsWith('.mjs')) continue;
+    const caller = destination.split('/')[1];
+    await bundle(destination, {
+      __BUNDLED__: 'true',
+      __CONVENTIONS_RUNTIME__: JSON.stringify({
+        caller,
+        entry: entries.get(caller),
+        build: entries.get(BUILD_SKILL),
+        runtime,
+      }),
+    });
+  }
+  const notices = [];
+  for (const name of [...licenses.keys()].sort()) {
+    const dir = licenses.get(name);
+    const files = fs
+      .readdirSync(dir)
+      .filter((f) => /^(?:licen[cs]e|copying|notice)(?:\.|$)/iu.test(f))
+      .sort();
+    if (!files.length) throw new Error('Missing license for ' + name);
+    for (const file of files) {
+      const path = resolve(dir, file);
+      if (!fs.lstatSync(path).isFile())
+        throw new Error('Unsafe license ' + path);
+      notices.push(
+        name + ' / ' + file + '\n\n' + fs.readFileSync(path, 'utf8'),
+      );
+    }
+  }
+  fs.writeFileSync(
+    resolve(output, 'skills', BUILD_SKILL, NOTICES),
+    notices.join('\n\n'),
+  );
   return resources.length;
-}
-function destinationSkill(path) {
-  return path.split('/')[1];
 }
 if (
   process.argv[1] &&

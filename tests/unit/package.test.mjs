@@ -1,15 +1,20 @@
+import {
+  BUILD_SKILL,
+  NOTICES,
+  DISTRIBUTED_SUPPORT,
+} from '../../src/product.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolve, sep } from 'node:path';
 import { collectResources, stampSkill } from '../../scripts/package-assets.mjs';
-import { PRODUCT_SKILLS } from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/contracts.mjs';
-import { frontmatter } from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/markdown.mjs';
-import { execute } from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/runtime.mjs';
+import { PRODUCT_SKILLS } from '../../src/contracts.mjs';
+import { frontmatter } from '../../src/markdown.mjs';
+import { execute } from '../../src/runtime.mjs';
 import { memory } from './memory.mjs';
 import {
   PRODUCT_SUPPORT,
   validateProductResources,
-} from '../../assets/templates/skills/agentscli-build-agents/scripts/lib/resources.mjs';
+} from '../../src/resources.mjs';
 
 function resourceIO(overrides = {}) {
   const root = resolve('unit-resources');
@@ -18,7 +23,7 @@ function resourceIO(overrides = {}) {
     files.set(resolve(root, path), Buffer.from(content));
   }
   for (const name of PRODUCT_SKILLS) {
-    const path = `assets/templates/skills/${name}`;
+    const path = `skills/${name}`;
     add(
       `${path}/SKILL.md`,
       `---\nname: ${name}\ndescription: Write useful project instructions.\n---\nBody\n`,
@@ -71,13 +76,12 @@ function resourceIO(overrides = {}) {
 test('whole operational skill trees map to package resources', () => {
   const { root, io } = resourceIO();
   const resources = collectResources(root, io);
-  assert.equal(resources.length, 12);
+  assert.equal(resources.length, 11);
   assert.equal(
     resources
       .find(
         (item) =>
-          item.destination ===
-          'skills/agentscli-write-conventions/references/example.md',
+          item.destination === 'skills/conventions-write/references/example.md',
       )
       .content.toString(),
     'Support content\n',
@@ -100,12 +104,9 @@ test('entrypoint metadata must match the directory and include a description', (
   for (const content of [
     '# Skill',
     '---\nname: wrong\ndescription: useful\n---\n',
-    '---\nname: agentscli-write-conventions\ndescription: ""\n---\n',
+    '---\nname: conventions-write\ndescription: ""\n---\n',
   ]) {
-    add(
-      'assets/templates/skills/agentscli-write-conventions/SKILL.md',
-      content,
-    );
+    add('skills/conventions-write/SKILL.md', content);
     assert.throws(
       () => collectResources(root, io),
       /name|description|frontmatter/i,
@@ -128,10 +129,7 @@ test('packaging rejects linked sources, hardlinks, unsafe aliases and missing sk
     assert.throws(() => collectResources(root, io), /Unsafe/);
   }
   io.lstatSync = original;
-  add(
-    'assets/templates/skills/agentscli-build-agents/references/EXAMPLE.md',
-    '# Collision\n',
-  );
+  add('skills/conventions-build/references/EXAMPLE.md', '# Collision\n');
   assert.throws(
     () => collectResources(root, io),
     /Equivalent|overlapping|alias/,
@@ -140,35 +138,32 @@ test('packaging rejects linked sources, hardlinks, unsafe aliases and missing sk
 test('packaging rejects sources outside the declared operational skills', () => {
   for (const path of ['notes/guide.md', 'unowned.mjs']) {
     const { root, io, add } = resourceIO();
-    add(`assets/templates/${path}`, 'Unexpected package resource\n');
-    assert.throws(
-      () => collectResources(root, io),
-      /only operational skill sources/,
-    );
+    add(`skills/${path}`, 'Unexpected package resource\n');
+    assert.throws(() => collectResources(root, io), /declared product skill/);
   }
 });
 test('derived metadata uses actual CLI identity/version without mutating source', () => {
   const input = Buffer.from(
-    '---\nname: agentscli-build-agents\ndescription: Build useful outputs.\nmetadata:\n  category: authoring\n---\n# Build\n',
+    '---\nname: conventions-build\ndescription: Build useful outputs.\nmetadata:\n  category: authoring\n---\n# Build\n',
   );
   const output = stampSkill(
       input,
-      { name: '@devel-solid/agentscli', version: '0.9.7' },
+      { name: '@devel-solid/conventions', version: '0.9.7' },
       'SKILL.md',
     ),
     fields = frontmatter(output.toString(), 'SKILL.md').fields;
   assert.equal(fields.license, 'MIT');
-  assert.equal(fields.metadata.generatedBy, '@devel-solid/agentscli');
+  assert.equal(fields.metadata.generatedBy, '@devel-solid/conventions');
   assert.equal(fields.metadata.generatorVersion, '0.9.7');
   assert.equal(fields.metadata.category, 'authoring');
   assert.doesNotMatch(input.toString(), /generatorVersion/);
 });
 
 test('stamping requires source metadata and valid package provenance', () => {
-  const pkg = { name: '@devel-solid/agentscli', version: '0.4.0' };
+  const pkg = { name: '@devel-solid/conventions', version: '0.4.0' };
   const input = (extra) =>
     Buffer.from(
-      `---\nname: agentscli-build-agents\ndescription: Build useful outputs.\n${extra}---\n# Build\n`,
+      `---\nname: conventions-build\ndescription: Build useful outputs.\n${extra}---\n# Build\n`,
     );
   for (const extra of [
     'license: Other\n',
@@ -196,6 +191,10 @@ test('stamping requires source metadata and valid package provenance', () => {
 function productResources() {
   const { root, io } = resourceIO();
   const entries = collectResources(root, io);
+  entries.push({
+    destination: 'skills/' + BUILD_SKILL + '/' + NOTICES,
+    content: Buffer.from('MIT'),
+  });
   return {
     skills: Object.fromEntries(
       PRODUCT_SKILLS.map((id) => [
@@ -208,7 +207,7 @@ function productResources() {
               r.destination.endsWith('/SKILL.md')
                 ? stampSkill(
                     r.content,
-                    { name: '@devel-solid/agentscli', version: '0.6.0' },
+                    { name: '@devel-solid/conventions', version: '0.6.0' },
                     r.destination,
                   )
                 : r.content,
@@ -222,7 +221,7 @@ function productResources() {
 test('operational assets require complete nonempty support before installation', () => {
   assert.doesNotThrow(() => validateProductResources(productResources()));
   for (const id of PRODUCT_SKILLS)
-    for (const path of PRODUCT_SUPPORT[id])
+    for (const path of DISTRIBUTED_SUPPORT[id])
       for (const content of [
         undefined,
         Buffer.alloc(0),
@@ -245,35 +244,35 @@ test('operational assets require complete nonempty support before installation',
 test('derived operational assets validate identities, provenance, and one release version', () => {
   for (const change of [
     (resources) => {
-      delete resources.skills['agentscli-build-agents'];
+      delete resources.skills['conventions-build'];
     },
     (resources) => {
       resources.skills.extra = {};
     },
     (resources) => {
-      resources.skills['agentscli-write-conventions']['SKILL.md'] = Buffer.from(
+      resources.skills['conventions-write']['SKILL.md'] = Buffer.from(
         '---\nname: wrong\ndescription: Useful\n---\n',
       );
     },
     (resources) => {
-      const files = resources.skills['agentscli-write-conventions'];
+      const files = resources.skills['conventions-write'];
       files['SKILL.md'] = Buffer.from(
         files['SKILL.md'].toString().replace('license: MIT', 'license: Other'),
       );
     },
     (resources) => {
-      const files = resources.skills['agentscli-write-conventions'];
+      const files = resources.skills['conventions-write'];
       files['SKILL.md'] = Buffer.from(
         files['SKILL.md']
           .toString()
           .replace(
-            'generatedBy: "@devel-solid/agentscli"',
+            'generatedBy: "@devel-solid/conventions"',
             'generatedBy: other',
           ),
       );
     },
     (resources) => {
-      const files = resources.skills['agentscli-write-conventions'];
+      const files = resources.skills['conventions-write'];
       files['SKILL.md'] = Buffer.from(
         files['SKILL.md']
           .toString()
@@ -281,7 +280,7 @@ test('derived operational assets validate identities, provenance, and one releas
       );
     },
     (resources) => {
-      const files = resources.skills['agentscli-write-conventions'];
+      const files = resources.skills['conventions-write'];
       files['SKILL.md'] = Buffer.from(
         files['SKILL.md']
           .toString()
@@ -300,7 +299,7 @@ test('derived operational assets validate identities, provenance, and one releas
 
 test('packaging validates the transitive example links rather than only the top-level support list', () => {
   const { root, io, add, writes } = resourceIO();
-  const base = 'assets/templates/skills/agentscli-write-conventions';
+  const base = 'skills/conventions-write';
   add(
     `${base}/references/writing-examples.md`,
     '# Examples\n\n[Analysis](cases/analysis.md)\n',
@@ -322,7 +321,7 @@ test('packaging validates the transitive example links rather than only the top-
 
 test('generated resource validation rejects a missing nested example with its referring path', () => {
   const resources = productResources();
-  const files = resources.skills['agentscli-write-conventions'];
+  const files = resources.skills['conventions-write'];
   files['references/writing-examples.md'] = Buffer.from(
     '# Examples\n\n[Analysis](cases/analysis.md)\n',
   );
@@ -342,17 +341,16 @@ test('generated resource validation rejects a missing nested example with its re
   assert.doesNotThrow(() => validateProductResources(resources));
 });
 
-test('init and update reject missing transitive support before any project writes', async () => {
+test('install reject missing transitive support before any project writes', async () => {
   const resources = productResources();
-  resources.skills['agentscli-write-conventions'][
-    'references/writing-examples.md'
-  ] = Buffer.from('# Examples\n\n[Missing](cases/corrected.md)\n');
-  for (const command of ['init', 'update']) {
+  resources.skills['conventions-write']['references/writing-examples.md'] =
+    Buffer.from('# Examples\n\n[Missing](cases/corrected.md)\n');
+  for (const command of ['install']) {
     const state = memory({
       'AGENTS.md': '# Existing instructions\r\n',
-      '.agentscli/conventions/draft.md': '# Invalid authored draft preserved\n',
-      '.agents/skills/agentscli-build-agents/SKILL.md':
-        resources.skills['agentscli-build-agents']['SKILL.md'],
+      '.conventions/draft.md': '# Invalid authored draft preserved\n',
+      '.agents/skills/conventions-build/SKILL.md':
+        resources.skills['conventions-build']['SKILL.md'],
     });
     const response = await execute(
       command,
@@ -365,7 +363,7 @@ test('init and update reject missing transitive support before any project write
     assert.equal(state.writes.length, 0);
     assert.equal(state.text('AGENTS.md'), '# Existing instructions\r\n');
     assert.equal(
-      state.text('.agentscli/conventions/draft.md'),
+      state.text('.conventions/draft.md'),
       '# Invalid authored draft preserved\n',
     );
   }
@@ -373,15 +371,15 @@ test('init and update reject missing transitive support before any project write
 
 test('installation requires the refactoring filter and preserves existing convention review receipts', async () => {
   const resources = productResources();
-  const path = '.agentscli/conventions/test-focus.md';
-  const authored = `---\r\ntrigger:\r\n  - Read when defining tests.\r\nreviewedHash: '${'a'.repeat(64)}'\r\nreviewPolicyVersion: '1'\r\n---\r\n# Test focus\r\n\r\nOne behavior per test.\r\n`;
-  const legacyPath = '.agentscli/conventions/legacy-focus.md';
+  const path = '.conventions/test-focus.md';
+  const authored = `---\r\ntrigger:\r\n  - Read when defining tests.\r\nreviewedHash: '${'a'.repeat(64)}'\r\n---\r\n# Test focus\r\n\r\nOne behavior per test.\r\n`;
+  const legacyPath = '.conventions/legacy-focus.md';
   const legacy = authored
     .replace('trigger:\r\n  - ', 'trigger: ')
     .replace('# Test focus', '# Legacy focus');
   const state = memory({ [path]: authored, [legacyPath]: legacy });
   const response = await execute(
-    'init',
+    'install',
     { repoRoot: state.root },
     { io: state.io, resources },
   );
@@ -393,16 +391,16 @@ test('installation requires the refactoring filter and preserves existing conven
     response.result.changes.some(
       (change) =>
         change.path ===
-        '.agents/skills/agentscli-optimize-conventions/scripts/review-conventions.mjs',
+        '.agents/skills/conventions-optimize/scripts/review-conventions.mjs',
     ),
   );
   const broken = structuredClone(resources);
-  delete broken.skills['agentscli-optimize-conventions'][
+  delete broken.skills['conventions-optimize'][
     'scripts/review-conventions.mjs'
   ];
   const before = state.writes.length;
   const rejected = await execute(
-    'update',
+    'install',
     { repoRoot: state.root },
     { io: state.io, resources: broken },
   );
