@@ -45,7 +45,7 @@ jobs:
           RELEASE: 'true'
           ARTIFACT_ID: ${{ steps.store.outputs.artifact-id }}
           STORED: ${{ steps.store.outputs.artifact-digest }}
-          EXPECTED: deliberate-mismatch
+          EXPECTED: ${{ steps.inspect.outputs.digest }}
         run: |
           if [[ "$RELEASE" != false ]]; then
             test "$RELEASE" = true
