@@ -1,12 +1,28 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import {
+  accessSync,
+  constants,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { PACKAGE_NAME } from '../../../../src/product.mjs';
 
 export const repo = 'devel-solid/conventions';
 export const origin = 'git@github.com:' + repo + '.git';
 export const sha = /^[0-9a-f]{40}$/u;
+
+function executable(file) {
+  try {
+    accessSync(file, constants.X_OK);
+    return statSync(file).isFile() ? realpathSync(file) : null;
+  } catch (error) {
+    if (['ENOENT', 'ENOTDIR', 'EACCES'].includes(error.code)) return null;
+    throw error;
+  }
+}
 
 export function tools(run = spawnSync) {
   function command(program, args, options = {}) {
@@ -39,6 +55,12 @@ export function tools(run = spawnSync) {
     return result.stdout?.trimEnd();
   }
   return {
+    host: {
+      path: process.env.PATH,
+      executable,
+      pnpm: (args, path) => command('pnpm', args, { env: { PATH: path } }),
+      version: () => command('conventions', ['--version']),
+    },
     git: (args, opts) => command('git', args, opts),
     gh: (args, opts) => command('gh', args, opts),
     pnpm: (args) =>

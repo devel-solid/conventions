@@ -90,7 +90,11 @@ The [publication workflow](.github/workflows/publish.yml) runs on pushes to prot
 
 Actions matches the merged PR to the successful validation attempt, base, version and integrated Git tree. It downloads the inspected artifact by ID and checks GitHub's SHA-256 and the inspected SHA-512. It creates the annotated `conventions-v<version>` tag on the integrated SHA with one `Integrity: sha512-...` line and publishes the same bytes through Trusted Publishing.
 
-Delivery requires a successful publication job and matching evidence for the inspected archive, tag and bytes downloaded from npm. A skipped job fails verification. Once verified, the publisher checks branch ownership, open PRs, worktrees, local edits and both tips. It returns the clean checkout to `main`, removes the dedicated branch locally and on GitHub when safe, and reports each result separately. Host upgrades and consumer migrations remain separate operations.
+Delivery requires a successful publication job and matching evidence for the inspected archive, tag and bytes downloaded from npm. A skipped job fails verification.
+
+After verification, `conventions-publish` automatically updates the publishing machine's global CLI through pnpm to the exact verified version. It checks `conventions --version` on the original PATH and preserves a current or newer installation. Previews, local preparation and verification alone leave the global CLI unchanged. Consumer projects remain untouched.
+
+The publisher checks branch ownership, open PRs, worktrees, local edits and both tips. It returns the clean checkout to `main` and removes the dedicated branch locally and on GitHub when safe. It reports npm delivery, the active CLI path and version, and both branch results separately.
 
 ### Required controls
 
@@ -107,5 +111,5 @@ Verify effective restrictions and publisher identity before enabling automatic d
 - Discovery waits up to two minutes for PR checks or the main workflow to appear. Resume observation of the same revision, run and attempt after a timeout or disconnection. Avoid registry queries and reruns during an active upload.
 - After merge, preserve the exact version, integrated commit, inspected archive and tag identity. Never rebuild, repeat PR validation, substitute an archive, move a tag or roll back `latest`.
 - If npm may have accepted the upload, use read-only verification with the original integrity. A temporary 404 cannot establish rejection. Retry an upload only after confirming absence on npm and proving that every prior attempt either never uploaded or was explicitly rejected. Resolve any authentication failure first.
-- Missing or conflicting evidence blocks cleanup. If delivery succeeded and only cleanup failed, recheck verification and retry just the remaining safe deletions. Preserve any unexpected work.
+- Missing or conflicting evidence blocks both the host update and cleanup. A local update failure leaves npm delivery intact and allows safe cleanup to proceed. Resume only the CLI update with the skill's `host` mode using the original PR, base, head and version. If branch cleanup remains, use `apply` to recheck delivery and finish outstanding work. Preserve unexpected work and never republish to repair either step.
 - To correct a faulty release, reconcile it first and deliver the correction through a new protected, versioned PR. Keep published bytes, tags and history intact.
