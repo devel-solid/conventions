@@ -5,7 +5,6 @@ This guide is for developing and releasing the package. To use conventions in yo
 - [Development setup and checks](#development)
 - [Repository guide](#repository-guide)
 - [Refresh local project resources](#refresh-local-project-resources)
-- [Integrate without publishing](#integrate-without-publishing)
 - [Publish a release](#publish-a-release)
 
 ## Development
@@ -39,11 +38,11 @@ Regenerate dependency metadata with `pnpm install --lockfile-only` and verify wi
 
 ## Repository guide
 
-| Location                                     | Purpose                                                               |
-| -------------------------------------------- | --------------------------------------------------------------------- |
-| `src/`, `skills/`, `scripts/`, `tests/unit/` | Package source, canonical skills, build support, and unit tests       |
-| `.conventions/`                              | Authored rules for working on this repository                         |
-| `.agents/skills/`                            | Installed product skills and local integration and publication skills |
+| Location                                     | Purpose                                                         |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| `src/`, `skills/`, `scripts/`, `tests/unit/` | Package source, canonical skills, build support, and unit tests |
+| `.conventions/`                              | Authored rules for working on this repository                   |
+| `.agents/skills/`                            | Installed product skills and the repository-local publisher     |
 
 ## Refresh local project resources
 
@@ -58,37 +57,40 @@ pnpm run check
 
 `dogfood` builds the local CLI, refreshes this repository's installed skills, and synchronizes its `AGENTS.md` index. Commit generated resources along with their source changes.
 
-## Integrate without publishing
-
-Both delivery skills are local to this repository. They require an authenticated GitHub CLI (`gh`) with access to `devel-solid/conventions`. They check access before changes and stop if a required GitHub operation is unavailable. All GitHub interactions use `gh`, including `gh api`. Native Git handles source control over SSH.
-
-Ask `conventions-ci` to **“Integrate these changes into main without publishing.”** It removes only clearly related OpenSpec changes, prepares a scoped branch, runs dogfooding and checks, then commits, pushes and manages one protected PR. After merge it confirms the publication workflow skipped npm and cleans up the dedicated local and remote branches.
-
-Both skills dogfood and run the full check once before committing the combined work. Focused tests belong to development. The pre-push hook reuses validation only for the intended commit tree and destination with a single-use reference valid for 15 minutes. If the candidate changes or the reference expires, validate again. Ordinary pushes still run the check, deletion-only pushes skip it and PR validation is independent.
-
-The root `package.json` version must match current `main`. Other metadata can change. A version increase would trigger publication on merge, so the skill stops on a mismatch and leaves version decisions to an authorized release.
-
-The local helpers check access and protections together and recheck mutable facts before merge. The agent manages PR decisions and monitors validation. After merge, a successful plan and a skipped npm job prove ordinary integration. A failed plan can also skip npm, so it leaves cleanup pending. The cleanup helper checks ownership, open PRs, worktrees, local edits and both branch tips. It preserves unexpected work and reports local and remote results separately.
-
-For multiple changes, name the intended scope in one request. Both skills verify the whole selection before removing anything. They prefer one commit per separable change in one PR and preserve unrelated changes and staging. If two changes share inseparable edits, they can share a commit.
-
-For local work, ask **“Prepare and validate these changes locally only.”** Preparation can remove the related change and refresh generated files. It stops before commit, push or PR creation. Ask for a preview to inspect the plan without writes.
-
 ## Publish a release
 
-Ask `conventions-publish` to **“Publish a new version to npm.”** That single request covers the entire release. It reuses the integration steps from `conventions-ci`, removes only the clearly related OpenSpec change and sets the version before dogfooding. Version selection accounts for all changes since the last verified release, including work already merged without publication. It opens or reuses one PR to `main`, waits for current checks and merges as soon as permitted, using auto-merge when safe.
+**Every PR merged into `main` publishes one new npm version.** Ask the repository-local `conventions-publish` skill to deliver the intended changes. It uses authenticated `gh` for GitHub, Git over SSH for source control and pnpm for package operations. A request to merge while forbidding publication cannot proceed.
 
-Before preparation the publisher reads main, public npm metadata, annotated tags and Git history together. It presents patch, minor, major and any explicit target with availability. The agent reviews the full impact, including breaking changes already integrated on main. Resume an existing candidate without a second bump and recheck its availability before merge. Resume a merged release at verification.
+Local checks and commits stay local and require no version change. Ask for a read-only preview to inspect a release plan. Explicit local release preparation can remove related completed OpenSpec changes, set the version and refresh generated files. It stops after validation and a diff, before any commit, push or PR.
 
-**Merging a version increase publishes to npm.** Make the version and effect clear in the PR. The [publication workflow](.github/workflows/publish.yml) compares the two push revisions on protected `main`, skips unchanged versions and requires a matching merged PR for a release. PRs and tag pushes cannot publish.
+### Choose the version
 
-The [PR workflow](.github/workflows/node.yml) tests, builds, packs and inspects the package. For a version increase, use a branch in this repository. The required check waits for GitHub to store the inspected `.tgz` as an immutable artifact and for the upload digest to match. Each new push requires its own validation. The skills allow up to two minutes for the required check or main push workflow to appear, then follow the exact revision through completion. Slow uploads do not trigger registry checks. On timeout or disconnection, resume observation of that revision and reconcile any change of attempt.
+The publisher and the required PR check verify that npm latest matches the current `main` version, that its annotated tag identifies this exact commit and package integrity, and that the publication workflow and npm job succeeded. Resolve any incomplete delivery before starting another.
 
-After merge, Actions finds the successful PR attempt for the merged head. It checks the base, version and Git tree against the actual change to `main`, then downloads the artifact by ID and verifies GitHub's SHA-256 and the inspected SHA-512. It creates the annotated `conventions-v<version>` tag on the integrated SHA with one `Integrity: sha512-...` line and publishes the same bytes through Trusted Publishing. The shared verifier matches the selected artifact and PR inspection against the delivery log, annotated tag and successful npm byte verification. A normal release needs no additional local download. Use local read-only verification only to investigate incomplete delivery. Host upgrades and consumer migrations are separate operations.
+Use the highest impact across the PR, regardless of commit count.
 
-Keep the artifact available through merge and any retries. Before merging a delayed PR, check retention and rerun the full PR workflow if its artifact expired. Missing, stale, ambiguous or conflicting evidence after merge blocks delivery. Never rebuild, switch attempts or substitute another tarball during deployment. If npm may have accepted an upload, use read-only verification with the original integrity.
+| Impact                                                                                  | Release |
+| --------------------------------------------------------------------------------------- | ------- |
+| Internal work such as documentation, tests, OpenSpec or automation, or a compatible fix | Patch   |
+| Compatible addition to the product                                                      | Minor   |
+| Breaking change to the product                                                          | Major   |
 
-One invocation verifies the outcome and checks branch safety again before deletion. After verifying npm delivery, the skill returns a clean release checkout to `main` and removes the dedicated release branch locally and on GitHub. It accepts a remote branch already deleted by GitHub. It preserves branches with new work or other users and reports pending cleanup separately. Resume cleanup without publishing again.
+For example, documentation and a new optional CLI flag together receive one minor release. The target must be a numeric X.Y.Z above both main and npm latest, available on npm and unused by release tags. Resume an existing candidate at its prepared version.
+
+### Validate and merge
+
+1. Use a dedicated branch in this repository. The publisher checks the full selection before removing related completed OpenSpec changes. It preserves unrelated edits and staging, and makes separate commits for separable changes in one PR.
+2. Set the version before running dogfood and the full local check once. The pre-push hook can reuse validation for the exact committed tree, branch and destination with a single-use reference valid for 15 minutes. Ordinary content pushes still run checks. Confirmed deletion-only pushes are exempt.
+3. State the version and npm effect in the PR. The [PR workflow](.github/workflows/node.yml) independently checks the version, tests, builds, packs and inspects the package. An unchanged version fails validation. Every PR must store the inspected `.tgz` and confirm the artifact ID and digest.
+4. Recheck the target and protections before merge. Require current validation and reviews. Refresh stale PRs against the new base and validate again whenever base or head moves. Check artifact retention on delayed PRs and rerun full validation before merge if the archive is missing or expired.
+
+### Verify delivery
+
+The [publication workflow](.github/workflows/publish.yml) runs on pushes to protected `main`. An unchanged version or missing matching merged PR fails the plan. PR events and tag pushes cannot publish.
+
+Actions matches the merged PR to the successful validation attempt, base, version and integrated Git tree. It downloads the inspected artifact by ID and checks GitHub's SHA-256 and the inspected SHA-512. It creates the annotated `conventions-v<version>` tag on the integrated SHA with one `Integrity: sha512-...` line and publishes the same bytes through Trusted Publishing.
+
+Delivery requires a successful publication job and matching evidence for the inspected archive, tag and bytes downloaded from npm. A skipped job fails verification. Once verified, the publisher checks branch ownership, open PRs, worktrees, local edits and both tips. It returns the clean checkout to `main`, removes the dedicated branch locally and on GitHub when safe, and reports each result separately. Host upgrades and consumer migrations remain separate operations.
 
 ### Required controls
 
@@ -100,9 +102,10 @@ Activate these controls with repository and npm settings authorization. Workflow
 
 Verify effective restrictions and publisher identity before enabling automatic delivery. Treat missing controls as a rollout blocker. Once established, routine publication uses the configured trust without a browser or npm administrative login. Reconfirm the binding and direct publish permission on identity or permission changes and after publisher authentication failures. Always check GitHub protections and the environment restriction. Stop on missing controls and keep settings changes separate.
 
-### Transition and recovery
+### Recover an interrupted release
 
-1. Before switching triggers, compare remote `main`, tags, Actions and npm. At planning time `1.0.1` was already on main while npm was at `1.0.0`. If still pending, resolve that exact candidate under separate publication authorization using the existing tag workflow first. Never bump again or assume the new workflow detects a past increase.
-2. Introduce PR checks first, verify the controls above, then switch to the protected main workflow in a no-bump PR. Coordinate the npm environment binding with that switch. Never leave two active upload triggers. Verify no release occurs on this merge. Confirm live delivery on the first authorized version increase.
-3. For interrupted observation, reconnect to the same run first. Once terminal, inspect the PR, integrated SHA, run attempts, remote tag and npm before retrying. Eligible jobs [queue without replacing pending work](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) within GitHub's limit. Re-run the same commit only when safe. A matching tag permits resumption after a confirmed pre-upload interruption or rejection. If acceptance is possible, including an availability timeout, repeat only read-only verification. Preserve conflicting evidence and never move a tag or roll back `latest`.
-4. To roll back, suspend new uploads, reconcile in-flight attempts and revert the workflow change through a protected PR. Keep all published bytes, history and tags intact. Restore the previous trust configuration only for the intended workflow before resuming.
+- Discovery waits up to two minutes for PR checks or the main workflow to appear. Resume observation of the same revision, run and attempt after a timeout or disconnection. Avoid registry queries and reruns during an active upload.
+- After merge, preserve the exact version, integrated commit, inspected archive and tag identity. Never rebuild, repeat PR validation, substitute an archive, move a tag or roll back `latest`.
+- If npm may have accepted the upload, use read-only verification with the original integrity. A temporary 404 cannot establish rejection. Retry an upload only after confirming absence on npm and proving that every prior attempt either never uploaded or was explicitly rejected. Resolve any authentication failure first.
+- Missing or conflicting evidence blocks cleanup. If delivery succeeded and only cleanup failed, recheck verification and retry just the remaining safe deletions. Preserve any unexpected work.
+- To correct a faulty release, reconcile it first and deliver the correction through a new protected, versioned PR. Keep published bytes, tags and history intact.

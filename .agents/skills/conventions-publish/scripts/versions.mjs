@@ -1,23 +1,9 @@
 import assert from 'node:assert/strict';
-import {
-  cli,
-  repo,
-  requireCheckout,
-  sha,
-} from '../../../../scripts/delivery-tools.mjs';
+import { cli, repo, requireCheckout, sha } from './tools.mjs';
+import { requirePublication, verifyBase } from './base.mjs';
 import { validate } from './check.mjs';
 import { components, increases, requireUnused } from './release.mjs';
-
-function versionAt(git, revision, name) {
-  const pkg = JSON.parse(git(['show', revision + ':package.json']));
-  assert.equal(
-    pkg.name,
-    name,
-    'Unexpected package identity in release history',
-  );
-  components(pkg.version);
-  return pkg.version;
-}
+import { versionAt } from './check-version.mjs';
 
 function remoteTags(git, base) {
   const refs = git([
@@ -95,7 +81,10 @@ export function diagnose(args, io) {
   );
   const { name } = candidate;
   const tags = remoteTags(git, base);
-  const main = versionAt(git, base, name);
+  const main = versionAt(base, git);
+  const github = (path) =>
+    JSON.parse(io.gh(['api', 'repos/' + repo + '/' + path]));
+  requirePublication(base, github);
   const data = JSON.parse(
     io.pnpm([
       'view',
@@ -119,42 +108,14 @@ export function diagnose(args, io) {
       data.versions.includes(latest),
     'Incomplete npm release metadata',
   );
-  assert.equal(
+  const release = verifyBase(
+    base,
     main,
+    tags.get(main),
     latest,
-    'Main and npm latest differ. Reconcile the pending release first.',
-  );
-  assert.match(
     integrity,
-    /^sha512-[A-Za-z0-9+/]{86}==$/u,
-    'Missing npm integrity',
+    github,
   );
-  const oid = tags.get(latest);
-  assert.ok(oid, 'Missing remote release tag. Reconcile delivery.');
-  const tag = JSON.parse(io.gh(['api', 'repos/' + repo + '/git/tags/' + oid]));
-  const commit = tag.object?.sha;
-  assert.ok(
-    tag.sha === oid &&
-      tag.tag === 'conventions-v' + latest &&
-      tag.object?.type === 'commit' &&
-      sha.test(commit),
-    'Invalid annotated release tag',
-  );
-  assert.deepEqual(
-    tag.message.split('\n').filter((line) => line.startsWith('Integrity:')),
-    ['Integrity: ' + integrity],
-    'Tag and npm integrity differ',
-  );
-  assert.equal(
-    versionAt(git, commit, name),
-    latest,
-    'Release commit version mismatch',
-  );
-  try {
-    git(['merge-base', '--is-ancestor', commit, base]);
-  } catch {
-    throw new Error('Cannot confirm release ancestry. Refresh main history.');
-  }
   const head = git(['rev-parse', 'HEAD']);
   assert.match(head, sha);
   const fork = git(['merge-base', base, head]);
@@ -165,8 +126,7 @@ export function diagnose(args, io) {
     latest,
     versions: data.versions,
     tags: [...tags.keys()],
-    release: { commit, tag: tag.tag, integrity },
-    integrated: changes(git, commit, base),
+    release,
     branch: changes(git, fork, head),
     worktreeVersion: candidate.version,
     staged: paths(git, ['diff', '--cached', '--name-only', '-z']),

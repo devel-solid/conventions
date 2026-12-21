@@ -6,6 +6,7 @@ on:
     types: [opened, synchronize, reopened]
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -20,7 +21,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-tools
       - name: Validate version
-        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node .agents/skills/conventions-publish/scripts/workflow.mjs version
       - name: Install, check and build
         run: |
@@ -34,7 +36,6 @@ jobs:
           node .agents/skills/conventions-publish/scripts/workflow.mjs inspect
       - name: Store the inspected release
         id: store
-        if: steps.version.outputs.release == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: ${{ steps.inspect.outputs.archive }}
@@ -42,17 +43,13 @@ jobs:
           if-no-files-found: error
       - name: Confirm artifact storage
         env:
-          RELEASE: ${{ steps.version.outputs.release }}
           ARTIFACT_ID: ${{ steps.store.outputs.artifact-id }}
           STORED: ${{ steps.store.outputs.artifact-digest }}
           EXPECTED: ${{ steps.inspect.outputs.digest }}
         run: |
-          if [[ "$RELEASE" != false ]]; then
-            test "$RELEASE" = true
-            test -n "$ARTIFACT_ID"
-            test -n "$EXPECTED"
-            test "$STORED" = "$EXPECTED"
-          fi
+          test -n "$ARTIFACT_ID"
+          test -n "$EXPECTED"
+          test "$STORED" = "$EXPECTED"
 
   required:
     name: Conventions PR validation

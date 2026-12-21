@@ -11,8 +11,10 @@ trigger:
 
 - Choose beta releases by completed impact while keeping production promotion a separate release decision.
 
-- Version the CLI package at the repository root according to its completed impact and current release state. There is one product version; do not introduce an independent aggregate version.
+- Every PR merged into `main` releases one new version of the root CLI package to npm. Before advancing, verify that the current base matches the latest published version, annotated tag and package integrity. Recover an incomplete release with its original version and archive.
+
+- Choose the highest impact across the PR. Internal work and compatible fixes receive a patch, compatible product additions receive a minor and breaking product changes receive a major in production. Local checks and individual commits require no version change.
 
 - Preserve immutable published package versions, tags, and history. Beta status does not permit overwriting an existing release or deleting authored inputs. Choose unused release identities from actual current state. For Conventions, use annotated `conventions-v<version>` tags bound to the reviewed archive integrity. Verify the published bytes before switching the host CLI.
 
-For example, adding a third installed product skill changes the delivered resource inventory and requires assessing its completed impact. It does not automatically promote a beta package to production. If an earlier candidate is already published, choose an unused identity; never overwrite it merely because its major version is zero.
+For example, a documentation update alone takes a patch. Delivering it together with a new optional CLI flag takes one minor release. If the same PR also removes a supported flag, the removal determines the major release even if the other commits are internal.

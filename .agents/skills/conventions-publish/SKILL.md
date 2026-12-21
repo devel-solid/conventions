@@ -1,48 +1,90 @@
 ---
 name: conventions-publish
-description: Prepare, publish or resume an authorized @devel-solid/conventions release from this repository through a protected pull request and GitHub Actions, then verify npm delivery and clean up the release branch locally and on GitHub.
+description: Prepare, deliver or resume changes to main in devel-solid/conventions. Each protected PR releases one new version of @devel-solid/conventions to npm through GitHub Actions. Verify delivery and clean up the dedicated branch.
 ---
 
 # Publish Conventions
 
-One authorized release request covers preparation, protected integration, npm verification and branch cleanup. Keep control until delivery is verified or a concrete blocker requires intervention. Respect previews and preparation-only limits. Leave the host and consumers untouched.
+Every merge to `main` publishes one version, including internal changes. One authorized delivery request covers preparation, PR, merge, npm verification and cleanup. If the request forbids publication, explain the conflict and stop before delivery. A branch, manifest or open PR grants no authority. Keep previews read-only and local requests within their stated scope. Leave host installations and consumers untouched.
 
 ## Start or resume
 
-Discover the repository-local `conventions-ci` skill by identity in this checkout. Read its entrypoint and use its shared stages in this session. Stop before changes if it is missing or ambiguous. Never ask the user to run a second skill or fall back to standalone integration.
+Set `PUBLISH_SKILL` to this skill's resolved directory. From the Git root run [preflight](scripts/preflight.mjs) before writes on every invocation. For preview or local release preparation substitute `local` for `start`.
 
-1. Start with CI's **Check access and resume** on every invocation. Use authenticated `gh` exclusively for GitHub, native Git over SSH for source control and pnpm for package operations. Abort on missing access. Never collect credentials.
-2. Set `PUBLISH_SKILL` to this skill's resolved directory. For a merged PR go directly to delivery verification at the integrated SHA. For verified delivery resume only pending cleanup. Never restart version selection on a lost response.
-3. Before preparing work run the read-only [version diagnostic](scripts/versions.mjs) from the Git root with CI's current main SHA. Append an explicit or already prepared target when applicable.
+```sh
+export GH_HOST=github.com GH_REPO=devel-solid/conventions GH_PROMPT_DISABLED=1
+node "$PUBLISH_SKILL/scripts/preflight.mjs" start
+```
+
+Use authenticated `gh` exclusively for GitHub, native Git over SSH in a terminal for source control and pnpm for package operations. Stop on failed prerequisites. Never collect credentials, switch accounts, install tools, change settings or bypass hooks or protections.
+
+Compare local edits, staging, untracked files and commits with the returned branch, PR and run evidence. Query missing history with `gh`. Resume at the first unfinished step.
+
+- A closed unmerged PR ends the attempt. Leave it closed.
+- For a merged PR go directly to verification using the original base, head, version and branch. If only cleanup remains, resume that step. Never bump again after losing a response.
+- For a new or open PR, use the current remote main SHA as `BASE_SHA`. Fetch needed revisions from the verified origin for delivery and confirm full SHAs against the remote. In previews report missing evidence without fetching.
+
+Before delivery preparation require effective main protections, release tags protected against updates and deletion, and the GitHub environment `npm` restricted to main. Use `gh api` to check the tag rules and environment. Use established npm Trusted Publishing without a browser or local npm login. Only on setup, binding or permission changes, or publishing authentication failure, confirm direct public registry publication from `devel-solid/conventions`, `publish.yml`, environment `npm`. Stop on missing controls. Never upload or create release tags locally.
+
+## Prepare one candidate
+
+1. Run the [version diagnostic](scripts/versions.mjs) before preparation. Append the exact target if specified or already prepared.
 
    ```sh
    node "$PUBLISH_SKILL/scripts/versions.mjs" "$BASE_SHA"
    ```
 
-   It includes the [candidate check](scripts/check.mjs), verifies the last release and separates integrated work from branch commits and pending paths. Review the actual diffs and reconcile prior PRs, tags and npm records before writes. Refresh incomplete history only when authorized. A mismatch between main and npm latest requires recovery first. A later unchanged merge cannot publish that version.
+   Require npm latest, its annotated tag and integrity, and successful publication evidence for this exact base. Reconcile any incomplete release first. Review the branch and pending diffs, including the public CLI, installed inventory and managed replacement. Select the highest impact across the PR. Use patch for internal work or compatible fixes, minor for compatible additions and major for breaking product changes. Keep major zero in beta until promotion is requested. Honor an explicit compatible target. Require an available numeric `VERSION` above main and npm latest, unused in npm and remote tags.
 
-4. Before release preparation for delivery, require CI's effective main protections, protection against updates and deletion of release tags and the GitHub environment `npm` restricted to main. Stop if missing. Use established npm Trusted Publishing without an administrative lookup, local npm login or browser. Only on setup, a binding or permission change, or publishing authentication failure, confirm direct publish permission for this package on the public registry from `devel-solid/conventions`, `publish.yml`, environment `npm`. Resolve trust before retrying. Never change credentials or settings implicitly, upload locally or create a release tag locally.
+2. For a preview, report the scope and version without writes. For an already prepared candidate use `node "$PUBLISH_SKILL/scripts/validate.mjs" preview "$BASE_SHA" "$VERSION"`. Stop here for previews.
+3. Isolate unrelated work and staging without discarding them. Stop if the combined candidate, including all non-ignored files, cannot be isolated. Reuse a dedicated branch or create one from current main in this repository. Record ownership.
+4. Run `openspec list --json` and verify the project root before cleanup or versioning. Stop on lookup failure. Match the diff and commits against proposals, specs and tasks. Select only clearly related completed changes. If none match, continue without deletion. Resolve ambiguity before deleting anything. Inspect every selected tree, including hidden, ignored, staged and untracked files. Require canonical direct children of the changes root. Reject the whole batch on links, aliases, escapes or unrelated contents. Record the paths, recheck each tree and remove only those directories without archiving. After interruption report removals and recheck remaining paths.
+5. Run `pnpm version "$VERSION" --no-git-tag-version --no-git-checks` once. Reuse a matching version on resume. Preserve unrelated pins and the lockfile graph. Run the [version check](scripts/check-version.mjs) and [validation](scripts/validate.mjs) on the combined work. For local release preparation substitute `local` for `check`, report the diff and stop before committing.
 
-## Prepare one release
+   ```sh
+   node "$PUBLISH_SKILL/scripts/check-version.mjs" "$BASE_SHA" worktree "$VERSION"
+   node "$PUBLISH_SKILL/scripts/validate.mjs" check "$BASE_SHA" "$VERSION"
+   ```
 
-1. For new work use CI's **Prepare the related work** through selection of all related changes, safe removal and branch selection. Use one combined candidate and one PR. Preserve unrelated changes. Resume an existing candidate at the first missing step.
-2. Assess the complete impact since the last verified release, including already integrated changes whose OpenSpec files are gone. Inspect the public CLI, installed inventory and managed replacement. Use the available candidates as options. Choose patch for compatible fixes, minor for compatible additions and major for breaking production changes. Keep major zero in beta until promotion is requested. Honor an explicit compatible version. Require numeric X.Y.Z newer than main and npm latest, unused on npm and in remote tags.
-3. At the package root run `pnpm version <version> --no-git-tag-version --no-git-checks` once. On resume reuse an already prepared matching version. Inspect the manifest and preserve unrelated pins and the lockfile graph.
-4. Supply the selected version to CI's **Check the version** and **Validate and deliver**. Let the shared helper dogfood and validate the combined work once after versioning. Reuse that version after a failed check. For local preparation stop after validation and the diff.
+   Validation refreshes generated resources and runs the full local check once. On failure withhold commits and push, repair within scope and revalidate the same version. Never edit managed copies manually.
 
-## Integrate the release
+## Deliver through one protected PR
 
-Use CI's **Integrate through one protected PR** with the explicit release target. Before allowing merge, rerun `node "$PUBLISH_SKILL/scripts/versions.mjs" "$BASE_SHA" "$VERSION"` with the exact target, require explicit availability and ensure the PR describes the automatic npm effect. If the base or head changes, re-evaluate the complete impact and version. Resolve a competing bump with a fresh compatible version within authorization or stop for an explicit version conflict. Repeat affected preparation and checks in the same PR. An unchanged merge cannot satisfy a release.
+1. Review the validated tree, including removals and generated files. Commit only that scope, one commit per separable change. Refresh main and confirm the combined tree matches validation. Record the full `HEAD_SHA`, version and destination. Check an existing PR head with the same version command before reusing it.
 
-Require successful validation and storage of the inspected archive for the exact PR revision. Check artifact expiry with `gh api` before merge on delayed PRs. If missing or expired, suspend merge and rerun full validation while the PR is open. Record the authorized version, validation run and attempt, merge evidence and branch ownership.
+   ```sh
+   node "$PUBLISH_SKILL/scripts/check-version.mjs" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
+   node "$PUBLISH_SKILL/scripts/validate.mjs" push "$RECEIPT" "$HEAD_SHA"
+   ```
 
-## Verify delivery and clean up
+   Use the single-use receipt from this check within 15 minutes. If interrupted before push, run `node "$PUBLISH_SKILL/scripts/validate.mjs" discard "$RECEIPT"`. Validate again on resume. Never force-push. Inspect the remote tip after an uncertain push before retrying.
 
-Use CI's **Verify delivery and clean up** once with the exact release version. The shared command waits for the main workflow and confirms the PR artifact, annotated tag and npm byte verification before any cleanup. Do not repeat the log review or download the package on success. Report the PR, validation attempt, artifact ID, merged SHA, delivery attempt, tag, integrity, npm version and both cleanup results.
+2. Find the matching PR with `gh pr list --base main --head "$BRANCH" --state all`. Reuse it or use `gh pr create --draft --base main --head "$BRANCH"` with a title and body describing the version and automatic npm publication. Run `gh pr ready "$PR"` when complete. Require current successful checks and reviews. Recheck availability and merge eligibility just before merge.
 
-## Recover an interrupted release
+   ```sh
+   node "$PUBLISH_SKILL/scripts/preflight.mjs" watch "$PR" "$BASE_SHA" "$HEAD_SHA"
+   node "$PUBLISH_SKILL/scripts/versions.mjs" "$BASE_SHA" "$VERSION"
+   node "$PUBLISH_SKILL/scripts/preflight.mjs" merge "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
+   ```
 
-- After a registration timeout resume the same revision. For lost observation reconcile the run and attempt. Never query npm or trigger another run during an active upload. Once terminal, inspect incomplete evidence before retrying. A skipped publication, cancellation, tag or upload exit code alone cannot prove delivery.
-- For uncertain acceptance, pending availability or an inconclusive registry check use the [read-only verifier](scripts/verify-published.mjs) from the exact candidate root with `RELEASE_VERSION`, the inspected `RELEASE_INTEGRITY` and `PNPM_CONFIG_REGISTRY=https://registry.npmjs.org/`. It makes up to six reads ten seconds apart. A temporary 404 never authorizes another upload. Local verification cannot replace missing provenance or override conflicting evidence.
-- Retry transient failures up to twice with backoff using `gh run rerun <id>` only when safe. Before an upload retry require registry absence and evidence across all prior attempts of no upload or explicit rejection. Resolve authentication failures first. If acceptance is possible, retry only reads. Require the same PR artifact and matching tag on every attempt. Never replace the archive, move a tag or repeat PR validation after merge.
-- If blocked, report completed effects, the failed check and safe resume point. Preserve branches until verification succeeds. A cleanup failure after verified delivery requires cleanup recovery alone. Never repeat publication to repair cleanup.
+3. Record the matching run and attempt. Require the inspected archive for this revision. Check expiry with `gh api` on delayed PRs. For missing or expired artifacts, suspend merge and rerun full validation while open. Retry only transient failures on the same revision. Merge as soon as eligible using `gh pr merge "$PR" --match-head-commit "$HEAD_SHA" --merge` where permitted. Omit `--delete-branch`. Allow `--auto` only after these checks and under exclusive control of branch updates.
+4. Monitor closure, branch movement and disabled auto-merge. On base or head changes suspend auto-merge, reassess scope and version, and repeat affected checks in the same PR. Stop for unexpected work, unresolved conflicts or a conflicting explicit target. Confirm the intended merge and integrated SHA with `gh pr view "$PR" --json state,mergedAt,mergeCommit,headRefName,headRefOid,baseRefName`.
+
+## Verify and clean up
+
+Fetch main from the verified origin. Use [cleanup](scripts/cleanup.mjs) once for the dedicated branch. It verifies delivery before any deletion. For a cleanup preview use `plan` instead of `apply`.
+
+```sh
+node "$PUBLISH_SKILL/scripts/cleanup.mjs" apply "$BRANCH" "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
+```
+
+For verification alone or uncertain branch ownership use only [outcome](scripts/outcome.mjs) via `node "$PUBLISH_SKILL/scripts/outcome.mjs" "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"`. A branch prefix alone cannot establish ownership.
+
+Require a successful publication job, matching PR artifact, annotated tag and verified npm bytes. Report the PR, validation run and attempt, artifact ID, merge SHA, delivery run and attempt, tag, integrity, npm version and both cleanup results. Avoid duplicate log review or downloads on success.
+
+## Recover the same release
+
+- PR and main workflow discovery wait up to two minutes. On timeout or disconnection reconcile the revision, run ID and attempt. Resume observation. Never query npm or start another run during an active upload.
+- After a terminal result, investigate missing evidence. A skipped job, tag or upload exit code alone cannot prove delivery. If npm may have accepted the upload, retry only reads. Use the [read-only verifier](scripts/verify-published.mjs) from the exact candidate root with `RELEASE_VERSION`, the inspected `RELEASE_INTEGRITY` and `PNPM_CONFIG_REGISTRY=https://registry.npmjs.org/`. A temporary 404 cannot authorize another upload. Local checks cannot replace missing provenance.
+- Retry transient failures up to twice with backoff using `gh run rerun <id>` only after confirming registry absence and proving every prior attempt either never uploaded or was explicitly rejected. Resolve authentication failures first. Preserve the integrated SHA, version, artifact and tag identity. Never rebuild, move a tag or repeat PR validation after merge.
+- On failure report completed effects, the failed check and safe resume point. Preserve branches until verification succeeds. For partial cleanup recheck delivery and retry only outstanding safe deletions. Never repeat publication to repair cleanup.
