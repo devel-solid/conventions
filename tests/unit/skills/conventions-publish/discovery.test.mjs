@@ -6,7 +6,7 @@ import {
   required,
   watchChecks,
   followPush,
-} from '../../.agents/skills/conventions-ci/scripts/discovery.mjs';
+} from '../../../../.agents/skills/conventions-publish/scripts/discovery.mjs';
 
 const base = 'a'.repeat(40),
   head = 'b'.repeat(40);

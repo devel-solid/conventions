@@ -9,7 +9,7 @@ import {
   queryRegistry,
   registryQueryFailure,
   verifyPublished,
-} from '../../.agents/skills/conventions-publish/scripts/verify-published.mjs';
+} from '../../../../.agents/skills/conventions-publish/scripts/verify-published.mjs';
 
 const pkg = {
   name: '@devel-solid/conventions',
@@ -203,6 +203,7 @@ test('recovery only allows upload after a pre-upload interruption or an explicit
   const sha = 'a'.repeat(40);
   function history(conclusion, prepare = 'success', rejected = false) {
     return {
+      total_count: 1,
       jobs: [
         {
           name: 'Publish to npm',
@@ -233,6 +234,15 @@ test('recovery only allows upload after a pre-upload interruption or an explicit
   assert.equal(resume(), false);
   assert.equal(uploadRuledOut(interrupted, 'b'.repeat(40)), false);
   assert.equal(resume({ jobs: [] }), false);
+  const accepted = history('success');
+  assert.equal(resume({ ...interrupted, total_count: 2 }), false);
+  assert.equal(
+    resume({ total_count: 2, jobs: [...interrupted.jobs, ...accepted.jobs] }),
+    false,
+  );
+  const ambiguous = history('skipped');
+  ambiguous.jobs[0].steps.push(...accepted.jobs[0].steps);
+  assert.equal(resume(ambiguous), false);
   for (const result of ['success', 'failure', 'cancelled', null]) {
     assert.equal(resume(history(result)), false);
     assert.equal(resume(history(result), interrupted), false);

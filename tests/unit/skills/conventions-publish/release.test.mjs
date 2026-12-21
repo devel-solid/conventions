@@ -1,7 +1,7 @@
 import {
   checkTag,
   ensureTag,
-} from '../../.agents/skills/conventions-publish/scripts/release-tag.mjs';
+} from '../../../../.agents/skills/conventions-publish/scripts/release-tag.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve, dirname } from 'node:path';
@@ -10,24 +10,24 @@ import {
   packageRoot,
   regular,
   checkPath,
-} from '../../.agents/skills/conventions-publish/scripts/lib.mjs';
+} from '../../../../.agents/skills/conventions-publish/scripts/lib.mjs';
 import {
   parseArgs,
   verifyPack,
   validate,
-} from '../../.agents/skills/conventions-publish/scripts/check.mjs';
+} from '../../../../.agents/skills/conventions-publish/scripts/check.mjs';
 import {
   inspectArchive,
   inspectMetadata,
   readArchive,
-} from '../../.agents/skills/conventions-publish/scripts/candidate.mjs';
+} from '../../../../.agents/skills/conventions-publish/scripts/candidate.mjs';
 
 import {
   increases,
   requireUnused,
   planPush,
-} from '../../.agents/skills/conventions-publish/scripts/release.mjs';
-import { shouldUpload } from '../../.agents/skills/conventions-publish/scripts/verify-published.mjs';
+} from '../../../../.agents/skills/conventions-publish/scripts/release.mjs';
+import { shouldUpload } from '../../../../.agents/skills/conventions-publish/scripts/verify-published.mjs';
 
 const root = resolve('fixture');
 function memory(entries) {
@@ -545,7 +545,7 @@ test('release inspection requires complete skill trees and compares every prepar
   );
 });
 
-test('release versions advance numerically and ordinary merges preserve the version', () => {
+test('version comparison distinguishes numeric advances, equality and regressions', () => {
   for (const [before, after] of [
     ['1.0.9', '1.0.10'],
     ['1.9.12', '1.10.0'],
@@ -617,10 +617,7 @@ test('only a protected main push with a merged PR for this exact increase is eli
     );
   assert.equal(check(), pr);
   assert.throws(() => check({}, {}, versionAt, [pr, pr]), /merged PR/);
-  assert.equal(
-    check({}, {}, () => '1.0.9', []),
-    false,
-  );
+  assert.throws(() => check({}, {}, () => '1.0.9'), /advance main/);
   for (const key of Object.keys(env))
     assert.throws(() => check({ [key]: 'other' }));
   assert.throws(() => check({ GITHUB_REF: 'refs/tags/conventions-v1.0.10' }));

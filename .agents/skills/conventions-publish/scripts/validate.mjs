@@ -7,18 +7,13 @@ import { evidence, committed } from '../../../../scripts/push-evidence.mjs';
 import { checkHooks } from '../../../../scripts/checkout-hooks.mjs';
 
 export function validate(args, io) {
-  const [mode, ...versions] = args;
+  const [mode, base, target] = args;
   assert.ok(
-    ['preview', 'local', 'check'].includes(mode) &&
-      [1, 2].includes(versions.length),
-    'Expected preview, local or check BASE [VERSION]',
+    ['preview', 'local', 'check'].includes(mode) && args.length === 3,
+    'Expected preview, local or check BASE VERSION',
   );
   requireCheckout(io);
-  const version = checkVersion(
-    [versions[0], 'worktree', ...versions.slice(1)],
-    io.git,
-    io.fs ?? fs,
-  );
+  const version = checkVersion([base, 'worktree', target], io.git, io.fs ?? fs);
   if (mode === 'preview') return { mode, version };
   io.pnpm(['run', 'dogfood']);
   const before = io.snapshot();
@@ -32,7 +27,9 @@ export function validate(args, io) {
     mode,
     version,
     tree: before.tree,
-    ...(mode === 'check' ? { receipt: io.issue({ ...before, versions }) } : {}),
+    ...(mode === 'check'
+      ? { receipt: io.issue({ ...before, base, target }) }
+      : {}),
   };
 }
 
@@ -64,7 +61,7 @@ export function push(id, head, io, store) {
   committed(git, checked, head);
   assert.notEqual(checked.ref, 'refs/heads/main', 'Never push main');
   git(['merge-base', '--is-ancestor', checked.start, head]);
-  const [base, ...target] = checked.versions;
+  const { base, target } = checked;
   assert.equal(
     git(['ls-remote', '--exit-code', 'origin', 'refs/heads/main']).split(
       '\t',
@@ -72,7 +69,7 @@ export function push(id, head, io, store) {
     base,
     'Main moved. Reassess the candidate.',
   );
-  const version = checkVersion([base, head, ...target], git);
+  const version = checkVersion([base, head, target], git);
   const ticket = store.issue({ ...checked, head });
   try {
     git(['push', '--set-upstream', 'origin', checked.ref + ':' + checked.ref], {

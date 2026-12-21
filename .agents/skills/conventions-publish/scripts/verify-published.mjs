@@ -9,21 +9,22 @@ import { setTimeout } from 'node:timers/promises';
 
 // A skipped upload or a confirmed rejection is safe to retry. Missing history
 // and interrupted upload steps leave the result unknown, even on a later 404.
-export function uploadRuledOut({ jobs }, sha) {
-  const job = jobs.find(
-    (item) => item.name === 'Publish to npm' && item.head_sha === sha,
+export function uploadRuledOut({ jobs, total_count }, sha) {
+  if (jobs.length !== total_count) return false;
+  const publish = jobs.filter((job) => job.name === 'Publish to npm');
+  if (publish.length !== 1 || publish[0].head_sha !== sha) return false;
+  const [{ steps = [], conclusion }] = publish;
+  const uploads = steps.filter((step) => step.name === 'Upload if authorized');
+  if (!uploads.length) return conclusion === 'skipped';
+  if (uploads.length !== 1) return false;
+  if (uploads[0].conclusion === 'skipped') return true;
+  const rejected = steps.filter(
+    (step) => step.name === 'Confirm rejected upload',
   );
-  const steps = job?.steps ?? [];
-  const upload = steps.find((step) => step.name === 'Upload if authorized');
   return (
-    job?.conclusion === 'skipped' ||
-    upload?.conclusion === 'skipped' ||
-    (upload?.conclusion === 'failure' &&
-      steps.some(
-        (step) =>
-          step.name === 'Confirm rejected upload' &&
-          step.conclusion === 'success',
-      ))
+    uploads[0].conclusion === 'failure' &&
+    rejected.length === 1 &&
+    rejected[0].conclusion === 'success'
   );
 }
 

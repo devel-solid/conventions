@@ -13,19 +13,16 @@ import { appendFileSync, readFileSync, readdirSync, renameSync } from 'node:fs';
 
 import { join } from 'node:path';
 import { PACKAGE_NAME } from '../../../../src/product.mjs';
-import { increases, requireUnused, planPush } from './release.mjs';
+import { validatePullRequest } from './base.mjs';
+import { versionAt as readVersion } from './check-version.mjs';
+import { planPush } from './release.mjs';
 
 const env = process.env;
 const git = (args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'));
 const output = (file, key, value) => appendFileSync(file, `${key}=${value}\n`);
-const versionAt = (sha) => {
-  assert.match(sha, /^[0-9a-f]{40}$/u);
-  const manifest = JSON.parse(git(['show', sha + ':package.json']));
-  assert.equal(manifest.name, PACKAGE_NAME);
-  return manifest.version;
-};
+const versionAt = (sha) => readVersion(sha, git);
 
 async function registryState() {
   const response = await fetch(
@@ -66,39 +63,30 @@ switch (process.argv[2]) {
       github('commits/' + sha + '/pulls'),
     );
     git(['merge-base', '--is-ancestor', event.before, event.after]);
-    if (pr) {
-      const artifact = resolveArtifact(
-        pr,
-        {
-          repository: env.GITHUB_REPOSITORY,
-          version: pkg.version,
-          base: event.before,
-          tree: git(['rev-parse', 'HEAD^{tree}']),
-        },
-        github,
-      );
-      output(env.GITHUB_OUTPUT, 'artifact', JSON.stringify(artifact));
-      console.log(
-        `PR #${pr.number}, run ${artifact.runId}, attempt ${artifact.attempt}, artifact ${artifact.artifactId}`,
-      );
-    }
-    output(env.GITHUB_OUTPUT, 'publish', Boolean(pr));
+    const artifact = resolveArtifact(
+      pr,
+      {
+        repository: env.GITHUB_REPOSITORY,
+        version: pkg.version,
+        base: event.before,
+        tree: git(['rev-parse', 'HEAD^{tree}']),
+      },
+      github,
+    );
+    output(env.GITHUB_OUTPUT, 'artifact', JSON.stringify(artifact));
+    console.log(
+      `PR #${pr.number}, run ${artifact.runId}, attempt ${artifact.attempt}, artifact ${artifact.artifactId}`,
+    );
     break;
   }
   case 'version': {
     assert.equal(env.GITHUB_EVENT_NAME, 'pull_request');
-    const pr = event.pull_request;
-    const changed = increases(versionAt(pr.base.sha), pkg.version);
-    if (changed) {
-      assert.equal(
-        pr.head.repo.full_name,
-        env.GITHUB_REPOSITORY,
-        'Release branches must belong to this repository',
-      );
-      const tag = git(['tag', '--list', 'conventions-v' + pkg.version]);
-      requireUnused(pkg.version, await registryState(), Boolean(tag));
-    }
-    output(env.GITHUB_OUTPUT, 'release', changed);
+    await validatePullRequest(event.pull_request, pkg.version, {
+      git,
+      versionAt,
+      github,
+      registryState,
+    });
     output(env.GITHUB_ENV, 'RELEASE_VERSION', pkg.version);
     break;
   }

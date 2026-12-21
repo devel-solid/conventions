@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { PACKAGE_NAME } from '../src/product.mjs';
+import { PACKAGE_NAME } from '../../../../src/product.mjs';
 
 export const repo = 'devel-solid/conventions';
 export const origin = 'git@github.com:' + repo + '.git';
@@ -92,4 +92,24 @@ export async function cli(url, action) {
     );
     process.exitCode = 1;
   }
+}
+
+export function access(io) {
+  requireCheckout(io);
+  io.gh(['auth', 'status', '--active', '--hostname', 'github.com']);
+  const info = JSON.parse(
+    io.gh([
+      'repo',
+      'view',
+      '--json',
+      'nameWithOwner,isArchived,viewerPermission,defaultBranchRef',
+    ]),
+  );
+  assert.ok(
+    info.nameWithOwner === repo &&
+      info.isArchived === false &&
+      ['WRITE', 'MAINTAIN', 'ADMIN'].includes(info.viewerPermission),
+    'Expected write access to active ' + repo,
+  );
+  return info;
 }

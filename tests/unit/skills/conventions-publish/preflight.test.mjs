@@ -5,8 +5,8 @@ import {
   tools,
   origin,
   repo,
-} from '../../.agents/skills/conventions-ci/scripts/tools.mjs';
-import { preflight } from '../../.agents/skills/conventions-ci/scripts/preflight.mjs';
+} from '../../../../.agents/skills/conventions-publish/scripts/tools.mjs';
+import { preflight } from '../../../../.agents/skills/conventions-publish/scripts/preflight.mjs';
 
 function fixture(opts = {}) {
   const calls = [];
@@ -133,7 +133,7 @@ function delivery() {
     policy,
     run,
     calls,
-    version: '1.0.0',
+    version: '1.1.0',
     git(args) {
       if (args[1] === '--git-path') return '.githooks';
       if (args[0] === 'branch') return 'topic';
@@ -167,7 +167,7 @@ function delivery() {
   };
   return mock;
 }
-const merge = ['merge', '4', base, head];
+const merge = ['merge', '4', base, head, '1.1.0'];
 test('each phase reads each endpoint once and rechecks protection before merge', () => {
   const io = delivery();
   assert.equal(preflight(['start'], io).main, base);
@@ -200,12 +200,14 @@ test('stale revisions, missing checks and mismatched attempts withhold merge', (
   io.run.databaseId = 13;
   assert.throws(() => preflight(merge, io), /matching/);
 });
-test('only the publisher can supply the exact increased target', () => {
+test('merge requires the exact advancing release target', () => {
   const io = delivery();
-  io.version = '1.1.0';
-  assert.throws(() => preflight(merge, io), /would publish/);
-  assert.throws(() => preflight([...merge, '1.2.0'], io), /Expected release/);
-  assert.equal(preflight([...merge, '1.1.0'], io).version.after, '1.1.0');
+  const missing = merge.slice(0, -1);
+  assert.throws(() => preflight(missing, io), /VERSION/);
+  assert.throws(() => preflight([...missing, '1.2.0'], io), /Expected release/);
+  assert.equal(preflight(merge, io).version.after, '1.1.0');
+  io.version = '1.0.0';
+  assert.throws(() => preflight(merge, io), /advance main/);
 });
 
 test('preflight reports a missing project hook without configuring Git', () => {

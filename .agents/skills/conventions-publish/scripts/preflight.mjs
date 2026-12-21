@@ -43,12 +43,12 @@ export function preflight(args, io) {
   const merging = phase === 'merge';
   assert.ok(
     merging
-      ? [4, 5].includes(args.length) &&
+      ? args.length === 5 &&
           /^[1-9]\d*$/u.test(number) &&
           sha.test(base) &&
           sha.test(head)
       : ['start', 'local'].includes(phase) && args.length === 1,
-    'Expected start, local or merge PR BASE HEAD [VERSION]',
+    'Expected start, local or merge PR BASE HEAD VERSION',
   );
   const info = access(io);
   if (phase !== 'local') {
@@ -120,10 +120,7 @@ export function preflight(args, io) {
       io.git(['rev-parse', 'HEAD']) === head,
     'PR or revisions changed. Reassess scope.',
   );
-  const version = checkVersion(
-    target === undefined ? [base, head] : [base, head, target],
-    io.git,
-  );
+  const version = checkVersion([base, head, target], io.git);
   const checks = pr.statusCheckRollup.filter((c) => c.name === required);
   assert.ok(
     checks.length === 1 &&

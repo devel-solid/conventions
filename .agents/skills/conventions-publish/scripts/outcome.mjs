@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { access, cli, repo, sha } from './tools.mjs';
 import { checkVersion } from './check-version.mjs';
+import { verifyAnnotation } from './base.mjs';
 import { followPush } from './discovery.mjs';
 import { prFields } from './preflight.mjs';
 
-function requireConclusion(items, name, result = 'success') {
+function requireConclusion(items, name) {
   const matches = items.filter((j) => j.name === name);
   assert.ok(
-    matches.length === 1 && matches[0].conclusion === result,
-    'Expected ' + name + ' ' + result,
+    matches.length === 1 && matches[0].conclusion === 'success',
+    'Expected ' + name + ' success',
   );
   return matches[0];
 }
@@ -122,17 +123,7 @@ function verifyRelease(io, run, publish, pr, merge, version) {
   const annotation = JSON.parse(
     io.gh(['api', 'repos/' + repo + '/git/tags/' + ref.object.sha]),
   );
-  assert.ok(
-    annotation.tag === tag &&
-      annotation.object.type === 'commit' &&
-      annotation.object.sha === merge,
-    'Tag targets another revision',
-  );
-  assert.deepEqual(
-    annotation.message.split('\n').filter((l) => l.startsWith('Integrity:')),
-    ['Integrity: ' + integrity],
-    'Tag integrity mismatch',
-  );
+  verifyAnnotation(merge, version, ref.object.sha, integrity, annotation);
   return {
     validation: { run: runId, attempt, url: validation.html_url, testMerge },
     artifactId,
@@ -144,11 +135,11 @@ function verifyRelease(io, run, publish, pr, merge, version) {
 export async function outcome(args, io) {
   const [number, base, head, target] = args;
   assert.ok(
-    [3, 4].includes(args.length) &&
+    args.length === 4 &&
       /^[1-9]\d*$/u.test(number) &&
       sha.test(base) &&
       sha.test(head),
-    'Expected PR BASE HEAD [VERSION]',
+    'Expected PR BASE HEAD VERSION',
   );
   const info = access(io);
   const pr = JSON.parse(io.gh(['pr', 'view', number, '--json', prFields]));
@@ -168,22 +159,12 @@ export async function outcome(args, io) {
     base,
     'Unexpected pre-merge main',
   );
-  const version = checkVersion(
-    args.length === 4 ? [base, merge, target] : [base, merge],
-    io.git,
-  );
+  const version = checkVersion([base, merge, target], io.git);
   const run = await followPush(io, merge);
   requireConclusion(run.jobs, 'plan');
-  const publish = requireConclusion(
-    run.jobs,
-    'Publish to npm',
-    target ? 'success' : 'skipped',
-  );
-  const release = target
-    ? verifyRelease(io, run, publish, pr, merge, target)
-    : {};
+  const publish = requireConclusion(run.jobs, 'Publish to npm');
   return {
-    ...release,
+    ...verifyRelease(io, run, publish, pr, merge, target),
     pr: pr.number,
     branch: pr.headRefName,
     defaultBranch: info.defaultBranchRef?.name,

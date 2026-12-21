@@ -5,7 +5,7 @@ import {
   artifactName,
   resolveArtifact,
   verifyDownload,
-} from '../../.agents/skills/conventions-publish/scripts/artifact.mjs';
+} from '../../../../.agents/skills/conventions-publish/scripts/artifact.mjs';
 
 const bytes = Buffer.from('inspected tarball');
 const integrity =
