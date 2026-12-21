@@ -240,7 +240,29 @@ function checkout(patch = {}) {
     main: base,
     open: [],
     writes: [],
+    installed: '1.0.0',
+    installs: [],
     ...patch,
+  };
+  io.host = {
+    path: '/bin',
+    executable: (file) => file,
+    version: () => state.installed,
+    pnpm([operation, , spec]) {
+      if (operation === 'bin') return '/bin';
+      if (operation === 'list')
+        return JSON.stringify([
+          {
+            dependencies: {
+              '@devel-solid/conventions': { version: state.installed },
+            },
+          },
+        ]);
+      assert.equal(operation, 'add');
+      state.installs.push(spec);
+      if (state.installError) throw Error('installation failed');
+      state.installed = target;
+    },
   };
   io.gh = (command) => {
     if (
@@ -303,7 +325,11 @@ test('cleanup preview is read-only and application uses a fast-forward and exact
     'pending',
   );
   assert.deepEqual(state.writes, []);
+  assert.deepEqual(state.installs, []);
   const result = await cleanup(apply, io);
+  assert.equal(result.host.status, 'updated');
+  assert.equal(result.host.observed, target);
+  assert.deepEqual(state.installs, ['@devel-solid/conventions@' + target]);
   assert.equal(result.local, 'removed');
   assert.equal(result.remote, 'removed');
   assert.deepEqual(state.writes, [
@@ -423,6 +449,7 @@ test('new work and incomplete publication evidence prevent deletion', async () =
       /moved|unique evidence|Default branch/,
     );
     assert.ok(state.writes.every(([op]) => ['merge', 'switch'].includes(op)));
+    if (problem === 'missing proof') assert.deepEqual(state.installs, []);
     assert.equal(state.local, head);
     assert.ok(state.remote);
   }
@@ -434,4 +461,82 @@ test('cleanup stops before writes if the target is missing or publication was sk
   io.run.jobs[1].conclusion = 'skipped';
   await assert.rejects(cleanup(apply, io), /Publish to npm success/);
   assert.deepEqual(state.writes, []);
+  assert.deepEqual(state.installs, []);
+});
+
+test('a local installation failure preserves npm success and safe branch cleanup', async () => {
+  const { io, state } = checkout({ installError: true });
+  await assert.rejects(cleanup(apply, io), (error) => {
+    const result = JSON.parse(error.message);
+    assert.equal(result.npm, 'success');
+    assert.equal(result.host.status, 'failed');
+    assert.equal(result.host.reason, 'installation failed');
+    assert.equal(result.remote, 'removed');
+    assert.equal(result.local, 'removed');
+    return true;
+  });
+  assert.equal(state.main, merge);
+});
+
+test('branch protection blocks deletion independently of the verified CLI update', async () => {
+  const { io, state } = checkout({ protected: true });
+  await assert.rejects(cleanup(apply, io), (error) => {
+    const result = JSON.parse(error.message);
+    assert.equal(result.host.status, 'updated');
+    assert.match(result.reason, /protected/);
+    return true;
+  });
+  assert.deepEqual(state.writes, []);
+  assert.equal(state.installed, target);
+});
+
+test('host recovery rechecks the original delivery without repeating remote work or cleanup', async () => {
+  for (const protectedBranch of [false, true]) {
+    const { io, state } = checkout({
+      protected: protectedBranch,
+      installError: true,
+    });
+    await assert.rejects(cleanup(apply, io), /installation failed/);
+    assert.equal(state.local, protectedBranch ? head : '');
+    assert.equal(state.remote, protectedBranch ? head : '');
+    state.installError = false;
+    state.writes = [];
+    state.installs = [];
+    const gh = io.gh;
+    io.gh = (args) => {
+      const [cmd, action] = args;
+      if (cmd === 'api') {
+        assert.ok(!args.includes('--paginate') && !args.includes('--method'));
+        assert.match(action, /\/(actions\/runs|git\/ref|git\/tags)\//);
+      } else {
+        assert.ok(
+          [
+            'auth status',
+            'repo view',
+            'pr view',
+            'run list',
+            'run view',
+          ].includes(cmd + ' ' + action),
+        );
+      }
+      return gh(args);
+    };
+    io.pnpm = (args) => {
+      assert.deepEqual(args, ['--version']);
+      return '12';
+    };
+    const retry = ['host', ...release];
+    await assert.rejects(
+      cleanup(['host', ...release.slice(0, -1), '2.0.0'], io),
+      /Expected release/,
+    );
+    assert.deepEqual(state.installs, []);
+    const result = await cleanup(retry, io);
+    assert.equal(result.host.status, 'updated');
+    assert.equal(result.version, target);
+    assert.equal(result.npm, 'success');
+    assert.equal((await cleanup(retry, io)).host.status, 'current');
+    assert.deepEqual(state.installs, ['@devel-solid/conventions@' + target]);
+    assert.deepEqual(state.writes, []);
+  }
 });

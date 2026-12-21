@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { cli, repo } from './tools.mjs';
 import { outcome } from './outcome.mjs';
+import { updateHost } from './host-cli.mjs';
 
 function localState(io, branch, head) {
   const { git } = io;
@@ -64,23 +65,34 @@ function remoteState(io, branch, head) {
   return remote;
 }
 
-export async function cleanup([mode, branch, ...args], io) {
+export async function cleanup([mode, ...args], io) {
   assert.ok(
-    ['plan', 'apply'].includes(mode),
-    'Expected plan or apply and dedicated branch',
+    ['plan', 'apply', 'host'].includes(mode),
+    'Expected plan, apply or host',
   );
-  const verified = await outcome(args, io);
-  const result = {
-    ...verified,
+  const branch = mode === 'host' ? undefined : args.shift();
+  const result = await outcome(args, io);
+  if (mode !== 'host')
+    assert.equal(branch, result.branch, 'Expected dedicated source branch');
+  if (mode !== 'plan') result.host = updateHost(result.version, io.host);
+  if (mode !== 'host') cleanupBranches(mode, result, io);
+  if (result.host?.status === 'failed')
+    throw new Error(
+      JSON.stringify({ ...result, resume: 'Retry local CLI update only' }),
+    );
+  return result;
+}
+
+function cleanupBranches(mode, result, io) {
+  Object.assign(result, {
     main: 'pending',
     remote: 'pending',
     local: 'pending',
-  };
+  });
   try {
-    const { head, defaultBranch } = verified;
+    const { branch, head, defaultBranch } = result;
     assert.ok(
       branch &&
-        branch === verified.branch &&
         defaultBranch &&
         branch !== defaultBranch &&
         branch !== 'main' &&
@@ -108,7 +120,7 @@ export async function cleanup([mode, branch, ...args], io) {
     git(['merge-base', '--is-ancestor', 'refs/heads/main', main]);
     if (!remoteState(io, branch, head)) result.remote = 'absent';
     if (!state.tip) result.local = 'absent';
-    if (mode === 'plan') return result;
+    if (mode === 'plan') return;
     if (state.current !== 'main') git(['switch', 'main']);
     if (git(['rev-parse', 'HEAD']) !== main) git(['merge', '--ff-only', main]);
     assert.equal(git(['rev-parse', 'HEAD']), main, 'Main did not fast-forward');
@@ -154,7 +166,6 @@ export async function cleanup([mode, branch, ...args], io) {
       );
       result.local = 'removed';
     }
-    return result;
   } catch (error) {
     throw new Error(
       JSON.stringify({
@@ -163,7 +174,7 @@ export async function cleanup([mode, branch, ...args], io) {
           error instanceof SyntaxError
             ? 'Invalid cleanup evidence'
             : error.message,
-        resume: 'Recheck remaining cleanup only',
+        resume: 'Recheck delivery and resume outstanding work only',
       }),
     );
   }
