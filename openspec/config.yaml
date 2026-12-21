@@ -3,30 +3,34 @@ schema: spec-driven
 skillsScope: project
 
 context: |
-  All artifacts must be written in English.
+  Write all OpenSpec artifacts in English.
 
-  OpenSpec purpose:
-    - Use OpenSpec to optimize and standardize the development workflow.
-    - Treat change artifacts as working documents for planning and implementation.
-    - This project does not archive changes.
+  Use changes as working documents for planning and implementation.
+  Do not archive changes.
 
-  Source of truth:
-    - Treat the repository as the authoritative source of truth.
-    - Prefer inspecting the actual implementation directly.
-    - Consult tests, schemas, configuration and documentation when relevant.
-    - Never assume OpenSpec artifacts reflect the current implementation.
-    - Distinguish implemented behavior from proposed changes.
+  Treat the repository as the source of truth. Inspect the implementation and
+  relevant tests, schemas, configuration and documentation. Distinguish current
+  behavior from proposals in OpenSpec artifacts.
 
-  During exploration:
-    - Read AGENTS.md to discover project conventions.
-    - Evaluate convention triggers against the subject being explored.
-    - Read applicable conventions in full before recommending solutions.
-    - Reassess applicable conventions as the exploration evolves.
+  Use the triggers in AGENTS.md to identify applicable conventions. Read them
+  in full before recommending solutions and reassess which ones apply as
+  exploration evolves.
 
 operations:
   apply:
     guidance:
-      - Verify assumptions against the current implementation.
-      - Report discrepancies between planning artifacts and the codebase.
-      - Conclude implementation with validation and a completion summary.
-      - Do not suggest archiving completed changes.
+      - Verify assumptions against the current implementation and report discrepancies.
+      - Validate the work and summarize the results. Do not suggest archiving.
+
+lifecycle:
+  actions:
+    remove-applied-change:
+      instructions: |
+        Confirm all tasks are complete and validation passed. If validation
+        failed or is still pending, keep the change and report what remains.
+        Otherwise remove only openspec/changes/<name>/ for the change just
+        applied. Verify its removal and report the result. Never archive it.
+  triggers:
+    - on: change.apply.completed
+      action: remove-applied-change
+      mode: suggest
