@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
-import { memory } from './memory.mjs';
+import { memory } from '../../helpers/memory.mjs';
 import {
   recordReview,
   invalidateReview,
@@ -10,13 +10,13 @@ import {
   REVIEW_POLICY_VERSION,
   run,
   selectConventions,
-} from '../../skills/conventions-optimize/scripts/review-conventions.mjs';
+} from '../../../../skills/conventions-optimize/scripts/review-conventions.mjs';
 import {
   frontmatter,
   normalizeText,
   parseMarkdown,
   validateConvention,
-} from '../../src/markdown.mjs';
+} from '../../../../src/markdown.mjs';
 
 const path = '.conventions/test-focus.md';
 const source =
@@ -351,7 +351,7 @@ test('invalidation rejects stale expectations, removed files, unsafe targets and
 test('worked documentation receipts match their exact example path and content', () => {
   const example = readFileSync(
     new URL(
-      '../../skills/conventions-optimize/references/review-filter-examples.md',
+      '../../../../skills/conventions-optimize/references/review-filter-examples.md',
       import.meta.url,
     ),
     'utf8',

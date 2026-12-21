@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { setup } from '../../scripts/setup.mjs';
+import { setup } from '../../../scripts/setup.mjs';
 
 function checkout({ hookPath, results = {}, ...options } = {}) {
   const calls = [];
@@ -58,7 +58,7 @@ test('setup installs development dependencies before enabling the hook and runni
     for (const call of result.calls)
       assert.equal(
         call.options.cwd,
-        fileURLToPath(new URL('../../', import.meta.url)),
+        fileURLToPath(new URL('../../../', import.meta.url)),
       );
     assert.deepEqual(result.errors, []);
     assert.match(result.messages.at(-1), /Setup complete/);

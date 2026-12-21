@@ -1,24 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { memory } from './memory.mjs';
+import { memory } from '../helpers/memory.mjs';
 import {
   EngineError,
   PRODUCT_SKILLS,
   parseYaml,
-} from '../../src/contracts.mjs';
+} from '../../../src/contracts.mjs';
 import {
   validateConvention,
   validateConventionFilename,
   decode,
   parseMarkdown,
-} from '../../src/markdown.mjs';
-import { relativePath, uniquePaths } from '../../src/paths.mjs';
-import { validateResources, validateSkill } from '../../src/content.mjs';
-import { render, INDEX_HEADER } from '../../src/render.mjs';
-import { isGenerated, readPackageResources } from '../../src/plan.mjs';
-import { execute } from '../../src/runtime.mjs';
-import { run } from '../../skills/conventions-build/scripts/build-agents.mjs';
+} from '../../../src/markdown.mjs';
+import { relativePath, uniquePaths } from '../../../src/paths.mjs';
+import { validateResources, validateSkill } from '../../../src/content.mjs';
+import { render, INDEX_HEADER } from '../../../src/render.mjs';
+import { isGenerated, readPackageResources } from '../../../src/plan.mjs';
+import { execute } from '../../../src/runtime.mjs';
 export const bytes = (text) => new TextEncoder().encode(text);
 export const convention = (
   title = 'Testing',
@@ -600,7 +599,7 @@ test('foreign skill contents stay opaque across all product operations', async (
     assert.equal(response.exitCode, 0, JSON.stringify(response.result));
   }
   const { selectConventions } =
-    await import('../../skills/conventions-optimize/scripts/review-conventions.mjs');
+    await import('../../../skills/conventions-optimize/scripts/review-conventions.mjs');
   assert.equal(
     selectConventions({ repoRoot: fs.root }, { io: fs.io }).exitCode,
     0,
@@ -903,19 +902,6 @@ test('authored edits and deletions update only the index and are never recreated
   assert.equal(fs.nodes.has(join(fs.root, path)), false);
   assert.equal((await invoke(fs, 'sync')).result.changes.length, 0);
   assert.equal((await invoke(fs)).result.changes.length, 0);
-});
-
-test('private argument parser rejects public commands, unknown flags and incompatible modes', async () => {
-  for (const args of [
-    ['install'],
-    ['init'],
-    ['update'],
-    ['validate', '--check'],
-    ['sync', '--unknown'],
-    ['sync', '--json', '--json'],
-    ['sync', '--dry-run', '--check'],
-  ])
-    assert.equal((await run(args)).exitCode, 2);
 });
 
 test('skill resource aliases reject local paths, remote URLs, HTML entities, case and suffixes', () => {

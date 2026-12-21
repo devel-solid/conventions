@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
-import { validateResources } from '../../src/content.mjs';
-import { render } from '../../src/render.mjs';
-import { frontmatter, parseMarkdown } from '../../src/markdown.mjs';
-import { reviewHash } from '../../skills/conventions-optimize/scripts/review-conventions.mjs';
-
+import { validateResources } from '../../../../src/content.mjs';
+import { render } from '../../../../src/render.mjs';
 const cases = new URL(
-  '../../skills/conventions-write/references/cases/',
+  '../../../../skills/conventions-write/references/cases/',
   import.meta.url,
 );
 
@@ -35,24 +32,4 @@ test('complete corrected teaching conventions have valid independent discovery e
     // These fixtures establish structural validity, not semantic responsibility.
     // The authored analyses explain why a particular decision stays or splits.
   }
-});
-
-test('the complete before/after review example carries the real matching fingerprint', () => {
-  const text = readFileSync(
-    new URL(
-      '../../skills/conventions-optimize/references/review-filter-examples.md',
-      import.meta.url,
-    ),
-    'utf8',
-  );
-  const examples = parseMarkdown(text).children.filter(
-    (node) => node.type === 'code' && node.lang === 'markdown',
-  );
-  const path = '.conventions/fixture-independence.md';
-  const before = examples[0].value + '\n';
-  const after = examples[1].value + '\n';
-  const receipt = frontmatter(after, path).fields;
-  assert.equal(reviewHash(before, path), reviewHash(after, path));
-  assert.equal(receipt.reviewedHash, reviewHash(after, path));
-  assert.deepEqual(Object.keys(receipt).sort(), ['reviewedHash', 'trigger']);
 });

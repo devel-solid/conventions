@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, join, sep } from 'node:path';
-import { memory } from './memory.mjs';
-import { verifiedRuntime, digest } from '../../src/load-runtime.mjs';
-import { execute } from '../../src/runtime.mjs';
+import { memory } from '../helpers/memory.mjs';
+import { verifiedRuntime, digest } from '../../../src/load-runtime.mjs';
+import { execute } from '../../../src/runtime.mjs';
 const entry =
   '---\nname: conventions-build\ndescription: Build requested instructions.\nlicense: MIT\nmetadata:\n  generatedBy: "@devel-solid/conventions"\n  generatorVersion: "0.4.0"\n---\n# Build\n';
 const base = '.agents/skills/conventions-build';

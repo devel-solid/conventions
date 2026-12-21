@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { helpText, parseArguments, runCli } from '../../dist/cli.js';
+import { helpText, parseArguments, runCli } from '../../../dist/cli.js';
 
 function engineResult(command, exitCode = 0, changes = []) {
   return {

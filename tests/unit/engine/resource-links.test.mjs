@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateResources } from '../../src/content.mjs';
+import { validateResources } from '../../../src/content.mjs';
 
 const bytes = (text) => new TextEncoder().encode(text);
 function sample(body, support = {}, root = '.agents/skills/sample') {

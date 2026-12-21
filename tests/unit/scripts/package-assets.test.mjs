@@ -2,19 +2,22 @@ import {
   BUILD_SKILL,
   NOTICES,
   DISTRIBUTED_SUPPORT,
-} from '../../src/product.mjs';
+} from '../../../src/product.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolve, sep } from 'node:path';
-import { collectResources, stampSkill } from '../../scripts/package-assets.mjs';
-import { PRODUCT_SKILLS } from '../../src/contracts.mjs';
-import { frontmatter } from '../../src/markdown.mjs';
-import { execute } from '../../src/runtime.mjs';
-import { memory } from './memory.mjs';
+import {
+  collectResources,
+  stampSkill,
+} from '../../../scripts/package-assets.mjs';
+import { PRODUCT_SKILLS } from '../../../src/contracts.mjs';
+import { frontmatter } from '../../../src/markdown.mjs';
+import { execute } from '../../../src/runtime.mjs';
+import { memory } from '../helpers/memory.mjs';
 import {
   PRODUCT_SUPPORT,
   validateProductResources,
-} from '../../src/resources.mjs';
+} from '../../../src/resources.mjs';
 
 function resourceIO(overrides = {}) {
   const root = resolve('unit-resources');
