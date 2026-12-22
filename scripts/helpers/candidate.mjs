@@ -31,27 +31,6 @@ function requireFile(io, file) {
     throw new Error('Missing file: ' + file);
 }
 
-function packageRoot(start, io) {
-  let root = resolve(start);
-  for (;;) {
-    const file = resolve(root, 'package.json');
-    if (io.info(file)) {
-      requireFile(io, file);
-      const pkg = JSON.parse(Buffer.from(io.read(file)).toString('utf8'));
-      if (pkg.name === PACKAGE_NAME) {
-        inspectMetadata(pkg);
-        assertProjectTarget(io, root);
-        if (Object.hasOwn(pkg, 'workspaces'))
-          throw new Error('Expected a source package without workspaces.');
-        return { root, pkg };
-      }
-    }
-    const parent = dirname(root);
-    if (parent === root)
-      throw new Error('Expected the conventions source package.');
-    root = parent;
-  }
-}
 function inspectMetadata(pkg) {
   if (
     pkg.name !== PACKAGE_NAME ||
@@ -265,8 +244,15 @@ function inspectArchive(bytes, expected, root, io) {
     integrity: integrityOf(bytes),
   };
 }
-export function validate(start = process.cwd(), options = {}, io = disk) {
-  const { root, pkg } = packageRoot(start, io);
+export function validate(start, options = {}, io = disk) {
+  const root = resolve(start);
+  const file = resolve(root, 'package.json');
+  requireFile(io, file);
+  const pkg = JSON.parse(Buffer.from(io.read(file)).toString('utf8'));
+  inspectMetadata(pkg);
+  assertProjectTarget(io, root);
+  if (Object.hasOwn(pkg, 'workspaces'))
+    throw new Error('Expected a source package without workspaces.');
   for (const file of ['README.md', 'LICENSE'])
     requireFile(io, resolve(root, file));
   const candidate = {

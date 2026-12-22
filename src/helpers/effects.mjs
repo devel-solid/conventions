@@ -53,12 +53,16 @@ const diagnostic = (error) => ({
   message: error instanceof Error ? error.message : 'File operation failed.',
   ...(error?.path ? { path: error.path } : {}),
 });
-export function applyEffects(io, root, effects) {
+export function applyEffects(io, root, effects, { dryRun, check }) {
   const changes = effects.map(({ path, action }) => ({
     path,
     action,
     status: 'pending',
   }));
+  if (dryRun || check) {
+    const exitCode = check && changes.length ? 1 : 0;
+    return { exitCode, ok: !exitCode, changes, diagnostics: [] };
+  }
   let completed = 0;
   try {
     for (const effect of effects) {

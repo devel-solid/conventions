@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { publisher, repo, base, head, release, repository } from './tools.mjs';
+import {
+  publisher,
+  repo,
+  base,
+  head,
+  release,
+  repository,
+  integrity,
+} from './tools.mjs';
+import { validation } from '../../archive.mjs';
 const required = 'Conventions PR validation';
 const rule = {
   strict_required_status_checks_policy: true,
@@ -29,19 +38,31 @@ const pr = {
   mergeStateStatus: 'CLEAN',
   statusCheckRollup: [check],
 };
-const run = {
-  headSha: head,
-  conclusion: 'success',
-  databaseId: 42,
-  attempt: 1,
-};
+const tree = 'f'.repeat(40);
+const {
+  job,
+  run,
+  artifact,
+  responses: evidence,
+} = validation(
+  {
+    number: pr.number,
+    base: { ref: 'main' },
+    head: { sha: head, repo: { full_name: repo } },
+  },
+  { base, tree, version: release[3], attempt: 1, integrity },
+  'sha256:' + 'b'.repeat(64),
+);
 const branchRules = 'gh api repos/' + repo + '/rules/branches/main';
 const responses = {
   [branchRules]: rules,
   'gh api': { enforcement: 'active', bypass_actors: [] },
   'gh pr list': [pr],
   'gh pr view': pr,
-  'gh run list': [run],
+  'gh run list': [],
+  'git merge-base --is-ancestor': '',
+  ['git rev-parse ' + head + '^{tree}']: tree,
+  ...evidence(),
 };
 
 test('reject access errors without disclosing output and report tool, origin and hook drift before proceeding', (t) => {
@@ -79,8 +100,8 @@ test('read each endpoint once per phase, recheck strict protection and require e
   assert.equal(ready.result.version.after, release[3]);
   for (const phase of [start, ready]) {
     const calls = phase.calls.filter((c) => c.startsWith('gh'));
-    assert.equal(calls.length, 6);
-    assert.equal(new Set(calls).size, 6);
+    assert.equal(calls.length, phase === start ? 6 : 8);
+    assert.equal(new Set(calls).size, calls.length);
     assert.ok(calls.includes(branchRules));
   }
   merge(
@@ -100,7 +121,23 @@ test('read each endpoint once per phase, recheck strict protection and require e
     { state: 'CLOSED' },
   ])
     merge({ 'gh pr view': { ...pr, ...patch } }, /revisions|checks/);
-  merge({ 'gh run list': [{ ...run, databaseId: 13 }] }, /matching/);
+  assert.equal(ready.result.artifactId, artifact.id);
+  merge(evidence({ jobs: [{ ...job, id: 4 }] }), /matching/);
+  merge(
+    evidence({ runs: [run, { ...run, run_number: 8, conclusion: 'failure' }] }),
+    /failure/,
+  );
+  merge({ 'git merge-base --is-ancestor': null }, /failed/);
+  for (const artifacts of [
+    [],
+    [artifact, artifact],
+    [{ ...artifact, expired: true }],
+    [{ ...artifact, name: artifact.name.replace('-1-', '-2-') }],
+  ])
+    merge(evidence({ artifacts }), /artifact/);
+  const partial = evidence();
+  Object.values(partial).find((item) => item.artifacts).total_count++;
+  merge(partial, /Incomplete/);
   merge({}, /VERSION/, release.slice(0, -1));
   merge({}, /Expected release/, [...release.slice(0, -1), '1.2.0']);
   merge({ 'git show': { name: '@' + repo, version: '1.0.0' } }, /advance main/);

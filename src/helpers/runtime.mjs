@@ -29,17 +29,7 @@ export async function execute(command, options, dependencies = {}) {
       command === 'install'
         ? install(io, root, dependencies.resources)
         : sync(io, root);
-    if (options.dryRun || options.check) {
-      result.changes = effects.map(({ path, action }) => ({
-        path,
-        action,
-        status: 'pending',
-      }));
-      const exitCode = options.check && effects.length ? 1 : 0;
-      result.ok = exitCode === 0;
-      return { exitCode, result };
-    }
-    const { exitCode, ...applied } = applyEffects(io, root, effects);
+    const { exitCode, ...applied } = applyEffects(io, root, effects, options);
     return { exitCode, result: { ...result, ...applied } };
   } catch (error) {
     result.ok = false;

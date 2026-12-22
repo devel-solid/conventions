@@ -22,22 +22,13 @@ If validation fails, stop ordinary edits. Read [input repair examples](reference
 
 Use the requested or existing language. Identify one recurring decision, its scope, exceptions and the tasks that need it. Ground agreements in verified evidence. Ask about unresolved choices. Discover conventions-optimize for structural reorganization. Follow an approved mapping without expanding its scope.
 
-Read the [writing examples](references/writing-examples.md) for the relevant difficulties and follow the chosen cases through their complete before and after files. Use generic examples that show how to choose between plausible outcomes. Retain exact technical literals when they define the agreement. Avoid quotas and redundant examples. Consult [decision guidance](references/decisions.md) for ambiguous boundaries, example selection, independent review or delegation. Assign disjoint targets for substantial independent work when delegation is available and permitted.
+Read the [writing examples](references/writing-examples.md) when a decision is unclear. Compare the complete original with every correction in each relevant case. Use generic examples that show how to choose between plausible outcomes. Retain exact technical literals when they define the agreement. Avoid quotas and redundant examples. Consult [decision guidance](references/decisions.md) for ambiguous boundaries, example selection, independent review or delegation. Assign disjoint targets for substantial independent work when delegation is available and permitted.
 
 ## Preserve the file contract
 
 Each convention starts with YAML containing required `trigger`, a nonempty list of nonempty strings, and optionally `reviewedHash`, a lowercase 64-character SHA-256 digest. Keep other keys out. Use exactly one H1 outside examples. Derive its `.md` basename from the H1: normalize with NFKD, remove combining marks, lowercase, collapse runs other than Unicode letters or numbers to hyphens, trim outer hyphens, then normalize to NFC. For example, `日本語` becomes `日本語.md`. Keep the body self-contained: no links to conventions or skill entrypoints, directories, or support files. Ordinary non-resource links and own fragments are allowed. Links in each trigger item resolve from root AGENTS; body links resolve from the convention's actual location. Skills have their own activation description: move misplaced procedural content only through a separately authorized skill-authoring request.
 
-Read the whole convention before defining its trigger. Identify the tasks that need its agreement and express distinct reading conditions as separate precise items, instead of packing them into one sentence. Cover relevant entry points without broadening activation to unrelated work. A single item is sufficient when it covers the decision; do not add items to meet a quota. Converting an old string mechanically does not establish that its coverage is adequate. For example, the shortcut agreement in case 16 can be discovered through either command mapping or focus behavior:
-
-```yaml
-trigger:
-  - Read when adding or changing an application keyboard shortcut or its menu-command mapping.
-  - Read when displaying or updating shortcut key hints beside menu items.
-  - Read when changing whether application shortcuts run while an editable text field has focus.
-```
-
-These conditions select the same shortcut agreement through command mapping, menu hints, or focus handling. An item covering every interface change would also select unrelated icon or placeholder edits; splitting that broad condition into several broad items would not improve discovery.
+Read the entire agreement before writing its trigger. Give each distinct reason to consult it a precise list item. A single item may suffice. Check coverage even when converting an old trigger to a list. For an example of narrowing discovery while preserving the body, see [the shortcut case](references/cases/16-imprecise-trigger.md).
 
 Keep existing receipts unchanged during ordinary edits. Only conventions-optimize manages review state. New conventions start without a receipt. Write directly under `.conventions/`. Include necessary reference repairs when an authorized title change changes the filename.
 

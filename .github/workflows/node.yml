@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   package:
+    name: Conventions PR validation
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -49,14 +50,3 @@ jobs:
           test -n "$ARTIFACT_ID"
           test -n "$EXPECTED"
           test "$STORED" = "$EXPECTED"
-
-  required:
-    name: Conventions PR validation
-    if: always()
-    needs: package
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require successful validation
-        env:
-          RESULT: ${{ needs.package.result }}
-        run: test "$RESULT" = success

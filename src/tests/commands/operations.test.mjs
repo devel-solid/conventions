@@ -214,12 +214,28 @@ test('install previews creation and removes managed 2.1.0 tests while preserving
     'build/unwanted.txt',
     'build/scripts/tests/build-agents.test.mjs',
     'write/scripts/tests/examples.test.mjs',
+    'write/references/cases/old/corrected/example.md',
     'optimize/scripts/tests/examples.test.mjs',
     'optimize/scripts/tests/memory.mjs',
     'optimize/scripts/tests/review-filter.test.mjs',
   ].map((p) => '.agents/skills/conventions-' + p);
   for (const path of obsolete) fs.put(path, 'obsolete');
+  const empty = join(
+    fs.root,
+    '.agents/skills/conventions-write/references/cases/old/empty',
+  );
+  fs.io.mkdir(empty);
+  const { names } = fs.io;
+  let visits = 0;
+  fs.io.names = (path) => {
+    if (path === empty) visits++;
+    return names(path);
+  };
+  await run(fs, 'install', preview);
+  assert.equal(visits, 1);
+  fs.io.names = names;
   const removed = await refresh(fs, authored);
+  assert.ok(!fs.nodes.has(empty));
   for (const path of obsolete) {
     assert.ok(
       removed.some((c) => c.path === path && c.action === 'delete'),

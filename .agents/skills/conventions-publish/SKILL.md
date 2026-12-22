@@ -48,7 +48,7 @@ Before delivery require strict main protection, immutable release tags and the G
    pnpm run publish:merge-check "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
    ```
 
-3. Record the validation run and attempt. Require the inspected archive for this revision. Check expiry with `gh api` on delayed PRs. For missing or expired artifacts, suspend merge and rerun full validation while open. Merge when eligible using `gh pr merge "$PR" --match-head-commit "$HEAD_SHA" --merge`. Omit `--delete-branch`. Allow `--auto` only after these checks and under exclusive control of branch updates.
+3. Record `run.databaseId`, `run.attempt` and `artifactId` from the successful merge check. For a missing, expired or mismatched archive, suspend merge, rerun full validation on the open PR and repeat step 2. Merge when eligible using `gh pr merge "$PR" --match-head-commit "$HEAD_SHA" --merge`. Omit `--delete-branch`. Allow `--auto` only after these checks and under exclusive control of branch updates.
 4. Monitor closure, branch movement and disabled auto-merge. On base or head changes suspend auto-merge, reassess scope and version, and repeat affected checks in the same PR. Stop for unexpected work, unresolved conflicts or a conflicting explicit target.
 
 ## Verify delivery, update the CLI and clean up

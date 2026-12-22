@@ -73,7 +73,7 @@ export function frontmatter(input, path) {
     body: text.slice(match[0].length),
   };
 }
-export function activeNodes(text, tree = parseMarkdown(text)) {
+export function activeNodes(tree) {
   const result = [];
   function visit(node) {
     if (['code', 'inlineCode'].includes(node.type)) return;

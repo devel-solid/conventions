@@ -1,33 +1,33 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
+import { parseMarkdown } from '../../../helpers/markdown.mjs';
 import { render } from '../../helpers/operations.mjs';
-const cases = new URL(
-  '../../../skills/conventions-write/references/cases/',
-  import.meta.url,
-);
 
-test('complete corrected teaching conventions have valid independent discovery entries', () => {
-  const entries = readdirSync(cases, { withFileTypes: true }).filter((e) =>
-    e.isDirectory(),
-  );
-  assert.equal(entries.length, 16);
-  for (const entry of entries) {
-    const directory = new URL(`${entry.name}/corrected/`, cases);
-    const conventions = readdirSync(directory)
-      .filter((name) => name.endsWith('.md'))
-      .map((name) => ({
-        path: `.conventions/${name}`,
-        text: readFileSync(new URL(name, directory), 'utf8'),
-      }));
-    assert.ok(conventions.length, entry.name);
-    const index = render(conventions);
-    for (const convention of conventions)
-      assert.ok(
-        index.includes(`File: \`${convention.path}\``),
-        `${entry.name}: ${convention.path}`,
-      );
-    // These fixtures establish structural validity, not semantic responsibility.
-    // The authored analyses explain why a particular decision stays or splits.
-  }
+test('writing cases include complete originals and discoverable corrections', () => {
+  const cases = 'src/skills/conventions-write/references/cases';
+  const files = readdirSync(cases);
+  assert.equal(files.length, 16);
+  const corrections = files.flatMap((file) => {
+    const text = readFileSync(cases + '/' + file, 'utf8');
+    const [before, ...after] = parseMarkdown(text).children.filter(
+      (node) => node.type === 'code' && node.lang === 'markdown',
+    );
+    assert.match(before.meta, /^inadequate\/.+\.md$/, file);
+    assert.ok(after.length, file);
+    const last = after.at(-1).position.start.offset;
+    const fence = text.slice(last, text.indexOf('markdown', last));
+    assert.ok(text.endsWith('\n' + fence + '\n'), file);
+    return after.map(({ meta, value }) => {
+      assert.match(meta, /^corrected\/.+\.md$/, file);
+      return {
+        path: meta.replace('corrected/', '.conventions/'),
+        text: value + '\n',
+      };
+    });
+  });
+  assert.equal(corrections.length, 19);
+  const index = render(corrections);
+  for (const { path } of corrections)
+    assert.ok(index.includes(`File: \`${path}\``), path);
 });

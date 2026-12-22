@@ -1,6 +1,6 @@
 {
   "name": "@devel-solid/conventions",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Install skills for authoring and refactoring conventions and generating a project AGENTS.md index.",
   "license": "MIT",
   "repository": {

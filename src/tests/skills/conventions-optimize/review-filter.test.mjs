@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { join } from 'node:path';
+import { validateInputs } from '../../../commands/validate.mjs';
 import { memory } from '../../helpers/memory.mjs';
 import {
-  recordReview,
-  invalidateReview,
   reviewHash,
   REVIEW_POLICY_VERSION,
   run,
@@ -13,6 +12,7 @@ import {
 import { frontmatter, normalizeText } from '../../../helpers/markdown.mjs';
 
 const path = '.conventions/test-focus.md';
+const second = '.conventions/z/test-focus.md';
 const source =
   '---\ntrigger: [Read when changing tests.]\n---\n\n# Test focus\n\nOne behavior per test.\n';
 const hash = reviewHash(source, path);
@@ -26,18 +26,17 @@ const receipt = (
 const select = (state) =>
   selectConventions({ repoRoot: state.root }, { io: state.io });
 
-function single(operation, state, { dryRun = false, ...options } = {}) {
-  return operation(
-    {
-      repoRoot: state.root,
-      dryRun,
-      items: [{ path, expectedHash: hash, ...options }],
-    },
-    { io: state.io },
-  );
-}
-const record = (state, options) => single(recordReview, state, options);
-const invalidate = (state, options) => single(invalidateReview, state, options);
+const single =
+  (command) =>
+  (state, { dryRun, ...options } = {}) =>
+    batch(
+      state,
+      command,
+      JSON.stringify([{ path, expectedHash: hash, ...options }]),
+      dryRun ? ['--dry-run'] : [],
+    );
+const record = single('record');
+const invalidate = single('invalidate');
 
 test('review hashes cover semantic frontmatter, body, examples and project-relative path while excluding receipt presentation', () => {
   const stamped = receipt(source);
@@ -77,6 +76,7 @@ test('review selection never inspects unrelated skills', () => {
     };
   }
   assert.equal(select(state).exitCode, 0);
+  assert.equal(validateInputs(state.root, state.io).length, 1);
 });
 
 test('selection is read-only and only matching content plus policy receipts are skipped', () => {
@@ -110,23 +110,37 @@ test('selection is read-only and only matching content plus policy receipts are 
   }
 });
 
-test('invalid input or receipt fields are candidates with diagnostics and can never be skipped', () => {
+test('invalid input or receipt fields are candidates with diagnostics and can never be skipped', (t) => {
   for (const text of [
     source.replace('trigger:', 'unknown: true\ntrigger:'),
     source.replace('trigger: [Read when changing tests.]', 'trigger: []'),
     receipt(source).replace(`"${hash}"`, 'null'),
     receipt(source).replace(`"${hash}"`, '"invalid"'),
     source.replace('trigger:', 'reviewPolicyVersion: "1"\ntrigger:'),
+    source.replace(
+      'Read when changing tests.',
+      '"[Other](.conventions/test-focus.md)"',
+    ),
     new Uint8Array([255]),
   ]) {
-    const state = memory({ [path]: text });
-    const result = select(state);
-    assert.equal(result.exitCode, 2);
-    assert.deepEqual(result.result.candidates, [
-      { path, reasons: ['invalid-input'] },
+    const state = memory({ [path]: receipt(source), [second]: text });
+    const { mock } = t.mock.method(state.io, 'read');
+    const { exitCode, result } = select(state);
+    assert.equal(exitCode, 2);
+    assert.deepEqual(
+      mock.calls.map((c) => c.arguments[0]),
+      [join(state.root, path), join(state.root, second)],
+    );
+    assert.deepEqual(result.candidates, [
+      { path: second, reasons: ['invalid-input'] },
     ]);
-    assert.equal(result.result.skipped.length, 0);
-    assert.equal(result.result.diagnostics.length, 1);
+    assert.equal(result.skipped.length, 1);
+    assert.equal(result.skipped[0].hash, hash);
+    assert.equal(result.diagnostics.length, 1);
+    assert.equal(result.diagnostics[0].path, second);
+    assert.throws(() => validateInputs(state.root, state.io), {
+      code: result.diagnostics[0].code,
+    });
     assert.equal(state.writes.length, 0);
   }
 });
@@ -369,7 +383,11 @@ test('unsafe paths, aliases, linked targets and installed-package roots are reje
     [path]: source,
     '.conventions/TEST-FOCUS.md': source,
   });
-  assert.equal(select(aliased).exitCode, 2);
+  const invalid = select(aliased);
+  assert.equal(invalid.exitCode, 2);
+  assert.throws(() => validateInputs(aliased.root, aliased.io), {
+    code: invalid.result.diagnostics[0].code,
+  });
   assert.equal(record(aliased).exitCode, 2);
   assert.equal(aliased.writes.length, 0);
   const installed = memory({
@@ -444,7 +462,6 @@ test('private CLI rejects malformed, repeated and operation-incompatible options
   );
 });
 
-const second = '.conventions/z/test-focus.md';
 const items = [second, path].map((path) => ({
   path,
   expectedHash: reviewHash(source, path),
