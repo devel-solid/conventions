@@ -7,7 +7,7 @@ description: Create, review, or update a convention governing one recurring
 license: MIT
 metadata:
   generatedBy: "@devel-solid/conventions"
-  generatorVersion: 2.0.4
+  generatorVersion: 2.1.0
 ---
 
 # Maintain project conventions
