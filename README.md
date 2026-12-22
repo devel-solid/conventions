@@ -88,11 +88,11 @@ For a check without edits:
 
 > Check our conventions and AGENTS.md without changing files.
 
-The installed build skill runs offline using Node.js and versioned project files. It needs no installed CLI, compiler, Git, or dependency installation.
+Each installed skill runs its own checks and tests offline with Node.js and project files. From that skill's directory, run `node --test scripts/tests/*.test.mjs` to check its bundled behavior. Only Build updates the index.
 
 ## Commands
 
-Run the same command after upgrading the CLI to refresh or repair all three installed skills. Installation preserves authored conventions and root instructions. Build owns validation and index generation.
+After upgrading the CLI, rerun `conventions install` to refresh or repair all three skills. Installation preserves authored conventions and root instructions.
 
 ```sh
 conventions install
