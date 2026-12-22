@@ -1,3 +1,7 @@
+export function localSkills() {
+  return ['.agents/skills/conventions-publish'];
+}
+
 export function commandPath(scripts, name) {
   if (
     !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u.test(

@@ -133,11 +133,24 @@ File: `.conventions/operation-checks.md`
 - Read when separating input validation, authorized input repair, and index-ownership checks.
 - Read when deciding which operation may select, record, or invalidate convention review state.
 
+### Release verification
+
+File: `.conventions/release-verification.md`
+
+- Read before selecting a release identity or verifying the base, tag and npm archive.
+- Read when recovering an incomplete publication or updating the global CLI after publication.
+
 ### Resource discovery
 
 File: `.conventions/resource-discovery.md`
 
 - Read when locating another operation or identifying resource ownership and actual consumers.
+- Read when resolving ambiguous locations or detecting aliases in unrelated skill trees.
+
+### Resource links
+
+File: `.conventions/resource-links.md`
+
 - Read when writing skill or convention links, resource paths, or executable workflow examples.
 - Read when moving bundled support or checking that every transitive reference remains portable and resolvable.
 - Read when interpreting encoded paths, fragment and query delimiters, or directory targets.
@@ -157,7 +170,7 @@ File: `.conventions/script-boundaries.md`
 
 - Read when registering, renaming or running project commands or changing the runner.
 - Read when deciding where script logic belongs and which functions may be shared.
-- Read when a local skill, hook or workflow needs a repository operation.
+- Read when registering a local skill or calling repository operations from skills, hooks or workflows.
 
 ### Sensitive data
 
@@ -171,7 +184,7 @@ File: `.conventions/skill-distribution.md`
 
 - Read when changing canonical skill templates, asset assembly, or the packaged executable and support inventory.
 - Read before editing, replacing, or otherwise changing an installed managed skill copy.
-- Read when installing or refreshing managed skill copies from the compiled checkout CLI.
+- Read when installing or refreshing managed skill copies from the checkout CLI.
 - Read when adding runtime prerequisites or checking that distributed skills run offline with their complete support.
 
 ### Skill frontmatter
@@ -230,7 +243,7 @@ File: `.conventions/text-encoding.md`
 
 File: `.conventions/unit-test-boundaries.md`
 
-- Read when adding or moving product, helper or command tests.
+- Read when adding, moving or discovering product, skill, helper or command tests.
 - Read when selecting test boundaries, injected adapters, or fixtures for filesystem, Git, npm, and archive behavior.
 - Read when considering subprocess, installation, network, integration, or end-to-end coverage.
 
@@ -248,12 +261,11 @@ File: `.conventions/versioning.md`
 
 - Read when assessing the release impact of a completed contract or resource-inventory change.
 - Read when choosing the CLI package version or deciding whether to promote a beta to production.
-- Read when preparing release identities and preserving existing published versions, tags, and history.
 
 ### Workspace identity
 
 File: `.conventions/workspace-identity.md`
 
 - Read when changing package boundaries, package or binary identity, or workspace structure.
-- Read when changing declared Node.js lines, direct dependency pins, or dependency metadata.
+- Read when choosing the implementation language, Node.js lines, direct dependency pins or dependency metadata.
 - Read when deciding which canonical and derived resources belong in the public package.

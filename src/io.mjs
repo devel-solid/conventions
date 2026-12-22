@@ -2,8 +2,12 @@ import { PACKAGE_NAME, BINARY } from './product.mjs';
 import * as fs from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path/posix';
 import { randomUUID } from 'node:crypto';
-import { EngineError } from './contracts.mjs';
-import { containedPath, portableKey, relativePath } from './paths.mjs';
+import {
+  EngineError,
+  containedPath,
+  portableKey,
+  relativePath,
+} from './paths.mjs';
 export const disk = {
   info(path) {
     try {

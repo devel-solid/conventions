@@ -1,6 +1,7 @@
 ---
 trigger:
   - Read before producing, inspecting, copying, logging, or publishing content that may contain credentials, sensitive personal data, or secret-like values.
+reviewedHash: '681de3e6e53de343f60ff779a69dd256005847c1f6b7a96c89a33aa7234876e4'
 ---
 
 # Sensitive data

@@ -1,12 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
-import { validateResources } from '../../../../src/content.mjs';
-import { render } from '../../../../src/render.mjs';
-const cases = new URL(
-  '../../../../skills/conventions-write/references/cases/',
-  import.meta.url,
-);
+import { validateResources, render } from '../lib/index.mjs';
+const cases = new URL('../../references/cases/', import.meta.url);
 
 test('complete corrected teaching conventions have valid independent discovery entries', () => {
   const entries = readdirSync(cases, { withFileTypes: true }).filter((e) =>

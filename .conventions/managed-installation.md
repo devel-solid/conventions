@@ -3,18 +3,19 @@ trigger:
   - Read when changing which resources installation may replace and which authored inputs it must preserve.
   - Read when recognizing an installation, recovering missing product skills, or replacing managed drift.
   - Read when planning installation preflight, destination safety, or handling foreign and ambiguous collisions.
+reviewedHash: '520c5d22ac8a2acaf9c93082a427ce58b37caac3f0039a940e46155ddbe423c2'
 ---
 
 # Managed installation
 
-- Authored conventions, local skills, unrelated files, and Git state are protected inputs. Installation preserves all convention and root AGENTS.md bytes, without requiring valid convention content or index ownership. Sync and check may validate conventions while preserving their bytes, including authored edits and deletions. Repeat installation replaces managed skill trees and removes obsolete skill files without merging edits.
+- Install preserves every byte of authored conventions and root AGENTS.md, including handwritten instructions. It requires neither valid conventions nor index ownership. Protect local skills, unrelated files and Git state. Reinstall replaces managed skill trees, discarding local edits and obsolete files.
 
-- Recognize an existing installation from at least one product SKILL.md with its matching name, exact generatedBy package identity, and valid semantic generatorVersion. Install can recover missing siblings and entrypoints in a recognized set. First installation accepts missing or empty target directories. A nonempty tree without an entrypoint requires a recognized sibling. A present entrypoint with invalid ownership always blocks installation. Preserve foreign or ambiguous resource content rather than adopting it. Do not add installation manifests, markers, or configuration.
+- Recognize an installation by at least one product SKILL.md with the expected name, exact package identity in `generatedBy` and valid semantic version in `generatorVersion`. First installs accept missing or empty targets. Restore missing skills and entrypoints in recognized installations. A nonempty directory without an entrypoint requires a recognized sibling. Invalid entrypoint ownership always blocks installation. Never adopt foreign or ambiguous resources or add installation manifests, markers or configuration.
 
-- Validate roles, inputs, paths, source integrity, and collisions before mutation. Reject symbolic links, special files, path escapes, and filename collisions after case and Unicode normalization. Preserve unmarked handwritten root instructions and unrelated paths.
+- Run a read-only preflight before any writes. Verify roles, inputs, paths, destinations and the integrity of all canonical package resources. Reject symlinks, special files, path escapes, ambiguous collisions and filenames that collide after case and Unicode normalization.
 
-- Accept regular files with multiple hard links only when reading the running CLI's bundled product skills. Install independent copies and reject hard-linked files in project destinations, even during preview. For example, a bundled script may share storage with a package manager's store. Linking the project copy to that same file would let a local edit change the shared script.
+- Accept hard-linked regular files only when reading the running CLI's bundled product skills. Install independent copies. Reject hard links in project destinations even during preview. For example, a bundled script may share storage with a package manager's store. Linking the project copy would let local edits change the shared script.
 
-- Treat validation as read-only preflight. Installation plans use complete canonical package resources and check their integrity and safe destinations independently of authored convention content or root index ownership. Build operations validate authored inputs before index writes. Edited recognized managed copies are drift to replace; authored resources remain authoritative. Ambiguous unmanaged collisions block the affected operation before writes.
+- Sync and check may validate authored conventions. Preserve their bytes, edits and deletions. Build must validate authored inputs before writing the index.
 
-For example, repairing a recognized installation restores a missing refactoring skill and preserves every authored convention and root instruction byte. If that target already contains a handwritten SKILL.md with another identity, reject the collision before writes. A matching package stamp on one existing product skill authorizes recovery of missing siblings, not adoption of a foreign entrypoint.
+For example, repair a missing refactoring skill in a recognized installation without touching conventions or root instructions. A handwritten SKILL.md with another identity at that destination blocks all writes even with a recognized sibling.

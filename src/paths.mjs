@@ -1,5 +1,12 @@
 import { isAbsolute, relative, resolve } from 'node:path/posix';
-import { EngineError } from './contracts.mjs';
+export class EngineError extends Error {
+  constructor(code, message, exitCode = 2, path) {
+    super(message);
+    this.code = code;
+    this.exitCode = exitCode;
+    this.path = path;
+  }
+}
 export function portableKey(path) {
   return path.normalize('NFC').toLowerCase();
 }

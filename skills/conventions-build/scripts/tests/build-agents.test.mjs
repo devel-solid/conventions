@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { run } from '../../../../skills/conventions-build/scripts/build-agents.mjs';
+import { run } from '../build-agents.mjs';
 
 test('private argument parser rejects public commands, unknown flags and incompatible modes', async () => {
   for (const args of [

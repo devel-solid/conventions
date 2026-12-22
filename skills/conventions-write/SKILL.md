@@ -10,9 +10,13 @@ license: MIT
 >
 > Conventions record choices for recurring situations in how we work. Product descriptions, feature requirements, and solutions limited to an isolated case belong in specifications and code.
 
-Identify the project root from the request and project instructions. Discover conventions-build by identity and run its read-only validation before edits. Validation checks work inputs without requiring ownership of root AGENTS.md; synchronization has its own ownership gate.
+Identify the project root from the request and project instructions. Before edits, run this skill's [read-only input check](scripts/validate.mjs) with Node.js unless coordinated validation already covers the same inputs. It requires no ownership of root AGENTS.md.
 
-If validation fails, stop ordinary edits. Read [input repair examples](references/input-repair.md) before a minimal, explicitly authorized repair. Check destinations, protect unrelated work and repeat strict validation after repair. Report missing support and the recovery command `conventions install`.
+```sh
+node <this-skill>/scripts/validate.mjs --repo-root <root> --json
+```
+
+If validation fails, stop ordinary edits. Read [input repair examples](references/input-repair.md) before a minimal, explicitly authorized repair. Check destinations, protect unrelated work and repeat strict validation after repair. To test this skill's examples, run `node --test scripts/tests/*.test.mjs` from its directory.
 
 ## Write and review
 
@@ -41,4 +45,4 @@ Keep existing receipts unchanged during ordinary edits. Only conventions-optimiz
 
 Check that each agreement resolves a realistic decision and preserves established exceptions. Check each example for clarity, unsupported policy and unnecessary implementation detail. Report unresolved issues.
 
-A request to create or edit includes index synchronization unless explicitly excluded. After all writers finish, have the coordinator use conventions-build once to sync and confirm the final index. Report convention changes and the index result separately, especially if handwritten instructions block synchronization. Review-only requests leave files unchanged.
+A request to create or edit includes index synchronization unless explicitly excluded. After all writers finish, the coordinator discovers conventions-build by identity to sync and confirm the final index once. Report changes and index status separately. If Build is missing or handwritten instructions block synchronization, preserve root instructions and report the pending update. For missing support or skills, report the affected path and recommend `conventions install`. Review-only requests leave files unchanged.

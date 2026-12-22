@@ -1,15 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { frontmatter, parseMarkdown } from '../../../../src/markdown.mjs';
-import { reviewHash } from '../../../../skills/conventions-optimize/scripts/review-conventions.mjs';
+import { frontmatter, parseMarkdown } from '../lib/index.mjs';
+import { reviewHash } from '../review-conventions.mjs';
 
 test('the complete before/after review example carries the real matching fingerprint', () => {
   const text = readFileSync(
-    new URL(
-      '../../../../skills/conventions-optimize/references/review-filter-examples.md',
-      import.meta.url,
-    ),
+    new URL('../../references/review-filter-examples.md', import.meta.url),
     'utf8',
   );
   const examples = parseMarkdown(text).children.filter(

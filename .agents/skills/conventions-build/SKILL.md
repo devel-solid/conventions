@@ -6,12 +6,12 @@ description: Validate authored conventions and update the AGENTS.md index in a
 license: MIT
 metadata:
   generatedBy: "@devel-solid/conventions"
-  generatorVersion: 2.0.4
+  generatorVersion: 2.1.0
 ---
 
 # Build project instructions
 
-Identify the project root. Use the shipped [private script](scripts/build-agents.mjs); Node and versioned project files are sufficient, with no installed CLI, compiler, Git, or network:
+Identify the project root. The [private script](scripts/build-agents.mjs) runs offline with Node.js and project files. To test this skill in isolation, run `node --test scripts/tests/*.test.mjs` from its directory.
 
 ```sh
 node <this-skill>/scripts/build-agents.mjs validate --repo-root <root> --json
@@ -20,7 +20,7 @@ node <this-skill>/scripts/build-agents.mjs sync --repo-root <root> --json
 node <this-skill>/scripts/build-agents.mjs sync --repo-root <root> --check --json
 ```
 
-Use `validate` before authorship or to check inputs independently of root instructions. Check conventions under `.conventions/` for nonempty trigger lists, H1 and filename agreement, links, safe paths and optional `reviewedHash`. Leave third-party skills untouched.
+Use `validate` to check inputs independently of root instructions. Check conventions under `.conventions/` for nonempty trigger lists, H1 and filename agreement, links, safe paths and optional `reviewedHash`. Leave third-party skills untouched.
 
 Run `sync` once for authorized generation after all authors finish. It validates inputs, checks ownership, applies the plan and verifies the resulting index. Use preview when requested or needed for inspection. Use `sync --check` for a separate freshness check. A request for validation or preview alone authorizes no writes. The coordinator handles the combined result after delegation.
 

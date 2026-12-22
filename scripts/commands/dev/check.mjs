@@ -6,7 +6,7 @@ import { parsers } from 'prettier/plugins/babel';
 import { disk, walk } from '../../../src/io.mjs';
 import { parseMarkdown } from '../../../src/markdown.mjs';
 import { parse } from 'yaml';
-import { commandPath } from '../../helpers/catalog.mjs';
+import { commandPath, localSkills } from '../../helpers/catalog.mjs';
 import { run } from '../../helpers/run.mjs';
 
 const read = (file) => readFileSync(file, 'utf8');
@@ -65,11 +65,8 @@ function files(root) {
 // Both Babel and Markdown expose typed nodes. Skip source locations and other metadata.
 function* nodes(node) {
   yield node;
-  for (const child of Object.values(node)) {
-    if (Array.isArray(child)) {
-      for (const item of child) if (item?.type) yield* nodes(item);
-    } else if (child?.type) yield* nodes(child);
-  }
+  for (const child of Object.values(node).flat())
+    if (child?.type) yield* nodes(child);
 }
 
 function checkCall(node, file, at) {
@@ -99,17 +96,15 @@ function inspectModule(file) {
   const test = file.startsWith('scripts/tests/');
   const helper = file.startsWith('scripts/helpers/');
   const runner = file === 'scripts/run.mjs';
-  if (!product)
-    assert(
-      file.endsWith('.mjs') &&
-        (runner || test || helper || commands.delete(file)),
-      file + ' missing package entry or unexpected file',
-    );
-  const parser = file.endsWith('.ts') ? parsers['babel-ts'] : parsers.babel;
+  assert(
+    file.endsWith('.mjs') &&
+      (product || runner || test || helper || commands.delete(file)),
+    file + ' missing package entry or unexpected file',
+  );
   const production = !product && !test;
   let tree;
   try {
-    tree = parser.parse(read(file)).program;
+    tree = parsers.babel.parse(read(file)).program;
   } catch (error) {
     if (error instanceof SyntaxError) throw new Error('Invalid module ' + file);
     throw error;
@@ -148,6 +143,9 @@ function inspectModule(file) {
       '.',
       fileURLToPath(new URL(source, pathToFileURL(file))),
     );
+    const forbidden = at + ' forbidden import ' + path;
+    if (path.startsWith('src/tests/') && !file.startsWith('src/tests/'))
+      assert(test && path.startsWith('src/tests/helpers/'), forbidden);
     if (product) {
       assert(!path.startsWith('scripts/'), at + ' product depends on ' + path);
       continue;
@@ -159,8 +157,8 @@ function inspectModule(file) {
         existsSync(path) &&
         (shared ||
           (!runner && path.startsWith('src/')) ||
-          (test && /^(scripts\/tests|tests\/unit\/helpers)\//.test(path))),
-      at + ' forbidden import ' + path,
+          (test && path.startsWith('scripts/tests/'))),
+      forbidden,
     );
     if (!shared) continue;
     assert(node.specifiers.length, at + ' use named imports');
@@ -202,7 +200,7 @@ for (const file of files('.github').filter((f) =>
     }
   }
 }
-for (const file of files('.agents/skills/conventions-publish')) {
+for (const file of localSkills().flatMap(files)) {
   assert(file.endsWith('.md'), file + ' move executable support into scripts');
   for (const node of nodes(parseMarkdown(read(file)))) {
     if (
@@ -214,7 +212,6 @@ for (const file of files('.agents/skills/conventions-publish')) {
   }
 }
 
-run('pnpm', ['run', 'dev:typecheck']);
 run('pnpm', ['run', 'dev:format-check']);
 run('pnpm', ['run', 'dev:test']);
 run('pnpm', ['run', 'dev:check-resources']);

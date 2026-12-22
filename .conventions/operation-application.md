@@ -3,6 +3,7 @@ trigger:
   - Read when implementing a preview, read-only check, or file-application plan.
   - Read when retrying an operation after partial writes or another operational failure.
   - Read when preserving unrelated edits while recomputing the remaining authorized changes.
+reviewedHash: '73a7a237d7724e1dfd8c808b998e92d66a6b96c8246c11b83f759fe146c1e248'
 ---
 
 # Operation application

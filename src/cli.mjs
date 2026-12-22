@@ -3,22 +3,12 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import type {
-  execute,
-  PublicCommand as Command,
-  ExecuteOptions,
-  RuntimeResult,
-} from '#engine';
 
-const version = (
-  JSON.parse(
-    readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-  ) as {
-    version: string;
-  }
-).version;
+const { version } = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+);
 
-export function helpText(packageVersion = version): string {
+export function helpText(packageVersion = version) {
   return `conventions ${packageVersion} — install project convention skills
 
 Usage:
@@ -36,19 +26,7 @@ Exit codes: 0 success; 2 usage/validation/conflict; 3 operational failure.
 `;
 }
 
-type ParsedArguments =
-  | { action: 'help' | 'version'; json: boolean }
-  | {
-      action: 'execute';
-      command: Command;
-      options: ExecuteOptions;
-      json: boolean;
-    };
-
-export function parseArguments(
-  args: string[],
-  cwd = process.cwd(),
-): ParsedArguments {
+export function parseArguments(args, cwd = process.cwd()) {
   const { values, positionals, tokens } = parseArgs({
     args,
     strict: true,
@@ -62,7 +40,7 @@ export function parseArguments(
       'dry-run': { type: 'boolean' },
     },
   });
-  const seen = new Set<string>();
+  const seen = new Set();
   for (const token of tokens) {
     if (token.kind !== 'option') continue;
     if (seen.has(token.name))
@@ -97,21 +75,7 @@ export function parseArguments(
   };
 }
 
-interface CliDependencies {
-  execute?: typeof execute;
-  cwd?: string;
-  version?: string;
-}
-interface CliResponse {
-  exitCode: number;
-  stdout: string;
-  stderr: string;
-}
-
-function describeResult(
-  result: RuntimeResult,
-  preview: boolean,
-): Omit<CliResponse, 'exitCode'> {
+function describeResult(result, preview) {
   const lines = result.changes.map(
     (change) => `${change.status} ${change.action}: ${change.path}`,
   );
@@ -128,13 +92,7 @@ function describeResult(
   };
 }
 
-function failure(
-  command: string,
-  code: string,
-  message: string,
-  json: boolean,
-  exitCode: number,
-): CliResponse {
+function failure(command, code, message, json, exitCode) {
   const result = {
     schemaVersion: 1,
     command,
@@ -147,11 +105,8 @@ function failure(
     : { exitCode, stdout: '', stderr: `${code}: ${message}\n` };
 }
 
-export async function runCli(
-  args: string[],
-  dependencies: CliDependencies = {},
-): Promise<CliResponse> {
-  let parsed: ParsedArguments;
+export async function runCli(args, dependencies = {}) {
+  let parsed;
   try {
     parsed = parseArguments(args, dependencies.cwd);
   } catch (error) {
@@ -203,7 +158,7 @@ export async function runCli(
   }
 }
 
-function isEntryPoint(): boolean {
+function isEntryPoint() {
   if (!process.argv[1]) return false;
   try {
     return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);

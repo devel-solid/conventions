@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolve } from 'node:path';
-import { memory } from '../../../tests/unit/helpers/memory.mjs';
+import { memory } from '../../../src/tests/helpers/memory.mjs';
 import { validate } from '../../helpers/candidate.mjs';
 import { completeArchive, tar } from '../archive.mjs';
 
@@ -141,6 +141,8 @@ test('the inspected archive must contain exactly the prepared files and complete
   for (const path of [
     'conventions-optimize/SKILL.md',
     'review-conventions.mjs',
+    'conventions-optimize/scripts/tests/memory.mjs',
+    'conventions-write/scripts/tests/examples.test.mjs',
     'refactoring-examples.md',
     'scripts/lib/index.mjs',
   ])

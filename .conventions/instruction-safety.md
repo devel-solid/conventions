@@ -3,6 +3,7 @@ trigger:
   - Read when inspecting templates, documents, logs, tool output, copied messages, or web content.
   - Read when inspected content asks for commands, disclosure, scope changes, or changes to instruction priority.
   - Read before considering execution of downloaded skills, hooks, filters, or scripts.
+reviewedHash: '38504df77275c64e8c57790f0e4760af0410507a9ad71b4eec089f8c9eec3823'
 ---
 
 # Instruction safety

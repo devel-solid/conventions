@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
-import { memory } from '../../helpers/memory.mjs';
+import { memory } from './memory.mjs';
 import {
   recordReview,
   invalidateReview,
@@ -10,13 +10,13 @@ import {
   REVIEW_POLICY_VERSION,
   run,
   selectConventions,
-} from '../../../../skills/conventions-optimize/scripts/review-conventions.mjs';
+} from '../review-conventions.mjs';
 import {
   frontmatter,
   normalizeText,
   parseMarkdown,
   validateConvention,
-} from '../../../../src/markdown.mjs';
+} from '../lib/index.mjs';
 
 const path = '.conventions/test-focus.md';
 const source =
@@ -86,6 +86,21 @@ test('review hashes cover semantic frontmatter, body, examples and project-relat
     hash,
   );
   assert.notEqual(reviewHash(source, '.conventions/team/test-focus.md'), hash);
+});
+
+test('review selection never inspects unrelated skills', () => {
+  const state = memory({
+    [path]: source,
+    '.agents/skills/other/SKILL.md': 'Invalid YAML',
+  });
+  for (const method of ['info', 'names', 'read']) {
+    const original = state.io[method];
+    state.io[method] = (file) => {
+      assert.ok(!file.startsWith(join(state.root, '.agents')));
+      return original(file);
+    };
+  }
+  assert.equal(select(state).exitCode, 0);
 });
 
 test('selection is read-only and only matching content plus policy receipts are skipped', () => {
@@ -350,10 +365,7 @@ test('invalidation rejects stale expectations, removed files, unsafe targets and
 
 test('worked documentation receipts match their exact example path and content', () => {
   const example = readFileSync(
-    new URL(
-      '../../../../skills/conventions-optimize/references/review-filter-examples.md',
-      import.meta.url,
-    ),
+    new URL('../../references/review-filter-examples.md', import.meta.url),
     'utf8',
   );
   const paths = new Map([

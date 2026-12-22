@@ -230,7 +230,9 @@ function inspectArchive(bytes, expected, root, io) {
   for (const [skill, entries] of Object.entries(DISTRIBUTED_SUPPORT))
     for (const entry of entries)
       if (!files.has(`${prefix}${skill}/${entry}`))
-        throw new Error(`Missing runtime closure: ${skill}/${entry}`);
+        throw new Error(
+          `Missing runtime closure: ${skill}/${entry}. Restore the skill sources and rebuild the package.`,
+        );
   const prepared = ['README.md', 'LICENSE', ...walk(io, root, 'dist')];
   if (files.size !== prepared.length + 1)
     throw new Error(

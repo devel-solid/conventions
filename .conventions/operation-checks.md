@@ -3,12 +3,15 @@ trigger:
   - Read when assigning a check to a skill operation or defining when its failures block continuation.
   - Read when separating input validation, authorized input repair, and index-ownership checks.
   - Read when deciding which operation may select, record, or invalidate convention review state.
+reviewedHash: 'ac69ffef12c09a7101c99754960078c0ffc9a046cfbb8546d86fb3dad766cee2'
 ---
 
 # Operation checks
 
-Keep product checks inside the installed skill responsible for the operation, with its declared support. The repository-local publisher invokes checks through registered package scripts. Each skill states when its checks run and how failures affect continuation. Another skill may own a distinct operation; do not expand the public CLI to host agent tasks. The repository uses the same installed product skills as clients and checks their exact derived contents against canonical package resources.
+Each installed product skill owns its checks and support, specifies when checks run and explains which failures block progress. Keep agent tasks out of the public CLI. Use the same installed skills as clients and check their exact contents against canonical package resources.
 
-For example, convention authorship requests input validation from conventions-build, whose operation owns the deterministic validator. The authoring agent diagnoses and applies an explicitly authorized input repair; the checker itself stays read-only and must pass again before prose edits. Index ownership is checked only when planning synchronization. A handwritten AGENTS.md must not prevent input validation. Coordinate one final synchronization after all authors finish. It validates the final snapshot, checks ownership and verifies the resulting index. Respect explicit read-only requests.
+Write and Optimize each bundle Build's read-only input validator. Handwritten AGENTS.md leaves input validation available. For example, Write can diagnose and apply an explicitly authorized input repair. Validation must pass again before prose edits.
 
-Review selection, receipt recording, and invalidation belong to conventions-optimize. The other operations do not run this filter implicitly.
+Respect read-only requests. After all authors finish, coordinate one final sync through conventions-build. Only this operation checks index ownership. It validates the final inputs and verifies the resulting index. If unavailable, report pending synchronization and recovery steps.
+
+Only conventions-optimize selects reviews, records receipts or invalidates them.
