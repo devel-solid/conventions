@@ -121,42 +121,28 @@ function linkTarget(raw, base, portable = true) {
   );
 }
 
-// A text/Markdown/YAML fence is literal teaching data. Executable fences and
-// command-shaped inline or paragraph examples remain workflow instructions.
-function workflowSources(text) {
-  const languages = new Set([
-    'sh',
-    'shell',
-    'bash',
-    'zsh',
-    'fish',
-    'console',
-    'js',
-    'javascript',
-    'mjs',
-    'cjs',
-    'ts',
-    'typescript',
-    'python',
-    'py',
-  ]);
+// Both kinds of resource use executable fences. Only skills include inline
+// commands and command-shaped paragraphs in their workflows.
+function workflowSources(tree, kind) {
+  const executable =
+    /^(?:sh|shell|bash|zsh|fish|console|js|javascript|mjs|cjs|ts|typescript|python|py)$/iu;
   const command =
     /^\s*(?:\$\s+)?(?:node|npm|npx|pnpm|yarn|bun|deno|python(?:3)?|bash|sh|zsh|fish)(?=\s|$)/u;
   const sources = [];
   function visit(node) {
-    if (node.type === 'code') {
-      if (languages.has(node.lang?.toLowerCase())) sources.push(node.value);
-      return;
-    }
-    if (node.type === 'inlineCode' || node.type === 'text') {
+    if (node.type === 'code' && executable.test(node.lang))
+      sources.push(node.value);
+    if (
+      kind === 'skill' &&
+      (node.type === 'inlineCode' || node.type === 'text')
+    ) {
       sources.push(
         ...node.value.split('\n').filter((line) => command.test(line)),
       );
-      return;
     }
     for (const child of node.children ?? []) visit(child);
   }
-  visit(parseMarkdown(text));
+  visit(tree);
   return sources;
 }
 export function validateResourceLinks(
@@ -196,7 +182,8 @@ export function validateResourceLinks(
     );
   }
   const definitions = new Map();
-  const nodes = activeNodes(text, tree);
+  const document = tree ?? parseMarkdown(text);
+  const nodes = activeNodes(text, document);
   for (const n of nodes)
     if (n.type === 'definition')
       definitions.set(n.identifier.toLowerCase(), n.url);
@@ -276,9 +263,9 @@ export function validateResourceLinks(
       }
     }
   }
-  if (kind === 'skill') {
+  if (kind === 'skill' || (kind === 'convention' && path !== 'AGENTS.md')) {
     const candidates =
-      workflowSources(text)
+      workflowSources(document, kind)
         .join('\n')
         .replace(/<!--[\s\S]*?-->/gu, '')
         .match(

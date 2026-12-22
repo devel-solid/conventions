@@ -29,7 +29,10 @@ export function fixture(t) {
     'scripts/helpers',
     'src',
   ])
-    cpSync(file, join(root, file), { recursive: true });
+    cpSync(file, join(root, file), {
+      recursive: true,
+      filter: (path) => !path.endsWith('.test.mjs'),
+    });
   mkdirSync(join(root, 'node_modules'));
   for (const name of ['esbuild', 'prettier', 'remark-parse', 'unified', 'yaml'])
     symlinkSync(

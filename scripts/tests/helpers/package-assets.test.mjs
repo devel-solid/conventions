@@ -10,7 +10,7 @@ import test from 'node:test';
 import { prepareSkills } from '../../helpers/package-assets.mjs';
 import { frontmatter } from '../../../src/markdown.mjs';
 import { execute } from '../../../src/runtime.mjs';
-import { memory } from '../../../tests/unit/helpers/memory.mjs';
+import { memory } from '../../../src/tests/helpers/memory.mjs';
 import { validateProductResources } from '../../../src/resources.mjs';
 
 const pkg = { name: '@devel-solid/conventions', version: '0.6.0' };
@@ -43,7 +43,11 @@ test('assembly includes all declared trees and stamps derived metadata without e
   put(entry, input);
   const { skills } = prepare();
   assert.deepEqual(Object.keys(skills), PRODUCT_SKILLS);
-  assert.equal(Object.values(skills).flatMap(Object.keys).length, 11);
+  for (const id of PRODUCT_SKILLS)
+    assert.deepEqual(
+      Object.keys(skills[id]).sort(),
+      ['SKILL.md', 'references/example.md', ...PRODUCT_SUPPORT[id]].sort(),
+    );
   const files = skills['conventions-write'];
   assert.equal(
     Buffer.from(files['references/example.md']).toString(),
@@ -110,7 +114,8 @@ test('reject links, aliases, incomplete trees and undeclared resources', () => {
 
 function productResources(prepare = sources().prepare) {
   const resources = prepare();
-  resources.skills[BUILD_SKILL][NOTICES] = Buffer.from('MIT');
+  for (const files of Object.values(resources.skills))
+    files[NOTICES] = Buffer.from('MIT');
   return resources;
 }
 

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { cpSync, existsSync, symlinkSync } from 'node:fs';
 import { fixture } from '../../fixture.mjs';
 
-test('build refuses an aliased output before deleting or compiling', (t) => {
+test('build refuses an aliased output before deleting or assembling files', (t) => {
   const { root, run } = fixture(t);
   symlinkSync(root + '/src', root + '/dist');
   assert.match(run('dev:build').stderr, /must not use an alias/);

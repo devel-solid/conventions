@@ -1,13 +1,6 @@
 import { parseDocument, stringify, visit, isAlias } from 'yaml';
-import { portableKey, relativePath } from './paths.mjs';
-export class EngineError extends Error {
-  constructor(code, message, exitCode = 2, path) {
-    super(message);
-    this.code = code;
-    this.exitCode = exitCode;
-    this.path = path;
-  }
-}
+import { EngineError, portableKey, relativePath } from './paths.mjs';
+export { EngineError };
 export { CONVENTION_ROOT, PRODUCT_SKILLS } from './product.mjs';
 export function parseYaml(text, path) {
   const document = parseDocument(text, {

@@ -1,75 +1,41 @@
-import * as nodeFs from 'node:fs';
+import { writeSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { basename, resolve, dirname, join } from 'node:path/posix';
+import { dirname, basename, join, resolve, relative } from 'node:path/posix';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { BUILD_SKILL, RUNTIME } from './product.mjs';
-
-const fold = (value) => value.normalize('NFC').toLowerCase();
+import { disk, inspect } from './io.mjs';
+import { RUNTIME } from './product.mjs';
 
 export function digest(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-function safeFile(file, projectRoot, fs) {
-  const absolute = resolve(file),
-    chain = [];
-  let current = absolute;
-  while (true) {
-    chain.unshift(current);
-    const parent = dirname(current);
-    if (parent === current) break;
-    current = parent;
-  }
-  const rootIndex = chain.indexOf(projectRoot);
-  if (rootIndex < 0) throw new Error('Skill path outside the project.');
-  for (let i = 0; i < chain.length; i++) {
-    const path = chain[i],
-      stat = fs.lstatSync(path),
-      leaf = i === chain.length - 1;
-    if (
-      stat.isSymbolicLink() ||
-      (!leaf && !stat.isDirectory()) ||
-      (leaf && !stat.isFile()) ||
-      (stat.isFile() && stat.nlink > 1)
-    )
-      throw new Error('Unsafe linked, aliased, or nonregular skill path.');
-    if (i > rootIndex) {
-      const actual = basename(path);
-      if (
-        fs
-          .readdirSync(chain[i - 1])
-          .some((name) => fold(name) === fold(actual) && name !== actual)
-      )
-        throw new Error('Portable path alias in skill discovery.');
-    }
-  }
-  return absolute;
-}
-
-// Pin the stamped entries (including generator and version) and engine bytes.
-// The source entrypoints use the local modules only in the developer checkout.
 export async function verifiedRuntime(
-  directory,
+  base,
   expected,
-  { fs = nodeFs, load = (url) => import(url) } = {},
+  { io = disk, load = (url) => import(url) } = {},
 ) {
+  const parent = dirname(base);
+  const root = parent.endsWith('/.agents/skills')
+    ? resolve(parent, '../..')
+    : parent;
   try {
-    // The installed directory is <project>/.agents/skills.
-    const projectRoot = resolve(directory, '../..');
-    const base = join(directory, BUILD_SKILL);
-    const runtime = join(base, RUNTIME);
-    for (const [file, hash] of [
-      [join(directory, expected.caller, 'SKILL.md'), expected.entry],
-      [join(base, 'SKILL.md'), expected.build],
-      [runtime, expected.runtime],
+    if (basename(base) !== expected.caller)
+      throw new Error('Mismatched skill ' + base);
+    for (const [name, hash] of [
+      ['SKILL.md', expected.entry],
+      [RUNTIME, expected.runtime],
     ]) {
-      if (digest(fs.readFileSync(safeFile(file, projectRoot, fs))) !== hash)
-        throw new Error('Mismatched resource ' + file);
+      const file = join(base, name);
+      if (
+        !inspect(io, root, relative(root, file), 'file') ||
+        digest(io.read(file)) !== hash
+      )
+        throw new Error('Missing or mismatched resource ' + file);
     }
-    return await load(pathToFileURL(runtime).href);
+    return await load(pathToFileURL(join(base, RUNTIME)).href);
   } catch (error) {
     throw new Error(
-      'Shared runtime unavailable. Run conventions install to repair this project. ' +
+      'Skill runtime unavailable. Run conventions install to repair this project. ' +
         error.message,
       { cause: error },
     );
@@ -77,25 +43,29 @@ export async function verifiedRuntime(
 }
 
 export async function loadRuntime(url) {
-  if (typeof __BUNDLED__ === 'undefined') return import('./index.mjs');
-  const directory = fileURLToPath(new URL('../../', url));
+  const base = fileURLToPath(new URL('../', url));
+  if (typeof __CONVENTIONS_RUNTIME__ === 'undefined')
+    return import(pathToFileURL(join(base, RUNTIME)).href);
   try {
-    return await verifiedRuntime(directory, __CONVENTIONS_RUNTIME__);
+    return await verifiedRuntime(base, __CONVENTIONS_RUNTIME__);
   } catch (error) {
     if (
       !process.argv[1] ||
       pathToFileURL(resolve(process.argv[1])).href !== url
     )
       throw error;
-    // The normal diagnostic helpers live in the unavailable runtime.
-    const result = {
-      schemaVersion: 1,
-      command: process.argv[2] ?? 'unknown',
-      ok: false,
-      changes: [],
-      diagnostics: [{ code: 'RUNTIME_UNAVAILABLE', message: error.message }],
-    };
-    nodeFs.writeSync(1, JSON.stringify(result) + '\n');
+    writeSync(
+      1,
+      JSON.stringify({
+        schemaVersion: 1,
+        command: url.endsWith('/validate.mjs')
+          ? 'validate'
+          : (process.argv[2] ?? 'unknown'),
+        ok: false,
+        changes: [],
+        diagnostics: [{ code: 'RUNTIME_UNAVAILABLE', message: error.message }],
+      }) + '\n',
+    );
     process.exit(3);
   }
 }

@@ -192,6 +192,17 @@ function installSkills(io, root, resources, tree) {
       );
   for (const { id, path } of installed) tree(path, resources.skills[id]);
 }
+export function validateInputs(root, io = disk) {
+  const conventions = walk(io, root, CONVENTION_ROOT)
+    .filter((path) => path.endsWith('.md'))
+    .sort((a, b) => compareKeys(portableKey(a), portableKey(b)))
+    .map((path) => ({
+      path,
+      text: decode(read(io, root, path), path),
+    }));
+  uniquePaths(conventions.map((c) => c.path));
+  return validateResources({ conventions });
+}
 export function plan(io, root, command, resources) {
   const { effects, compare, tree } = effectBuilder(io, root);
   if (command === 'install') {
@@ -205,15 +216,7 @@ export function plan(io, root, command, resources) {
     return effects;
   }
 
-  const conventions = walk(io, root, CONVENTION_ROOT)
-    .filter((path) => path.endsWith('.md'))
-    .sort((a, b) => compareKeys(portableKey(a), portableKey(b)))
-    .map((path) => ({
-      path,
-      text: decode(read(io, root, path), path),
-    }));
-  uniquePaths(conventions.map((c) => c.path));
-  const parsed = validateResources({ conventions });
+  const parsed = validateInputs(root, io);
   // Input validation does not plan or inspect an index replacement.
   if (command === 'validate') return effects;
   const documents = renderParsed(parsed);

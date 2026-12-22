@@ -1,10 +1,5 @@
 import { digest } from '../../src/load-runtime.mjs';
-import {
-  PACKAGE_NAME,
-  BUILD_SKILL,
-  RUNTIME,
-  NOTICES,
-} from '../../src/product.mjs';
+import { PACKAGE_NAME, RUNTIME, NOTICES } from '../../src/product.mjs';
 import * as fs from 'node:fs';
 import { dirname, resolve } from 'node:path/posix';
 import { disk, inspect, walk } from '../../src/io.mjs';
@@ -91,7 +86,6 @@ export async function packageAssets(
   { skills },
   output = resolve(root, 'dist/assets'),
 ) {
-  const shared = 'skills/' + BUILD_SKILL + '/' + RUNTIME;
   const licenses = new Map();
   async function bundle(destination, define = {}) {
     const result = await build({
@@ -104,7 +98,7 @@ export async function packageAssets(
       outfile: containedPath(output, destination),
       metafile: true,
       define,
-      minifyWhitespace: destination === shared,
+      minify: true,
       banner: {
         js: "import { createRequire as createNodeRequire } from 'node:module'; const require = createNodeRequire(import.meta.url);",
       },
@@ -113,25 +107,26 @@ export async function packageAssets(
     });
     for (const input of Object.keys(result.metafile.inputs)) {
       if (!input.includes('node_modules/')) continue;
-      if (destination !== shared)
+      if (!destination.endsWith('/' + RUNTIME))
         throw new Error('Entrypoint duplicates a runtime dependency: ' + input);
       licenses.set(...licenseEntry(resolve(root, input)));
     }
   }
-  await bundle(shared);
-  const runtime = digest(fs.readFileSync(containedPath(output, shared)));
-  const buildEntry = digest(skills[BUILD_SKILL]['SKILL.md']);
   for (const [caller, files] of Object.entries(skills)) {
+    licenses.clear();
+    const base = 'skills/' + caller + '/';
+    await bundle(base + RUNTIME);
+    const runtime = digest(
+      fs.readFileSync(containedPath(output, base + RUNTIME)),
+    );
     for (const [path, content] of Object.entries(files)) {
-      const destination = `skills/${caller}/${path}`;
-      if (destination === shared) continue;
-      if (path.endsWith('.mjs')) {
+      const destination = base + path;
+      if (path === RUNTIME) continue;
+      if (path.endsWith('.mjs') && !path.endsWith('.test.mjs')) {
         await bundle(destination, {
-          __BUNDLED__: 'true',
           __CONVENTIONS_RUNTIME__: JSON.stringify({
             caller,
             entry: digest(files['SKILL.md']),
-            build: buildEntry,
             runtime,
           }),
         });
@@ -141,28 +136,27 @@ export async function packageAssets(
         fs.writeFileSync(file, content);
       }
     }
-  }
-  const notices = [];
-  for (const name of [...licenses.keys()].sort()) {
-    const dir = licenses.get(name);
-    const files = fs
-      .readdirSync(dir)
-      .filter((f) => /^(?:licen[cs]e|copying|notice)(?:\.|$)/iu.test(f))
-      .sort();
-    if (!files.length) throw new Error('Missing license for ' + name);
-    for (const file of files) {
-      const path = resolve(dir, file);
-      if (!fs.lstatSync(path).isFile())
-        throw new Error('Unsafe license ' + path);
-      notices.push(
-        name + ' / ' + file + '\n\n' + fs.readFileSync(path, 'utf8'),
-      );
+    const notices = [];
+    for (const name of [...licenses.keys()].sort()) {
+      const dir = licenses.get(name);
+      const files = fs
+        .readdirSync(dir)
+        .filter((f) => /^(?:licen[cs]e|copying|notice)(?:\.|$)/iu.test(f))
+        .sort();
+      if (!files.length) throw new Error('Missing license for ' + name);
+      for (const file of files) {
+        const path = resolve(dir, file);
+        if (!fs.lstatSync(path).isFile())
+          throw new Error('Unsafe license ' + path);
+        notices.push(
+          name + ' / ' + file + '\n\n' + fs.readFileSync(path, 'utf8'),
+        );
+      }
     }
+    fs.writeFileSync(
+      containedPath(output, base + NOTICES),
+      notices.join('\n\n'),
+    );
   }
-  fs.writeFileSync(
-    resolve(output, 'skills', BUILD_SKILL, NOTICES),
-    notices.join('\n\n'),
-  );
-
   return readSkills(output);
 }

@@ -1,1 +1,1 @@
-export * from '../../../../src/index.mjs';
+export { execute } from '../../../../src/runtime.mjs';

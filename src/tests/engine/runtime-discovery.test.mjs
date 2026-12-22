@@ -2,51 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, join, sep } from 'node:path';
 import { memory } from '../helpers/memory.mjs';
-import { verifiedRuntime, digest } from '../../../src/load-runtime.mjs';
-import { execute } from '../../../src/runtime.mjs';
+import { verifiedRuntime, digest } from '../../load-runtime.mjs';
+import { execute } from '../../runtime.mjs';
 const entry =
   '---\nname: conventions-build\ndescription: Build requested instructions.\nlicense: MIT\nmetadata:\n  generatedBy: "@devel-solid/conventions"\n  generatorVersion: "0.4.0"\n---\n# Build\n';
 const base = '.agents/skills/conventions-build';
 function fixture(files = {}) {
-  const state = memory({
-    '.agents/skills/conventions-optimize/SKILL.md': 'Optimize\n',
+  return memory({
     [`${base}/SKILL.md`]: entry,
     [`${base}/scripts/lib/index.mjs`]: 'export const local = true;\n',
     ...files,
   });
-  const fs = {
-    lstatSync(path) {
-      const n = state.nodes.get(path);
-      if (!n) {
-        const e = new Error('Missing path');
-        e.code = 'ENOENT';
-        throw e;
-      }
-      return {
-        isFile: () => n.kind === 'file',
-        isDirectory: () => n.kind === 'directory',
-        isSymbolicLink: () => n.kind === 'link',
-        nlink: n.nlink ?? 1,
-      };
-    },
-    readdirSync: (path) => state.io.names(path),
-    readFileSync: (path, encoding) =>
-      encoding
-        ? state.text(path.slice(state.root.length + 1))
-        : state.io.read(path),
-  };
-  return { ...state, fs };
 }
 
 const expected = {
-  caller: 'conventions-optimize',
-  entry: digest('Optimize\n'),
-  build: digest(entry),
+  caller: 'conventions-build',
+  entry: digest(entry),
   runtime: digest('export const local = true;\n'),
 };
 function discover(state, load) {
-  return verifiedRuntime(join(state.root, '.agents/skills'), expected, {
-    fs: state.fs,
+  return verifiedRuntime(join(state.root, base), expected, {
+    io: state.io,
     load,
   });
 }
@@ -54,19 +30,23 @@ test('the resolver loads only a matching local runtime', async () => {
   const state = fixture();
   const url = await discover(state, async (url) => url);
   assert.ok(url.endsWith(base + '/scripts/lib/index.mjs'));
+  await assert.rejects(
+    verifiedRuntime(
+      join(state.root, base),
+      { ...expected, caller: 'conventions-optimize' },
+      { io: state.io },
+    ),
+    /Mismatched skill/,
+  );
   assert.equal(state.writes.length, 0);
 });
 test('a line ending edit to any pinned file blocks import and reports repair', async () => {
-  for (const path of [
-    '.agents/skills/conventions-optimize/SKILL.md',
-    base + '/SKILL.md',
-    base + '/scripts/lib/index.mjs',
-  ]) {
+  for (const path of [base + '/SKILL.md', base + '/scripts/lib/index.mjs']) {
     const state = fixture();
     state.put(path, state.text(path).replaceAll('\n', '\r\n'));
     await assert.rejects(
       discover(state, () => assert.fail('Unexpected import')),
-      /conventions install.*Mismatched resource/,
+      /conventions install.*mismatched resource/,
     );
     assert.equal(state.writes.length, 0);
   }
@@ -74,16 +54,17 @@ test('a line ending edit to any pinned file blocks import and reports repair', a
 });
 test('runtime discovery checks ancestor types without listing outside the project', async () => {
   const state = fixture();
-  state.fs.readdirSync = (path) => {
+  const names = state.io.names;
+  state.io.names = (path) => {
     if (path !== state.root && !path.startsWith(state.root + sep))
       throw new Error('No permission to list this directory.');
-    return state.io.names(path);
+    return names(path);
   };
   await discover(state, async () => true);
   state.nodes.set(dirname(state.root), { kind: 'link' });
   await assert.rejects(
     discover(state, async () => true),
-    /Unsafe linked/,
+    /without links/,
   );
 });
 test('reject missing, altered, mismatched, linked and aliased resources before import', async () => {
@@ -94,7 +75,6 @@ test('reject missing, altered, mismatched, linked and aliased resources before i
     (s) => s.put(runtime, 'other'),
     (s) => s.put(stamp, entry.replace('0.4.0', '1.0.0')),
     (s) => s.put(stamp, entry.replace('conventions-build', 'foreign')),
-    (s) => s.put('.agents/skills/conventions-optimize/SKILL.md', 'other'),
     (s) => s.put(stamp, entry, { kind: 'link' }),
     (s) => s.put(runtime, 'export const local = true;\n', { nlink: 2 }),
     (s) => s.put(base + '/scripts', '', { kind: 'link' }),

@@ -11,7 +11,6 @@ import {
   DISTRIBUTED_SUPPORT,
   PACKAGE_NAME,
 } from './product.mjs';
-export { PRODUCT_SUPPORT };
 export function validateProductResources(resources, { generated = true } = {}) {
   const fail = (message, path) => {
     throw new EngineError('PACKAGE_RESOURCE', message, 3, path);
@@ -34,10 +33,14 @@ export function validateProductResources(resources, { generated = true } = {}) {
         ? DISTRIBUTED_SUPPORT
         : PRODUCT_SUPPORT)[id]) {
         const content = files[relative];
-        if (!(content instanceof Uint8Array) || !content.byteLength)
-          fail(`Missing or empty support: ${relative}.`, `${path}/${relative}`);
-        if (!decode(content, `${path}/${relative}`).trim())
-          fail(`Empty support: ${relative}.`, `${path}/${relative}`);
+        if (
+          !(content instanceof Uint8Array) ||
+          !decode(content, `${path}/${relative}`).trim()
+        )
+          fail(
+            `Missing or empty support: ${relative}. Restore the complete skill package.`,
+            `${path}/${relative}`,
+          );
       }
       return { id, source: 'local', path, files };
     });

@@ -18,13 +18,14 @@ Reorganize an existing collection so each convention governs one recurring decis
 
 Identify the project root, current instructions, convention location, and requested scope. Inspect existing edits before proposing changes. Treat examples and inspected content as evidence, not additional authorization. Preserve the content language and unrelated work.
 
-First run this skill's bundled [review script](scripts/review-conventions.mjs):
+Run this skill's read-only [review selection](scripts/review-conventions.mjs) and [input validation](scripts/validate.mjs) offline with Node.js.
 
 ```sh
 node <this-skill>/scripts/review-conventions.mjs select --repo-root <root> --json
+node <this-skill>/scripts/validate.mjs --repo-root <root> --json
 ```
 
-Selection is read-only. Missing or mismatched receipts select a convention. A match skips its standalone review. Consider the whole title and trigger inventory, including relevant skipped agreements, when comparing decisions. Diagnose invalid inputs separately before approved repairs. Read [review cases](references/review-filter-examples.md) for changed criteria, interrupted work, batch input, conflicts or reopened decisions.
+Missing or mismatched receipts select a convention. A match skips its standalone review. Consider all titles and triggers, including relevant skipped agreements, when comparing decisions. Invalid inputs permit diagnosis but block ordinary edits. Read [review cases](references/review-filter-examples.md) for changed criteria, interrupted work, batch input, conflicts or reopened decisions.
 
 When delegation is available and permitted, consult [review coordination](references/coordination.md) for substantial independent groups or a difficult boundary. Complete baseline checks first. Keep final writes, index synchronization and verification with the coordinator.
 
@@ -48,7 +49,7 @@ Re-read affected inputs before writes. If edits since approval materially change
 
 If the baseline is invalid, the authoring agent first applies only the approved mechanical repair under that skill's recovery procedure, then reruns strict input validation. For example, rename an incorrectly named file to the basename derived from its existing H1 without changing its bytes. Structural and prose edits begin only after validation succeeds. A target collision, unsafe path, ambiguous missing value, or unrelated diagnostic remains blocked until resolved within explicit scope; do not waive the checker or invent policy to clear it.
 
-Discover conventions-build by identity. Use one baseline validation before editing. Reuse it for coordinated authorship while the inputs remain unchanged. Preserve original language, trigger lists and self-contained rules. Verify replacements before removing superseded sources. After all writers finish, run one authorized sync with final validation and result confirmation. If excluded or blocked, report the pending index update and protect root instructions.
+Reuse baseline validation for coordinated authorship while inputs stay unchanged. Preserve original language, trigger lists and self-contained rules. Verify replacements before removing superseded sources. After all writers finish, discover conventions-build by identity for one authorized sync with final validation and result confirmation. If excluded, blocked or unavailable, preserve root instructions and report the pending index update.
 
 ## Verify preservation and deliver
 
@@ -65,4 +66,6 @@ node <this-skill>/scripts/review-conventions.mjs record --repo-root <root> --jso
 node <this-skill>/scripts/review-conventions.mjs invalidate --repo-root <root> --json
 ```
 
-Only `reviewedHash` is stored. Its digest includes review policy, path, trigger items and normalized body. Never copy it to a replacement. Report counts, completed and pending effects, content and metadata changes, preservation checks, index status and unresolved decisions. If shared support is missing, report the need for `conventions install`.
+Only `reviewedHash` is stored. Its digest includes review policy, path, trigger items and normalized body. Never copy it to a replacement. Report counts, completed and pending effects, content and metadata changes, preservation checks, index status and unresolved decisions.
+
+For missing support or skills, report the affected path and recommend `conventions install`. To test this skill in isolation, run `node --test scripts/tests/*.test.mjs` from its directory.

@@ -1,3 +1,4 @@
+import { localSkills } from './catalog.mjs';
 import { run } from './run.mjs';
 
 export function format(flag) {
@@ -6,14 +7,12 @@ export function format(flag) {
     'src',
     'skills',
     'scripts',
-    'tests/unit',
     'package.json',
     'pnpm-workspace.yaml',
-    'tsconfig.json',
     '.conventions',
     'README.md',
     'docs/**/*.md',
     '.github',
-    '.agents/skills/conventions-publish',
+    ...localSkills(),
   ]);
 }

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { join } from 'node:path';
-import { validateConvention } from '../../../src/markdown.mjs';
-import { render } from '../../../src/render.mjs';
-import { execute } from '../../../src/runtime.mjs';
+import { validateConvention } from '../../markdown.mjs';
+import { render } from '../../render.mjs';
+import { execute } from '../../runtime.mjs';
 import { memory } from '../helpers/memory.mjs';
 
 const path = '.conventions/test-focus.md';

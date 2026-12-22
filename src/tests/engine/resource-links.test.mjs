@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateResources } from '../../../src/content.mjs';
+import { validateResources } from '../../content.mjs';
 
 const bytes = (text) => new TextEncoder().encode(text);
 function sample(body, support = {}, root = '.agents/skills/sample') {
@@ -37,12 +37,33 @@ test('literal negative paths remain data while executable workflow examples reje
     `\`\`\`console\n$ node ${foreign}\n\`\`\``,
     `\`\`\`shell\nnode .AGENTS/SKILLS/OTHER/scripts/check.mjs\n\`\`\``,
     `\`\`\`javascript\nspawn('node', ['${foreign}']);\n\`\`\``,
+    `\`\`\`typescript\nconst script: string = '${foreign}';\n\`\`\``,
   ])
     assert.throws(
       () => validate(sample(body)),
       (error) => error.code === 'RESOURCE_PATH',
       body,
     );
+});
+
+test('convention workflow checks distinguish TypeScript fences from literal examples', () => {
+  const path = '.conventions/testing.md';
+  const script = '.agents/skills/other/scripts/check.mjs';
+  const check = (lang) => {
+    const text = [
+      '---',
+      `trigger: ["node ${script}"]`,
+      '---',
+      '# Testing',
+      `node ${script}`,
+      `\`\`\`${lang}`,
+      `const file: string = '${script}';`,
+      '\`\`\`',
+    ].join('\n');
+    validateResources({ conventions: [{ path, text }] });
+  };
+  assert.doesNotThrow(() => check('text'));
+  assert.throws(() => check('typescript'), { code: 'RESOURCE_PATH', path });
 });
 
 test('quoted links, references, images and HTML remain active across resource boundaries', () => {

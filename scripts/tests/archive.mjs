@@ -1,3 +1,4 @@
+import { DISTRIBUTED_SUPPORT } from '../../src/product.mjs';
 import { gzipSync } from 'node:zlib';
 export function tar(entries) {
   const parts = [];
@@ -40,29 +41,16 @@ export function completeArchive() {
     { name: 'package/LICENSE', body: 'MIT' },
     { name: 'package/dist/cli.js', body: '#!/usr/bin/env node\n', mode: 0o755 },
   ];
-  for (const id of [
-    'conventions-write',
-    'conventions-build',
-    'conventions-optimize',
-  ]) {
+  for (const [id, paths] of Object.entries(DISTRIBUTED_SUPPORT)) {
     entries.push({
       name: `package/dist/assets/skills/${id}/SKILL.md`,
       body: `---\nname: ${id}\ndescription: Perform the operation.\nlicense: MIT\nmetadata:\n  generatedBy: "${pkg.name}"\n  generatorVersion: ${pkg.version}\n---\n# Operation\n`,
     });
+    for (const path of paths)
+      entries.push({
+        name: `package/dist/assets/skills/${id}/${path}`,
+        body: 'Test support.\n',
+      });
   }
-  for (const path of [
-    'conventions-build/scripts/THIRD-PARTY-NOTICES.txt',
-    'conventions-write/references/writing-examples.md',
-    'conventions-build/scripts/build-agents.mjs',
-    'conventions-build/scripts/lib/index.mjs',
-    'conventions-optimize/references/refactoring-examples.md',
-    'conventions-optimize/scripts/review-conventions.mjs',
-  ])
-    entries.push({
-      name: `package/dist/assets/skills/${path}`,
-      body: path.endsWith('.md')
-        ? '# Writing examples\n'
-        : 'export const valid = true;\n',
-    });
   return { pkg, entries };
 }
