@@ -5,7 +5,7 @@ import { readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { fixture } from '../../fixture.mjs';
-import { completeArchive, tar } from '../../archive.mjs';
+import { completeArchive, tar, validation, page } from '../../archive.mjs';
 import { artifactName, integrityOf } from '../../../helpers/ci.mjs';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
@@ -118,7 +118,6 @@ function workflow(t, installed = false) {
   return { invoke, write, root };
 }
 const api = 'gh api repos/' + repository + '/';
-const page = (key, items) => ({ [key]: items, total_count: items.length });
 
 test('pinned tools precede CI commands and PR checks precede packaging', () => {
   const read = (file) =>
@@ -127,6 +126,19 @@ test('pinned tools precede CI commands and PR checks precede packaging', () => {
     release = read('publish');
   const { package: build } = node.jobs,
     { plan, publish } = release.jobs;
+  assert.deepEqual(Object.keys(node.jobs), ['package']);
+  assert.equal(build.name, 'Conventions PR validation');
+  assert.equal(build.if, undefined);
+  const storage = build.steps.at(-1);
+  assert.deepEqual(storage.env, {
+    ARTIFACT_ID: '${{ steps.store.outputs.artifact-id }}',
+    STORED: '${{ steps.store.outputs.artifact-digest }}',
+    EXPECTED: '${{ steps.inspect.outputs.digest }}',
+  });
+  assert.match(
+    storage.run,
+    /test -n "\$ARTIFACT_ID"\s+test -n "\$EXPECTED"\s+test "\$STORED" = "\$EXPECTED"/,
+  );
   for (const job of [build, plan, publish])
     assert.equal(job.steps[1].uses, './.github/actions/setup-tools');
   const action = parse(
@@ -259,45 +271,15 @@ test('inspection packs without lifecycle scripts and binds outputs to checked by
 test('a protected main push selects only the successful validation of that merge', (t) => {
   const { invoke } = workflow(t);
   const candidate = { version, tree, base, attempt: 2, integrity };
-  const run = {
-    ...success,
-    id: 42,
-    display_title: 'Validate PR 32',
-    pull_requests: [pr],
-    path: '.github/workflows/node.yml',
-    event: 'pull_request',
-    head_sha: head,
-    repository: repo,
-    head_repository: repo,
-    run_number: 7,
-    run_attempt: 2,
-  };
-  const job = { ...success, name: 'package', completed_at: '2026-11-20' };
-  const gate = { ...job, name: 'Conventions PR validation' };
-  const artifact = {
-    id: 99,
-    expired: false,
-    created_at: job.completed_at,
-    digest: selected.digest,
-    workflow_run: { id: 42, head_sha: head },
-    name: artifactName(candidate),
-  };
+  const { job, run, artifact, responses } = validation(
+    pr,
+    candidate,
+    selected.digest,
+  );
   function plan(options, failure = true) {
-    const {
-      pulls = [pr],
-      runs = [run],
-      jobs = [job, gate],
-      artifacts = [artifact],
-    } = options;
     const data = {
-      [api + 'commits/' + commit + '/pulls']: pulls,
-      [`${api}actions/workflows/node.yml/runs?event=pull_request&head_sha=${head}&per_page=100`]:
-        page('workflow_runs', runs),
-      [api + 'actions/runs/42/attempts/2/jobs']: page('jobs', jobs),
-      [api + 'actions/runs/42/artifacts?per_page=100']: page(
-        'artifacts',
-        artifacts,
-      ),
+      ...responses(options),
+      [api + 'commits/' + commit + '/pulls']: options.pulls ?? [pr],
     };
     return invoke('plan', { ...options, data }, failure);
   }
@@ -348,17 +330,14 @@ test('a protected main push selects only the successful validation of that merge
   ])
     plan({ runs });
   for (const jobs of [
-    [job],
-    [gate],
-    [job, gate, gate],
-    [job, { ...gate, completed_at: '2026-11-22' }],
-    [{ ...job, conclusion: 'failure' }, gate],
-    [job, { ...gate, conclusion: 'cancelled' }],
-    [{ ...job, conclusion: 'neutral' }, gate],
-    [job, { ...gate, conclusion: 'skipped' }],
-    [job, { ...gate, conclusion: null }],
+    [],
+    [job, job],
+    [{ ...job, name: 'package' }],
+    [{ ...job, completed_at: '2026-11-22' }],
   ])
     plan({ jobs });
+  for (const conclusion of ['failure', 'cancelled', 'neutral', 'skipped', null])
+    plan({ jobs: [{ ...job, conclusion }] });
   for (const artifacts of [[], [artifact, artifact], [old]])
     plan({ artifacts });
   for (const change of [
@@ -568,40 +547,28 @@ test('verification retries only transient reads, checks metadata and downloads e
     bin,
     dist: { integrity, tarball },
   };
-  const target = name + '@' + version;
-  const view = ['pnpm', 'view', target, '--json', '--registry', url];
+  const view = ['fetch', url + '@devel-solid%2fconventions'];
   function verify(data = {}, failure = false, changes = {}) {
-    const { calls } = invoke(
-      'verify',
-      { data: { [view.join(' ')]: { ...metadata, ...changes }, ...data } },
-      failure,
-    );
-    return calls;
+    const versions = {
+      ...registry.versions,
+      [version]: { ...metadata, ...changes },
+    };
+    const input = { registry: { ...registry, versions }, ...data };
+    return invoke('verify', { data: input }, failure).calls;
   }
   const get = ['fetch', tarball],
     wait = ['wait', 10000];
   assert.deepEqual(verify(), [view, get]);
-  for (const code of [
-    'ERR_PNPM_PACKAGE_NOT_FOUND',
-    'ERR_PNPM_FETCH_503',
-    'ERR_PNPM_FETCH_429',
-    'ETIMEDOUT',
-  ])
-    assert.deepEqual(verify({ errors: [code], statuses: [404] }), [
-      view,
-      wait,
-      view,
-      get,
-      wait,
-      view,
-      get,
-    ]);
-  const missing = Array(6).fill('E404');
-  assert.deepEqual(
-    verify({ errors: missing }, true),
-    missing.flatMap((_, i) => (i ? [wait, view] : [view])),
-  );
-  for (const code of ['E403', 'ERR_PNPM_FETCH_401', 'ENOENT'])
+  const delayed = [view, wait, view, get, wait, view, get];
+  for (const code of [404, 503, 429, 'ETIMEDOUT'])
+    assert.deepEqual(verify({ errors: [code], statuses: [404] }), delayed);
+  const errors = Array(6).fill(404);
+  for (const data of [{ errors }, { registry }])
+    assert.deepEqual(
+      verify(data, true),
+      errors.flatMap((_, i) => (i ? [wait, view] : [view])),
+    );
+  for (const code of [302, 403, 401, 'ENOENT'])
     assert.deepEqual(verify({ errors: [code] }, true), [view]);
   for (const changes of [
     { name: 'other' },
@@ -613,5 +580,6 @@ test('verification retries only transient reads, checks metadata and downloads e
   ])
     assert.deepEqual(verify({}, true, changes), [view]);
   assert.deepEqual(verify({ archive: 'corrupt' }, true), [view, get]);
-  assert.deepEqual(verify({ statuses: [403] }, true), [view, get]);
+  for (const code of [302, 403])
+    assert.deepEqual(verify({ statuses: [code] }, true), [view, get]);
 });

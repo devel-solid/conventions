@@ -1,3 +1,4 @@
+import { artifactName } from './ci.mjs';
 import { requireCheckout } from './publisher.mjs';
 import assert from 'node:assert/strict';
 import { checkHooks } from './checkout.mjs';
@@ -115,5 +116,105 @@ export function openRequest(io, { number, base, head }, options) {
   return {
     pr,
     checks: pr.statusCheckRollup.filter((c) => c.name === io.required),
+  };
+}
+
+export function prArtifact(
+  github,
+  { repository, number, base, head, version, tree, mergedAt, check },
+) {
+  function list(path, key) {
+    const response = github(path);
+    const items = response[key];
+    assert.ok(Array.isArray(items), `Expected ${key} list`);
+    assert.equal(items.length, response.total_count, `Incomplete ${key} list`);
+    return items;
+  }
+  function id(value) {
+    assert.ok(
+      Number.isSafeInteger(value) && value > 0,
+      'Expected positive GitHub identifier',
+    );
+    return value;
+  }
+  assert.match(head, /^[a-f0-9]{40}$/u);
+  const title = `Validate PR ${id(number)}`;
+  const runs = list(
+    `actions/workflows/node.yml/runs?event=pull_request&head_sha=${head}&per_page=100`,
+    'workflow_runs',
+  ).filter((r) => r.display_title === title);
+  // Never fall back to a previous success.
+  const [run, previous] = runs.sort((a, b) => b.run_number - a.run_number);
+  assert.ok(
+    run && id(run.run_number) !== previous?.run_number,
+    'Missing or ambiguous PR validation',
+  );
+  assert.equal(run.repository.full_name, repository);
+  assert.equal(run.head_repository.full_name, repository);
+  assert.equal(run.path, '.github/workflows/node.yml');
+  assert.equal(run.event, 'pull_request');
+  assert.equal(run.head_sha, head);
+  // GitHub can omit PR associations after a branch is deleted.
+  if (run.pull_requests?.length)
+    assert.ok(
+      run.pull_requests.some(
+        (p) =>
+          p.number === number && p.head.sha === head && p.base.ref === 'main',
+      ),
+      'Validation belongs to another PR',
+    );
+  const runId = id(run.id),
+    attempt = id(run.run_attempt);
+  const path = `actions/runs/${runId}`;
+  const jobs = list(`${path}/attempts/${attempt}/jobs`, 'jobs');
+  const [job] = jobs;
+  assert.equal(jobs.length, 1, 'Expected one validation job');
+  assert.equal(job.name, 'Conventions PR validation');
+  for (const item of [run, job]) {
+    assert.equal(item.status, 'completed');
+    assert.equal(item.conclusion, 'success');
+  }
+  if (!mergedAt)
+    assert.equal(
+      check?.split(/[?#]/u, 1)[0],
+      `https://github.com/${repository}/${path}/job/${id(job.id)}`,
+      'Missing matching validation check',
+    );
+  const artifacts = list(`${path}/artifacts?per_page=100`, 'artifacts').filter(
+    (item) => item.name.startsWith(`conventions-${attempt}-`),
+  );
+  const [artifact] = artifacts;
+  if (artifacts.length !== 1 || artifact.expired !== false)
+    throw new Error(
+      'Require one unexpired artifact. Refresh validation before merge.',
+    );
+  assert.equal(artifact.workflow_run.id, runId);
+  assert.equal(artifact.workflow_run.head_sha, head);
+  if (mergedAt)
+    for (const date of [job.completed_at, artifact.created_at])
+      assert.ok(
+        Date.parse(date) <= Date.parse(mergedAt),
+        'Validation and storage must finish before merge',
+      );
+  assert.match(artifact.digest, /^sha256:[0-9a-f]{64}$/u);
+  const suffix = artifact.name.match(/-([A-Za-z0-9_-]{86})\.tgz$/u);
+  assert.ok(suffix, 'Missing PR integrity');
+  const integrity =
+    'sha512-' + Buffer.from(suffix[1], 'base64url').toString('base64');
+  assert.equal(
+    artifact.name,
+    artifactName({ attempt, version, base, tree, integrity }),
+    'PR version, base or tree differs',
+  );
+  return {
+    pr: number,
+    base,
+    head,
+    tree,
+    runId,
+    attempt,
+    artifactId: id(artifact.id),
+    digest: artifact.digest,
+    integrity,
   };
 }

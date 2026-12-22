@@ -29,6 +29,25 @@ export function increases(before, after) {
   return true;
 }
 
+export async function registryRead(url) {
+  assert.equal(
+    new URL(url).origin,
+    'https://registry.npmjs.org',
+    'Unexpected registry',
+  );
+  const response = await fetch(url, {
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(20000),
+  });
+  if (response.ok) return response;
+  await response.body?.cancel();
+  const { status } = response;
+  throw Object.assign(new Error(`Registry request failed (${status})`), {
+    retryable: [404, 429].includes(status) || status >= 500,
+  });
+}
+
 export function requireUnused(version, registry, tagged) {
   assert.equal(registry.name, PACKAGE_NAME);
   const versions = Array.isArray(registry.versions)

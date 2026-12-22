@@ -4,7 +4,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { PACKAGE_NAME } from '../../src/helpers/product.mjs';
-import { components, versionAt } from './release.mjs';
+import { components, registryRead, versionAt } from './release.mjs';
 import { git } from './checkout.mjs';
 
 export function workflow() {
@@ -44,15 +44,9 @@ export function integrityOf(bytes) {
 }
 
 export async function registryState() {
-  const response = await fetch(
+  const response = await registryRead(
     'https://registry.npmjs.org/@devel-solid%2fconventions',
-    {
-      redirect: 'error',
-      cache: 'no-store',
-      signal: AbortSignal.timeout(20000),
-    },
   );
-  assert.ok(response.ok, `Registry lookup failed: ${response.status}`);
   const metadata = await response.json();
   assert.equal(metadata.name, PACKAGE_NAME);
   const { versions } = metadata;
