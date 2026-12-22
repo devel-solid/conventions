@@ -34,7 +34,7 @@ node "$build" validate --repo-root . --json
 node "$build" sync --repo-root . --check --json
 ```
 
-Exit code `1` means the index is stale. Replace `--check` with `--dry-run` to preview changes or omit it to update the index. To test any installed skill offline, run `node --test scripts/tests/*.test.mjs` from its directory.
+Exit code `1` means the index is stale. Replace `--check` with `--dry-run` to preview changes or omit it to update the index.
 
 ## Migrate from agentscli
 

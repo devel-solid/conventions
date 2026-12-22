@@ -1,19 +1,24 @@
-import { digest } from '../../src/load-runtime.mjs';
-import { PACKAGE_NAME, RUNTIME, NOTICES } from '../../src/product.mjs';
+import {
+  PRODUCT_SKILLS,
+  PACKAGE_NAME,
+  digest,
+  RUNTIME,
+  NOTICES,
+  TEST_PATH,
+} from '../../src/helpers/product.mjs';
 import * as fs from 'node:fs';
 import { dirname, resolve } from 'node:path/posix';
-import { disk, inspect, walk } from '../../src/io.mjs';
+import { disk, inspect, walk } from '../../src/helpers/io.mjs';
 import { build } from 'esbuild';
-import { decode, frontmatter } from '../../src/markdown.mjs';
+import { stringify } from 'yaml';
 import {
-  stringifyYaml,
-  PRODUCT_SKILLS,
   validPackageVersion,
-} from '../../src/contracts.mjs';
-import { validateProductResources } from '../../src/resources.mjs';
-import { containedPath } from '../../src/paths.mjs';
+  validateSkill,
+} from '../../src/helpers/resources.mjs';
+import { validateProductResources } from '../../src/commands/install.mjs';
+import { containedPath } from '../../src/helpers/paths.mjs';
 
-function readSkills(root, io = disk) {
+function readSkills(root, io, source = false) {
   if (
     !inspect(io, root, 'skills', 'directory') ||
     io.names(resolve(root, 'skills')).sort().join('\n') !==
@@ -23,12 +28,12 @@ function readSkills(root, io = disk) {
   const skills = {};
   for (const id of PRODUCT_SKILLS) {
     const directory = `skills/${id}`;
-    skills[id] = Object.fromEntries(
-      walk(io, root, directory).map((path) => [
-        path.slice(directory.length + 1),
-        io.read(containedPath(root, path)),
-      ]),
-    );
+    const files = (skills[id] = Object.create(null));
+    for (const path of walk(io, root, directory)) {
+      const file = path.slice(directory.length + 1);
+      if (source && file.startsWith('scripts/tests/')) continue;
+      files[file] = io.read(containedPath(root, path));
+    }
   }
   return { skills };
 }
@@ -38,14 +43,14 @@ export function prepareSkills(
   pkg = JSON.parse(fs.readFileSync(resolve(root, 'package.json'), 'utf8')),
   io = disk,
 ) {
-  const resources = readSkills(root, io);
+  const resources = readSkills(root, io, true);
   validateProductResources(resources, { generated: false });
   if (pkg.name !== PACKAGE_NAME || !validPackageVersion(pkg.version))
     throw new Error(
       'Generator must use the actual package name and semantic version.',
     );
   for (const [id, files] of Object.entries(resources.skills)) {
-    const { fields, body } = frontmatter(decode(files['SKILL.md'], id), id);
+    const { fields, body } = validateSkill(files, id).header;
     if (
       Object.hasOwn(fields.metadata ?? {}, 'generatedBy') ||
       Object.hasOwn(fields.metadata ?? {}, 'generatorVersion')
@@ -59,9 +64,7 @@ export function prepareSkills(
       generatedBy: pkg.name,
       generatorVersion: pkg.version,
     };
-    files['SKILL.md'] = Buffer.from(
-      `---\n${stringifyYaml(fields)}---\n${body}`,
-    );
+    files['SKILL.md'] = Buffer.from(`---\n${stringify(fields)}---\n${body}`);
   }
   return resources;
 }
@@ -85,10 +88,11 @@ export async function packageAssets(
   root,
   { skills },
   output = resolve(root, 'dist/assets'),
+  bundleJS = build,
 ) {
   const licenses = new Map();
   async function bundle(destination, define = {}) {
-    const result = await build({
+    const result = await bundleJS({
       absWorkingDir: root,
       entryPoints: [resolve(root, destination)],
       bundle: true,
@@ -105,8 +109,15 @@ export async function packageAssets(
       legalComments: 'eof',
       logLevel: 'silent',
     });
-    for (const input of Object.keys(result.metafile.inputs)) {
-      if (!input.includes('node_modules/')) continue;
+    for (const [input, { imports }] of Object.entries(result.metafile.inputs)) {
+      if (!input.includes('node_modules/')) {
+        if (
+          TEST_PATH.test(input) ||
+          imports.some(({ path }) => /^node:test(?:\/|$)/u.test(path))
+        )
+          throw new Error('Test-only bundle input: ' + input);
+        continue;
+      }
       if (!destination.endsWith('/' + RUNTIME))
         throw new Error('Entrypoint duplicates a runtime dependency: ' + input);
       licenses.set(...licenseEntry(resolve(root, input)));
@@ -122,7 +133,7 @@ export async function packageAssets(
     for (const [path, content] of Object.entries(files)) {
       const destination = base + path;
       if (path === RUNTIME) continue;
-      if (path.endsWith('.mjs') && !path.endsWith('.test.mjs')) {
+      if (path.endsWith('.mjs')) {
         await bundle(destination, {
           __CONVENTIONS_RUNTIME__: JSON.stringify({
             caller,
@@ -158,5 +169,7 @@ export async function packageAssets(
       notices.join('\n\n'),
     );
   }
-  return readSkills(output);
+  const result = readSkills(output, disk);
+  validateProductResources(result);
+  return result;
 }

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { frontmatter, parseMarkdown } from '../lib/index.mjs';
+import {
+  frontmatter,
+  parseMarkdown,
+} from '../../../../src/helpers/markdown.mjs';
 import { reviewHash } from '../review-conventions.mjs';
 
 test('the complete before/after review example carries the real matching fingerprint', () => {

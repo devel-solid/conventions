@@ -2,7 +2,7 @@ import { checkNode, checkPnpm } from './checkout.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { PACKAGE_NAME } from '../../src/product.mjs';
+import { PACKAGE_NAME } from '../../src/helpers/product.mjs';
 
 const repo = 'devel-solid/conventions';
 const origin = 'git@github.com:' + repo + '.git';

@@ -1,7 +1,7 @@
 import { accessSync, constants, realpathSync, statSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
-import { PACKAGE_NAME } from '../../src/product.mjs';
+import { PACKAGE_NAME } from '../../src/helpers/product.mjs';
 import { components } from './release.mjs';
 
 function executable(file) {

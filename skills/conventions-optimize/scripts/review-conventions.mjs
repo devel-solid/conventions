@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { loadRuntime } from '../../../src/load-runtime.mjs';
+import { loadRuntime } from '../../../src/helpers/load-runtime.mjs';
 const {
   parseDocument,
   CONVENTION_ROOT,
@@ -20,7 +20,7 @@ const {
   decode,
   frontmatter,
   normalizeText,
-  validateResources,
+  validateConventions,
 } = await loadRuntime(import.meta.url);
 
 // Bump only when review criteria or the review fingerprint contract changes.
@@ -49,9 +49,7 @@ function inputText(input, path) {
 }
 
 function reviewInput(input, path, policy = REVIEW_POLICY_VERSION) {
-  const [item] = validateResources({
-    conventions: [{ path, text: inputText(input, path) }],
-  });
+  const [item] = validateConventions([{ path, text: inputText(input, path) }]);
   const hash = createHash('sha256')
     .update(
       JSON.stringify({ policy, path, trigger: item.trigger, body: item.body }),

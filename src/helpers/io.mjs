@@ -1,7 +1,7 @@
 import { PACKAGE_NAME, BINARY } from './product.mjs';
 import * as fs from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path/posix';
-import { randomUUID } from 'node:crypto';
+
 import {
   EngineError,
   containedPath,
@@ -27,11 +27,9 @@ export const disk = {
       throw error;
     }
   },
-  names: (path) => fs.readdirSync(path),
-  read: (path) => fs.readFileSync(path),
-  mkdir: (path) => {
-    fs.mkdirSync(path);
-  },
+  names: fs.readdirSync,
+  read: fs.readFileSync,
+  mkdir: fs.mkdirSync,
   writeExclusive: (path, content) => {
     const descriptor = fs.openSync(path, 'wx');
     try {
@@ -43,15 +41,9 @@ export const disk = {
     }
     fs.closeSync(descriptor);
   },
-  rename: (from, to) => {
-    fs.renameSync(from, to);
-  },
-  unlink: (path) => {
-    fs.unlinkSync(path);
-  },
-  rmdir: (path) => {
-    fs.rmdirSync(path);
-  },
+  rename: fs.renameSync,
+  unlink: fs.unlinkSync,
+  rmdir: fs.rmdirSync,
 };
 export function checkRoot(io, root) {
   const absolute = resolve(root);
@@ -112,10 +104,7 @@ export function assertProjectTarget(io, root) {
     current = parent;
   }
 }
-export function inspect(io, root, path, expected) {
-  return inspectPath(io, root, path, expected);
-}
-function inspectPath(io, root, path, expected, { bundled = false } = {}) {
+export function inspect(io, root, path, expected, bundled = false) {
   checkRoot(io, root);
   const normalized = relativePath(path);
   containedPath(root, normalized);
@@ -163,71 +152,25 @@ function inspectPath(io, root, path, expected, { bundled = false } = {}) {
   }
   return io.info(current);
 }
-export function walk(io, root, directory) {
-  return walkFiles(io, root, directory);
-}
-export function walkPackageFiles(io, root, directory) {
-  // Package managers may hard-link regular files to their store.
-  return walkFiles(io, root, directory, { bundled: true });
-}
-function walkFiles(io, root, directory, options) {
+export function walk(io, root, directory, bundled = false) {
   if (!inspect(io, root, directory, 'directory')) return [];
   const files = [];
   for (const name of io.names(containedPath(root, directory)).sort()) {
     const path = `${directory}/${name}`;
-    const info = inspectPath(io, root, path, undefined, options);
+    const info = inspect(io, root, path, undefined, bundled);
     if (info?.kind === 'directory')
-      files.push(...walkFiles(io, root, path, options));
+      files.push(...walk(io, root, path, bundled));
     else if (info?.kind === 'file') files.push(path);
   }
   return files;
 }
-function parents(io, root, path) {
-  const parts = relativePath(path).split('/');
-  for (let index = 1; index < parts.length; index++) {
-    const parent = parts.slice(0, index).join('/');
-    if (!inspect(io, root, parent, 'directory'))
-      io.mkdir(containedPath(root, parent));
-  }
-}
-export function createDirectory(io, root, path) {
-  if (inspect(io, root, path, 'directory')) return;
-  parents(io, root, path);
-  io.mkdir(containedPath(root, path));
-}
-function unchanged(io, root, path, previous) {
-  const exists = inspect(io, root, path, 'file');
-  const current = exists ? io.read(containedPath(root, path)) : undefined;
-  if (
-    !current !== !previous ||
-    (current &&
-      previous &&
-      (current.length !== previous.length ||
-        current.some((value, index) => value !== previous[index])))
-  )
+export function read(io, root, path) {
+  if (!inspect(io, root, path, 'file'))
     throw new EngineError(
-      'DESTINATION_CHANGED',
-      `Destination changed after preflight: ${path}. Run the command again.`,
-      3,
+      'SOURCE_MISSING',
+      `Missing source: ${path}. Verify project resources before retrying.`,
+      2,
       path,
     );
-}
-export function replaceFile(io, root, path, content, previous) {
-  unchanged(io, root, path, previous);
-  parents(io, root, path);
-  const target = containedPath(root, path);
-  const temporary = join(dirname(target), `.tmp-${randomUUID()}.tmp`);
-  let created = false;
-  try {
-    io.writeExclusive(temporary, content);
-    created = true;
-    unchanged(io, root, path, previous);
-    io.rename(temporary, target);
-  } finally {
-    if (created && io.info(temporary)) io.unlink(temporary);
-  }
-}
-export function removeFile(io, root, path, previous) {
-  unchanged(io, root, path, previous);
-  if (inspect(io, root, path, 'file')) io.unlink(containedPath(root, path));
+  return io.read(containedPath(root, path));
 }

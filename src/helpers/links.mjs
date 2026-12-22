@@ -1,77 +1,9 @@
 import { posix } from 'node:path';
-import { EngineError, exactKeys, resourceId } from './contracts.mjs';
-import { portableKey, uniquePaths } from './paths.mjs';
-import {
-  activeNodes,
-  decode,
-  frontmatter,
-  inlineTrigger,
-  parseMarkdown,
-  triggerList,
-  parseConvention,
-  validateConventionFilename,
-} from './markdown.mjs';
+import { EngineError, portableKey } from './paths.mjs';
+import { activeNodes, parseMarkdown } from './markdown.mjs';
 const fail = (code, message, path) => {
   throw new EngineError(code, message, 2, path);
 };
-export function validateSkill(files, path) {
-  if (!files['SKILL.md']) fail('SKILL_ENTRY', 'Missing SKILL.md.', path);
-  const header = frontmatter(
-    decode(files['SKILL.md'], `${path}/SKILL.md`),
-    `${path}/SKILL.md`,
-  );
-  if (!header)
-    fail(
-      'SKILL_FRONTMATTER',
-      'SKILL.md requires standard YAML frontmatter.',
-      path,
-    );
-  const f = header.fields;
-  if (
-    typeof f.name !== 'string' ||
-    typeof f.description !== 'string' ||
-    !f.name.trim() ||
-    !f.description.trim()
-  )
-    fail(
-      'SKILL_FRONTMATTER',
-      'Skill name and description must be nonempty strings.',
-      path,
-    );
-  resourceId(f.name, 'skills', path);
-  if (
-    f.metadata !== undefined &&
-    (!f.metadata ||
-      typeof f.metadata !== 'object' ||
-      Array.isArray(f.metadata) ||
-      Object.values(f.metadata).some((v) => typeof v !== 'string'))
-  )
-    fail(
-      'SKILL_METADATA',
-      'Standard skill metadata values must be strings.',
-      path,
-    );
-  exactKeys(
-    f,
-    ['name', 'description'],
-    ['license', 'compatibility', 'metadata', 'allowed-tools'],
-    path,
-  );
-  for (const key of ['license', 'compatibility', 'allowed-tools'])
-    if (f[key] !== undefined && typeof f[key] !== 'string')
-      fail('SKILL_FRONTMATTER', `${key} must be a string.`, path);
-  if (
-    f.compatibility !== undefined &&
-    (!f.compatibility.trim() || [...f.compatibility].length > 500)
-  )
-    fail(
-      'SKILL_FRONTMATTER',
-      'compatibility must be nonblank and at most 500 characters.',
-      path,
-    );
-  return { name: f.name, header };
-}
-
 function decodedLink(raw, base) {
   let value;
   try {
@@ -279,65 +211,4 @@ export function validateResourceLinks(
           path,
         );
   }
-}
-export function validateResources({ conventions = [], skills = [] }) {
-  const conventionPaths = new Set(conventions.map((c) => portableKey(c.path)));
-  const inputs = [];
-  const skillRoots = skills.map((s) => s.path);
-  const seenConventions = new Set(),
-    seenSkills = new Set();
-  for (const c of conventions) {
-    const { tree, ...parsed } = parseConvention(c.text, c.path);
-    validateConventionFilename(parsed.title, c.path);
-    const opts = {
-      kind: 'convention',
-      conventions: conventionPaths,
-      skillRoots,
-    };
-    validateResourceLinks(parsed.body, c.path, { ...opts, tree });
-    // Keep inspecting active syntax in the authored inline text as well as the
-    // rendered list, whose leading block markers may have been escaped.
-    for (const item of parsed.trigger)
-      validateResourceLinks(
-        'Discovery: ' + inlineTrigger(item),
-        'AGENTS.md',
-        opts,
-      );
-    const bullets = triggerList(parsed.trigger);
-    inputs.push({ ...parsed, bullets, path: c.path });
-    validateResourceLinks(bullets, 'AGENTS.md', opts);
-    const key = portableKey(c.path);
-    if (seenConventions.has(key))
-      fail('RESOURCE_COLLISION', `Duplicate convention ${key}.`, c.path);
-    seenConventions.add(key);
-  }
-  for (const s of skills) {
-    uniquePaths(Object.keys(s.files));
-    const parsed = validateSkill(s.files, s.path);
-    if (parsed.name !== s.id)
-      fail(
-        'SKILL_ID',
-        `Skill name ${parsed.name} does not match directory ${s.id}.`,
-        s.path,
-      );
-    for (const [relative, content] of Object.entries(s.files))
-      if (/\.(?:md|mdx)$/iu.test(relative)) {
-        const text =
-          relative === 'SKILL.md'
-            ? parsed.header.body
-            : decode(content, `${s.path}/${relative}`);
-        validateResourceLinks(text, `${s.path}/${relative}`, {
-          kind: 'skill',
-          ownRoot: s.path,
-          ownFiles: s.files,
-          conventions: conventionPaths,
-          skillRoots,
-        });
-      }
-    const key = `${s.source}:${portableKey(s.id)}`;
-    if (seenSkills.has(key))
-      fail('RESOURCE_COLLISION', `Duplicate skill ${key}.`, s.path);
-    seenSkills.add(key);
-  }
-  return inputs;
 }
