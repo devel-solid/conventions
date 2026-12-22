@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path/posix';
+import { dirname, join } from 'node:path/posix';
 import {
   PACKAGE_NAME,
   CONVENTION_ROOT,
@@ -28,7 +28,7 @@ export function readPackageResources(io, root) {
         3,
       );
     return Object.fromEntries(
-      walk(io, root, directory, true).map((path) => [
+      walk(io, root, directory, { bundled: true }).map((path) => [
         path.slice(directory.length + 1),
         io.read(containedPath(root, path)),
       ]),
@@ -40,50 +40,34 @@ export function readPackageResources(io, root) {
     ),
   };
 }
-function directoryPaths(files) {
-  const paths = new Set();
-  for (const file of files) {
-    const parts = file.split('/');
-    for (let i = 1; i < parts.length; i++)
-      paths.add(parts.slice(0, i).join('/'));
-  }
-  return paths;
-}
-function allDirectories(io, root, directory) {
-  if (!inspect(io, root, directory, 'directory')) return [];
-  const result = [];
-  for (const name of io.names(containedPath(root, directory))) {
-    const path = `${directory}/${name}`;
-    if (inspect(io, root, path)?.kind === 'directory')
-      result.push(...allDirectories(io, root, path), path);
-  }
-  return result;
-}
 function replaceTree(io, root, directory, files, effects) {
-  const expected = new Set(Object.keys(files).map((p) => `${directory}/${p}`));
-  const existingFiles = walk(io, root, directory);
-  const existingDirectories = inspect(io, root, directory, 'directory')
-    ? [...allDirectories(io, root, directory), directory]
-    : [];
-  const expectedDirectories = directoryPaths([...expected]);
-  const removedFiles = existingFiles.filter((p) => !expected.has(p));
-  const removedDirectories = existingDirectories.filter(
-    (p) => !expectedDirectories.has(p),
-  );
-  for (const path of removedFiles)
+  const directories = [];
+  const keep = new Set([directory]);
+  for (const file of Object.keys(files))
+    for (
+      let dir = dirname(directory + '/' + file);
+      !keep.has(dir);
+      dir = dirname(dir)
+    )
+      keep.add(dir);
+
+  const removed = new Set();
+  for (const path of walk(io, root, directory, { directories })) {
+    if (Object.hasOwn(files, path.slice(directory.length + 1))) continue;
+    removed.add(containedPath(root, path));
     effects.push({ path, action: 'delete', previous: read(io, root, path) });
-  for (const path of removedDirectories)
+  }
+  for (const path of directories) {
+    if (keep.has(path)) continue;
+    removed.add(containedPath(root, path));
     effects.push({ path, action: 'delete', directory: true });
-  const removed = [...removedFiles, ...removedDirectories].map((p) =>
-    containedPath(root, p),
-  );
-  const hidden = (absolute) =>
-    removed.some((p) => absolute === p || absolute.startsWith(p + '/'));
+  }
+  // Inspection stops at the first missing parent, including a retired file.
   const prospective = {
     ...io,
-    info: (absolute) => (hidden(absolute) ? undefined : io.info(absolute)),
+    info: (absolute) => (removed.has(absolute) ? undefined : io.info(absolute)),
     names: (absolute) =>
-      io.names(absolute).filter((name) => !hidden(join(absolute, name))),
+      io.names(absolute).filter((name) => !removed.has(join(absolute, name))),
   };
   for (const [relative, content] of Object.entries(files).sort(([a], [b]) =>
     a === 'SKILL.md' ? -1 : b === 'SKILL.md' ? 1 : a < b ? -1 : a > b ? 1 : 0,
@@ -174,7 +158,7 @@ export function validateSkills(skills) {
           skillRoots,
         });
       }
-    return { path: s.path, fields: parsed.header.fields };
+    return { path: s.path, ...parsed.header };
   });
 }
 
@@ -213,23 +197,22 @@ export function validateProductResources(resources, { generated = true } = {}) {
       return { id, path, files };
     });
     const headers = validateSkills(skills);
+    if (!generated) return headers;
     const versions = new Set();
-    if (generated) {
-      for (const { path, fields } of headers) {
-        if (
-          fields.license !== 'MIT' ||
-          fields.metadata?.generatedBy !== PACKAGE_NAME ||
-          !validPackageVersion(fields.metadata?.generatorVersion)
-        )
-          fail(
-            'Invalid generated operational skill provenance or license.',
-            path,
-          );
-        versions.add(fields.metadata.generatorVersion);
-      }
-      if (versions.size !== 1)
-        fail('Operational skill assets must share one generator version.');
+    for (const { path, fields } of headers) {
+      if (
+        fields.license !== 'MIT' ||
+        fields.metadata?.generatedBy !== PACKAGE_NAME ||
+        !validPackageVersion(fields.metadata?.generatorVersion)
+      )
+        fail(
+          'Invalid generated operational skill provenance or license.',
+          path,
+        );
+      versions.add(fields.metadata.generatorVersion);
     }
+    if (versions.size !== 1)
+      fail('Operational skill assets must share one generator version.');
   } catch (error) {
     if (error instanceof EngineError) fail(error.message, error.path);
     throw error;

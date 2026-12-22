@@ -112,20 +112,17 @@ export function inspect(io, root, path, expected, bundled = false) {
   const parts = normalized.split('/');
   for (let index = 0; index < parts.length; index++) {
     const part = parts[index];
-    if (io.info(current)?.kind === 'directory') {
-      const alias = io
-        .names(current)
-        .find(
-          (name) => portableKey(name) === portableKey(part) && name !== part,
-        );
-      if (alias)
-        throw new EngineError(
-          'PATH_ALIAS',
-          `Portable path alias: ${path} conflicts with ${alias}.`,
-          2,
-          path,
-        );
-    }
+    const key = portableKey(part);
+    const alias = io
+      .names(current)
+      .find((name) => name !== part && portableKey(name) === key);
+    if (alias)
+      throw new EngineError(
+        'PATH_ALIAS',
+        `Portable path alias: ${path} conflicts with ${alias}.`,
+        2,
+        path,
+      );
     current = join(current, part);
     const info = io.info(current);
     if (!info) return undefined;
@@ -149,19 +146,20 @@ export function inspect(io, root, path, expected, bundled = false) {
         2,
         path,
       );
+    if (leaf) return info;
   }
-  return io.info(current);
 }
-export function walk(io, root, directory, bundled = false) {
+export function walk(io, root, directory, options = {}) {
   if (!inspect(io, root, directory, 'directory')) return [];
   const files = [];
   for (const name of io.names(containedPath(root, directory)).sort()) {
     const path = `${directory}/${name}`;
-    const info = inspect(io, root, path, undefined, bundled);
+    const info = inspect(io, root, path, undefined, options.bundled);
     if (info?.kind === 'directory')
-      files.push(...walk(io, root, path, bundled));
+      files.push(...walk(io, root, path, options));
     else if (info?.kind === 'file') files.push(path);
   }
+  options.directories?.push(directory);
   return files;
 }
 export function read(io, root, path) {

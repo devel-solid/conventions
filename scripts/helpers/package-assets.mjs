@@ -11,10 +11,7 @@ import { dirname, resolve } from 'node:path/posix';
 import { disk, inspect, walk } from '../../src/helpers/io.mjs';
 import { build } from 'esbuild';
 import { stringify } from 'yaml';
-import {
-  validPackageVersion,
-  validateSkill,
-} from '../../src/helpers/resources.mjs';
+import { validPackageVersion } from '../../src/helpers/resources.mjs';
 import { validateProductResources } from '../../src/commands/install.mjs';
 import { containedPath } from '../../src/helpers/paths.mjs';
 
@@ -46,13 +43,12 @@ export function prepareSkills(
   io = disk,
 ) {
   const resources = readSkills(root, 'src/skills', io);
-  validateProductResources(resources, { generated: false });
+  const headers = validateProductResources(resources, { generated: false });
   if (pkg.name !== PACKAGE_NAME || !validPackageVersion(pkg.version))
     throw new Error(
       'Generator must use the actual package name and semantic version.',
     );
-  for (const [id, files] of Object.entries(resources.skills)) {
-    const { fields, body } = validateSkill(files, id).header;
+  for (const { fields, body } of headers) {
     if (
       Object.hasOwn(fields.metadata ?? {}, 'generatedBy') ||
       Object.hasOwn(fields.metadata ?? {}, 'generatorVersion')
@@ -66,7 +62,9 @@ export function prepareSkills(
       generatedBy: pkg.name,
       generatorVersion: pkg.version,
     };
-    files['SKILL.md'] = Buffer.from(`---\n${stringify(fields)}---\n${body}`);
+    resources.skills[fields.name]['SKILL.md'] = Buffer.from(
+      `---\n${stringify(fields)}---\n${body}`,
+    );
   }
   return resources;
 }

@@ -18,9 +18,10 @@ function candidate() {
   return { root, put, pkg, entries, inspect, io };
 }
 
-test('discover the public source package, rejecting installed, incomplete and aliased inputs', () => {
+test('require the exact source root and reject installed, incomplete or aliased inputs', () => {
   const { root, put, pkg, io, inspect } = candidate();
-  const read = (at = root) => validate(resolve(at, 'src'), {}, io);
+  const read = (at = root) => validate(at, {}, io);
+  assert.throws(() => read(resolve(root, 'dist')), /Missing file/);
   assert.deepEqual(read(), {
     ok: true,
     root,
