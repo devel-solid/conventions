@@ -1,0 +1,247 @@
+import {
+  BUILD_SKILL,
+  NOTICES,
+  DISTRIBUTED_SUPPORT,
+  PRODUCT_SKILLS,
+  PRODUCT_SUPPORT,
+} from '../../../src/product.mjs';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { prepareSkills } from '../../helpers/package-assets.mjs';
+import { frontmatter } from '../../../src/markdown.mjs';
+import { execute } from '../../../src/runtime.mjs';
+import { memory } from '../../../tests/unit/helpers/memory.mjs';
+import { validateProductResources } from '../../../src/resources.mjs';
+
+const pkg = { name: '@devel-solid/conventions', version: '0.6.0' };
+const entry = 'skills/conventions-write/SKILL.md';
+const source = (extra = '') =>
+  `---\nname: conventions-write\ndescription: Write useful project instructions.\n${extra}---\nBody\n`;
+
+function sources() {
+  const state = memory();
+  const { root, io, put } = state;
+  for (const id of PRODUCT_SKILLS) {
+    const path = 'skills/' + id;
+    put(path + '/SKILL.md', source().replace('conventions-write', id));
+    put(path + '/references/example.md', 'Support content\n');
+    for (const support of PRODUCT_SUPPORT[id])
+      put(
+        path + '/' + support,
+        support.endsWith('.md') ? '# Writing examples\n' : 'export {};\n',
+      );
+  }
+  return {
+    ...state,
+    prepare: (metadata = pkg) => prepareSkills(root, metadata, io),
+  };
+}
+
+test('assembly includes all declared trees and stamps derived metadata without editing sources', () => {
+  const { prepare, put, text, writes } = sources();
+  const input = source('license: MIT\nmetadata:\n  category: authoring\n');
+  put(entry, input);
+  const { skills } = prepare();
+  assert.deepEqual(Object.keys(skills), PRODUCT_SKILLS);
+  assert.equal(Object.values(skills).flatMap(Object.keys).length, 11);
+  const files = skills['conventions-write'];
+  assert.equal(
+    Buffer.from(files['references/example.md']).toString(),
+    'Support content\n',
+  );
+  const { fields } = frontmatter(files['SKILL.md'].toString(), entry);
+  assert.equal(fields.license, 'MIT');
+  assert.deepEqual(
+    { ...fields.metadata },
+    {
+      category: 'authoring',
+      generatedBy: pkg.name,
+      generatorVersion: pkg.version,
+    },
+  );
+  assert.deepEqual(prepare().skills, skills);
+  assert.equal(text(entry), input);
+  assert.deepEqual(writes, []);
+});
+
+test('reject incorrect skill identities, missing metadata and maintained stamps', () => {
+  const { prepare, put } = sources();
+  for (const content of [
+    '# Skill',
+    source().replace('conventions-write', 'wrong'),
+    source().replace('Write useful project instructions.', '""'),
+    source('license: Other\n'),
+    source('metadata:\n  generatedBy: other-tool\n'),
+    ...['"0.6.0"', 'PLACEHOLDER', '1'].map((value) =>
+      source('metadata:\n  generatorVersion: ' + value + '\n'),
+    ),
+  ]) {
+    put(entry, content);
+    assert.throws(() => prepare());
+  }
+  put(entry, source());
+  for (const invalid of [
+    { name: '@example/other-tool' },
+    { version: 'PLACEHOLDER' },
+    { version: 0.4 },
+  ])
+    assert.throws(() => prepare({ ...pkg, ...invalid }), /Generator/);
+});
+
+test('reject links, aliases, incomplete trees and undeclared resources', () => {
+  for (const flags of [{ kind: 'link' }, { nlink: 2 }]) {
+    const { prepare, put } = sources();
+    put(entry, source(), flags);
+    assert.throws(() => prepare(), /Unsafe/);
+  }
+  for (const path of [
+    'notes/guide.md',
+    'unowned.mjs',
+    'conventions-build/references/EXAMPLE.md',
+  ]) {
+    const { prepare, put } = sources();
+    put('skills/' + path, 'Unexpected file');
+    assert.throws(() => prepare(), /declared product skill|alias/);
+  }
+  const { prepare, nodes, root } = sources();
+  nodes.delete(root + '/skills/conventions-build');
+  assert.throws(() => prepare(), /declared product skill/);
+});
+
+function productResources(prepare = sources().prepare) {
+  const resources = prepare();
+  resources.skills[BUILD_SKILL][NOTICES] = Buffer.from('MIT');
+  return resources;
+}
+
+test('operational assets require complete nonempty support before installation', () => {
+  const original = productResources();
+  validateProductResources(original);
+  for (const id of PRODUCT_SKILLS)
+    for (const path of DISTRIBUTED_SUPPORT[id])
+      for (const content of [
+        undefined,
+        Buffer.alloc(0),
+        Buffer.from(' \n'),
+        Buffer.from([0xff]),
+      ]) {
+        const resources = structuredClone(original);
+        if (content === undefined) delete resources.skills[id][path];
+        else resources.skills[id][path] = content;
+        assert.throws(
+          () => validateProductResources(resources),
+          (error) =>
+            error.code === 'PACKAGE_RESOURCE' &&
+            error.exitCode === 3 &&
+            error.path.endsWith(path),
+        );
+      }
+});
+
+test('derived assets validate inventory, identity, provenance and one release version', () => {
+  const { skills } = productResources();
+  const invalid = { code: 'PACKAGE_RESOURCE', exitCode: 3 };
+  for (const incomplete of [
+    { ...skills, extra: {} },
+    { ...skills, [BUILD_SKILL]: undefined },
+  ])
+    assert.throws(
+      () => validateProductResources({ skills: incomplete }),
+      invalid,
+    );
+
+  const files = skills['conventions-write'];
+  const entry = files['SKILL.md'].toString();
+  for (const [from, to] of [
+    ['name: conventions-write', 'name: wrong'],
+    ['license: MIT', 'license: Other'],
+    ['generatedBy: "@devel-solid/conventions"', 'generatedBy: other'],
+    ['generatorVersion: 0.6.0', 'generatorVersion: invalid'],
+    ['generatorVersion: 0.6.0', 'generatorVersion: 0.7.0'],
+  ]) {
+    files['SKILL.md'] = Buffer.from(entry.replace(from, to));
+    assert.throws(() => validateProductResources({ skills }), invalid);
+  }
+});
+
+test('source and generated trees resolve transitive example links before writes', () => {
+  const { put, prepare, writes } = sources();
+  const base = 'skills/conventions-write/references/';
+  put(
+    base + 'writing-examples.md',
+    '# Examples\n\n[Analysis](cases/analysis.md)\n',
+  );
+  put(
+    base + 'cases/analysis.md',
+    '# Analysis\n\n[Corrected](corrected/example.md)\n',
+  );
+  const missing = {
+    code: 'PACKAGE_RESOURCE',
+    path: /cases\/analysis.md$/,
+    message: /corrected\/example.md/,
+  };
+  assert.throws(() => prepare(), missing);
+  assert.equal(writes.length, 0);
+  put(base + 'cases/corrected/example.md', '# Complete example\n');
+  const resources = productResources(prepare);
+  validateProductResources(resources);
+  delete resources.skills['conventions-write'][
+    'references/cases/corrected/example.md'
+  ];
+  assert.throws(() => validateProductResources(resources), missing);
+});
+
+function install({ root, io }, resources) {
+  return execute('install', { repoRoot: root }, { io, resources });
+}
+
+test('install rejects missing transitive support before any project writes', async () => {
+  const resources = productResources();
+  resources.skills['conventions-write']['references/writing-examples.md'] =
+    Buffer.from('# Examples\n\n[Missing](cases/corrected.md)\n');
+
+  const state = memory({
+    'AGENTS.md': '# Existing instructions\r\n',
+    '.conventions/draft.md': '# Invalid authored draft preserved\n',
+    '.agents/skills/conventions-build/SKILL.md':
+      resources.skills['conventions-build']['SKILL.md'],
+  });
+  const response = await install(state, resources);
+  assert.equal(response.exitCode, 3);
+  assert.equal(response.result.diagnostics[0].code, 'PACKAGE_RESOURCE');
+  assert.deepEqual(response.result.changes, []);
+  assert.equal(state.writes.length, 0);
+  assert.equal(state.text('AGENTS.md'), '# Existing instructions\r\n');
+  assert.equal(
+    state.text('.conventions/draft.md'),
+    '# Invalid authored draft preserved\n',
+  );
+});
+
+test('installation requires the refactoring filter and preserves existing convention review receipts', async () => {
+  const resources = productResources();
+  const path = '.conventions/test-focus.md';
+  const authored = `---\r\ntrigger:\r\n  - Read when defining tests.\r\nreviewedHash: '${'a'.repeat(64)}'\r\n---\r\n# Test focus\r\n\r\nOne behavior per test.\r\n`;
+  const legacyPath = '.conventions/legacy-focus.md';
+  const legacy = authored
+    .replace('trigger:\r\n  - ', 'trigger: ')
+    .replace('# Test focus', '# Legacy focus');
+  const state = memory({ [path]: authored, [legacyPath]: legacy });
+  const response = await install(state, resources);
+  assert.equal(response.exitCode, 0);
+  assert.equal(state.text(path), authored);
+  // Installation preserves legacy authored bytes; only build validation rejects them.
+  assert.equal(state.text(legacyPath), legacy);
+  const filter = 'scripts/review-conventions.mjs';
+  const installed = '.agents/skills/conventions-optimize/' + filter;
+  assert.ok(
+    response.result.changes.some((change) => change.path === installed),
+  );
+  delete resources.skills['conventions-optimize'][filter];
+  const before = state.writes.length;
+  const rejected = await install(state, resources);
+  assert.equal(rejected.exitCode, 3);
+  assert.equal(state.writes.length, before);
+  assert.equal(state.text(path), authored);
+  assert.equal(state.text(legacyPath), legacy);
+});

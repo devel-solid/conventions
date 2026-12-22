@@ -15,6 +15,6 @@ trigger:
 
 - Choose the highest impact across the PR. Internal work and compatible fixes receive a patch, compatible product additions receive a minor and breaking product changes receive a major in production. Local checks and individual commits require no version change.
 
-- Preserve immutable published package versions, tags, and history. Beta status does not permit overwriting an existing release or deleting authored inputs. Choose unused release identities from actual current state. For Conventions, use annotated `conventions-v<version>` tags bound to the reviewed archive integrity. Verify the published bytes before switching the host CLI.
+- Preserve immutable published package versions, tags, and history. Beta status does not permit overwriting an existing release or deleting authored inputs. Choose unused release identities from actual current state. Bind annotated `conventions-v<version>` tags to the integrated commit, archive integrity, PR revisions, validation attempt and artifact identity. Confirm the published bytes before updating the global CLI. Preserve a current or newer installation. A local update failure leaves the verified release intact.
 
 For example, a documentation update alone takes a patch. Delivering it together with a new optional CLI flag takes one minor release. If the same PR also removes a supported flag, the removal determines the major release even if the other commits are internal.

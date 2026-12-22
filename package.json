@@ -1,6 +1,6 @@
 {
   "name": "@devel-solid/conventions",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "Install skills for authoring and refactoring conventions and generating a project AGENTS.md index.",
   "license": "MIT",
   "repository": {
@@ -8,7 +8,6 @@
     "url": "git+https://github.com/devel-solid/conventions.git"
   },
   "homepage": "https://github.com/devel-solid/conventions#readme",
-  "bugs": "https://github.com/devel-solid/conventions/issues",
   "type": "module",
   "bin": {
     "conventions": "dist/cli.js"
@@ -23,16 +22,34 @@
     "access": "public"
   },
   "scripts": {
-    "build": "node scripts/clean-dist.mjs && tsc && node scripts/package-assets.mjs",
-    "dogfood": "pnpm run build && node dist/cli.js install --repo-root . && node .agents/skills/conventions-build/scripts/build-agents.mjs sync --repo-root .",
-    "typecheck": "tsc --noEmit",
-    "format": "prettier --write src skills scripts tests/unit package.json pnpm-workspace.yaml tsconfig.json .conventions README.md CONTRIBUTING.md \"docs/**/*.md\" \".github/workflows/*.yml\" \".agents/skills/conventions-publish/**/*\"",
-    "format:check": "prettier --check src skills scripts tests/unit package.json pnpm-workspace.yaml tsconfig.json .conventions README.md CONTRIBUTING.md \"docs/**/*.md\" \".github/workflows/*.yml\" \".agents/skills/conventions-publish/**/*\"",
-    "test": "tsc && node scripts/test.mjs",
-    "check:resources": "node scripts/check-resources.mjs",
-    "check": "pnpm run typecheck && pnpm run format:check && pnpm test && pnpm run check:resources",
-    "setup": "node scripts/setup.mjs",
-    "prepack": "pnpm run build"
+    "dev:setup": "node scripts/run.mjs",
+    "dev:verify-tools": "node scripts/run.mjs",
+    "dev:build": "node scripts/run.mjs",
+    "dev:dogfood": "node scripts/run.mjs",
+    "dev:typecheck": "node scripts/run.mjs",
+    "dev:format": "node scripts/run.mjs",
+    "dev:format-check": "node scripts/run.mjs",
+    "dev:test": "node scripts/run.mjs",
+    "dev:check-resources": "node scripts/run.mjs",
+    "dev:check": "node scripts/run.mjs",
+    "git:pre-push": "node scripts/run.mjs",
+    "ci:version": "node scripts/run.mjs",
+    "ci:inspect": "node scripts/run.mjs",
+    "ci:plan": "node scripts/run.mjs",
+    "ci:prepare": "node scripts/run.mjs",
+    "ci:upload": "node scripts/run.mjs",
+    "ci:verify": "node scripts/run.mjs",
+    "ci:confirm": "node scripts/run.mjs",
+    "publish:start": "node scripts/run.mjs",
+    "publish:watch": "node scripts/run.mjs",
+    "publish:merge-check": "node scripts/run.mjs",
+    "publish:versions": "node scripts/run.mjs",
+    "publish:check-version": "node scripts/run.mjs",
+    "publish:prepare": "node scripts/run.mjs",
+    "publish:verify": "node scripts/run.mjs",
+    "publish:cleanup": "node scripts/run.mjs",
+    "publish:host": "node scripts/run.mjs",
+    "prepack": "pnpm run dev:build"
   },
   "os": [
     "linux",

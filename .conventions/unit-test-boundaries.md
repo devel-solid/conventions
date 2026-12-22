@@ -1,14 +1,14 @@
 ---
 trigger:
-  - Read when adding or modifying versioned automated tests or choosing their location.
+  - Read when adding or moving product, helper or command tests.
   - Read when selecting test boundaries, injected adapters, or fixtures for filesystem, Git, npm, and archive behavior.
   - Read when considering subprocess, installation, network, integration, or end-to-end coverage.
 ---
 
 # Unit test boundaries
 
-- Version only lightweight unit tests under each applicable `tests/unit/`. Exercise parsers, renderers, planners, and injected filesystem/Git/npm boundaries with small inputs. Do not add subprocess, CLI/Git/npm, network, installation, disposable-project, integration, or end-to-end test suites, including opt-in variants.
+Keep lightweight product units in `tests/unit/` and direct helper units in `scripts/tests/helpers/`. Use small inputs and injected adapters. For example, supply archive bytes to a parser or model an incomplete installation in memory. Never spawn tools or run a disposable installation for these units.
 
-Use injected adapters for lightweight unit tests rather than invoking the live dependency.
+Only repository command tests in `scripts/tests/commands/<namespace>/` may use subprocesses. Exercise the registered package script with isolated fixtures, controlled environment and fake external tools. Check observable output, status and side effects. For example, simulate failed validation and assert that the pre-push hook blocks the update. Never import commands, recurse into the full gate or touch the developer's checkout.
 
-For example, an in-memory installation planner can start with two recognized skill trees and assert that install restores the third while preserving authored bytes. Spawning npm to install a disposable project would test a different boundary and is not a versioned unit test. Archive fixtures may be small byte buffers supplied to the archive parser.
+Exclude live CLI, Git and npm operations, network, installation, delivery, integration and end-to-end suites, including opt-in variants.
