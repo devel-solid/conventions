@@ -12,7 +12,7 @@ import { memory } from '../../../src/tests/helpers/memory.mjs';
 import { validateProductResources } from '../../../src/commands/install.mjs';
 
 const pkg = { name: '@devel-solid/conventions', version: '0.6.0' };
-const entry = 'skills/conventions-write/SKILL.md';
+const entry = 'src/skills/conventions-write/SKILL.md';
 const invalid = { code: 'PACKAGE_RESOURCE', exitCode: 3 };
 const support = (id) =>
   DISTRIBUTED_SUPPORT[id].filter((file) => file !== NOTICES);
@@ -23,7 +23,7 @@ function sources() {
   const state = memory();
   const { root, io, put } = state;
   for (const id of PRODUCT_SKILLS) {
-    const path = 'skills/' + id;
+    const path = 'src/skills/' + id;
     put(path + '/SKILL.md', source().replace('conventions-write', id));
     put(path + '/references/example.md', 'Support content\n');
     for (const file of support(id)) put(path + '/' + file, 'Support\n');
@@ -38,8 +38,7 @@ test('assembly includes all declared trees and stamps derived metadata without e
   const { prepare, put, text, writes } = sources();
   const input = source('license: MIT\nmetadata:\n  category: authoring\n');
   put(entry, input);
-  put('skills/conventions-write/scripts/tests/sample.test.mjs', 'test');
-  put('skills/conventions-write/scripts/tests/nested/data.json', '{}');
+  put('src/tests/skills/conventions-write/example.test.mjs', 'test');
   const { skills } = prepare();
   assert.deepEqual(Object.keys(skills), PRODUCT_SKILLS);
   for (const id of PRODUCT_SKILLS)
@@ -65,8 +64,16 @@ test('assembly includes all declared trees and stamps derived metadata without e
   assert.deepEqual(prepare().skills, skills);
   assert.equal(text(entry), input);
   assert.deepEqual(writes, []);
-  put('skills/conventions-write/scripts/stray.test.mjs', 'test');
-  assert.throws(prepare, /stray\.test\.mjs/);
+  for (const file of [
+    'stray.test.mjs',
+    'tests/nested/data.json',
+    'tests/sample.test.mjs',
+  ]) {
+    const bad = sources();
+    const path = 'src/skills/conventions-write/scripts/' + file;
+    bad.put(path, 'test');
+    assert.throws(bad.prepare, { message: 'Unexpected test support: ' + path });
+  }
 });
 
 test('bundling rejects test modules and imports in production code', async () => {
@@ -75,7 +82,10 @@ test('bundling rejects test modules and imports in production code', async () =>
     ['src/tests/data.mjs', []],
     ['src/bad.mjs', [{ path: 'node:test' }]],
   ]) {
-    const inputs = { [file]: { imports } };
+    const inputs = {
+      'src/helpers/shared.mjs': { imports: [{ path: file }] },
+      [file]: { imports },
+    };
     await assert.rejects(
       packageAssets(root, prepare(), root, () => ({ metafile: { inputs } })),
       { message: 'Test-only bundle input: ' + file },
@@ -119,11 +129,11 @@ test('reject links, aliases, incomplete trees and undeclared resources', () => {
     'conventions-build/references/EXAMPLE.md',
   ]) {
     const { prepare, put } = sources();
-    put('skills/' + path, 'Unexpected file');
+    put('src/skills/' + path, 'Unexpected file');
     assert.throws(prepare, /declared product skill|alias/);
   }
   const { prepare, nodes, root } = sources();
-  nodes.delete(root + '/skills/conventions-build');
+  nodes.delete(root + '/src/skills/conventions-build');
   assert.throws(prepare, /declared product skill/);
 });
 
@@ -182,7 +192,7 @@ test('derived assets validate inventory, identity, provenance and one release ve
 
 test('source and generated trees resolve transitive example links before writes', () => {
   const { put, prepare, writes } = sources();
-  const base = 'skills/conventions-write/references/';
+  const base = 'src/skills/conventions-write/references/';
   put(
     base + 'writing-examples.md',
     '# Examples\n\n[Analysis](cases/analysis.md)\n',

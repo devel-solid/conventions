@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parsers } from 'prettier/plugins/babel';
 import { disk, walk } from '../../../src/helpers/io.mjs';
 import { parseMarkdown } from '../../../src/helpers/markdown.mjs';
-import { PRODUCT_SKILLS } from '../../../src/helpers/product.mjs';
+import { PRODUCT_SKILLS, TEST_PATH } from '../../../src/helpers/product.mjs';
 import { parse } from 'yaml';
 import { commandPath, localSkills } from '../../helpers/catalog.mjs';
 import { run } from '../../helpers/run.mjs';
@@ -106,20 +106,24 @@ function checkCall(node, file, at) {
     invocation(program.value, at);
 }
 
+const skills = PRODUCT_SKILLS.map((name) => 'src/skills/' + name + '/');
 function inspectModule(file) {
-  const script = file.startsWith('scripts/'),
-    skill = file.startsWith('skills/');
-  const test = /^(scripts\/tests|src\/tests\/(cli|commands|helpers))\//.test(
-    file,
-  );
+  const script = file.startsWith('scripts/');
+  const skill = skills.find((root) => file.startsWith(root));
+  const test =
+    /^(scripts\/tests|src\/tests\/(cli|commands|helpers|skills))\//.test(file);
   const helper = helperPath.test(file);
   const runner = file === 'scripts/run.mjs',
     automation = script && !test;
+  const skillScripts = skill && skill + 'scripts/';
+  if (skill && file.endsWith('.md') && !TEST_PATH.test(file)) return;
   assert(
     file.endsWith('.mjs') &&
       (test ||
-        (!(file.includes('/tests/') || file.endsWith('.test.mjs')) &&
-          (skill || runner || helper || commands.delete(file)))),
+        (!TEST_PATH.test(file) &&
+          (skillScripts
+            ? file.startsWith(skillScripts)
+            : runner || helper || commands.delete(file)))),
     file + ' missing package entry or unexpected file',
   );
   let tree;
@@ -172,7 +176,7 @@ function inspectModule(file) {
         'src/helpers/load-runtime.mjs#loadRuntime'
     ) {
       assert(node.id.properties, at + ' destructure runtime bindings');
-      const runtime = file.replace(/[^/]+$/, 'lib/index.mjs');
+      const runtime = skillScripts + 'lib/index.mjs';
       for (const { key, value } of node.id.properties)
         imports.set(value.name, runtime + '#' + key.name);
     }
@@ -191,10 +195,10 @@ function inspectModule(file) {
       fileURLToPath(new URL(source.value, pathToFileURL(file))),
     );
     const forbidden = at + ' forbidden import ' + path;
-    const allowed =
-      path.startsWith('src/') ||
-      (script && path.startsWith('scripts/helpers/')) ||
-      (skill && path.startsWith(file.split('/scripts/')[0] + '/scripts/'));
+    const allowed = path.startsWith('src/skills/')
+      ? test || (skillScripts && path.startsWith(skillScripts))
+      : path.startsWith('src/') ||
+        (script && path.startsWith('scripts/helpers/'));
     const fixture = script
       ? /^(scripts\/tests|src\/tests\/helpers)\//
       : /^src\/tests\//;
@@ -234,10 +238,8 @@ function inspectModule(file) {
       uses.push([file, key]);
 }
 
+assert(!disk.info('skills'), 'Move skills/ to src/skills/');
 for (const file of [...files('scripts'), ...files('src')]) inspectModule(file);
-for (const name of PRODUCT_SKILLS)
-  for (const file of files('skills/' + name + '/scripts'))
-    if (file.endsWith('.mjs') && !file.includes('/tests/')) inspectModule(file);
 assert(!commands.size, 'Missing commands ' + [...commands].join(', '));
 // Follow named bindings through runtime and barrel exports. Count only the final caller.
 for (let [file, key] of uses) {

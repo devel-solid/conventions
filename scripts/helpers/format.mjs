@@ -5,7 +5,6 @@ export function format(flag) {
   run('prettier', [
     flag,
     'src',
-    'skills',
     'scripts',
     'package.json',
     'pnpm-workspace.yaml',

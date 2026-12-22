@@ -18,21 +18,23 @@ import {
 import { validateProductResources } from '../../src/commands/install.mjs';
 import { containedPath } from '../../src/helpers/paths.mjs';
 
-function readSkills(root, io, source = false) {
+function readSkills(root, base, io = disk) {
   if (
-    !inspect(io, root, 'skills', 'directory') ||
-    io.names(resolve(root, 'skills')).sort().join('\n') !==
+    !inspect(io, root, base, 'directory') ||
+    io.names(resolve(root, base)).sort().join('\n') !==
       [...PRODUCT_SKILLS].sort().join('\n')
   )
     throw new Error('Expected exactly the declared product skill directories.');
   const skills = {};
   for (const id of PRODUCT_SKILLS) {
-    const directory = `skills/${id}`;
+    const directory = base + '/' + id;
     const files = (skills[id] = Object.create(null));
     for (const path of walk(io, root, directory)) {
-      const file = path.slice(directory.length + 1);
-      if (source && file.startsWith('scripts/tests/')) continue;
-      files[file] = io.read(containedPath(root, path));
+      if (TEST_PATH.test(path))
+        throw new Error('Unexpected test support: ' + path);
+      files[path.slice(directory.length + 1)] = io.read(
+        containedPath(root, path),
+      );
     }
   }
   return { skills };
@@ -43,7 +45,7 @@ export function prepareSkills(
   pkg = JSON.parse(fs.readFileSync(resolve(root, 'package.json'), 'utf8')),
   io = disk,
 ) {
-  const resources = readSkills(root, io, true);
+  const resources = readSkills(root, 'src/skills', io);
   validateProductResources(resources, { generated: false });
   if (pkg.name !== PACKAGE_NAME || !validPackageVersion(pkg.version))
     throw new Error(
@@ -94,7 +96,7 @@ export async function packageAssets(
   async function bundle(destination, define = {}) {
     const result = await bundleJS({
       absWorkingDir: root,
-      entryPoints: [resolve(root, destination)],
+      entryPoints: [resolve(root, 'src', destination)],
       bundle: true,
       platform: 'node',
       format: 'esm',
@@ -169,7 +171,7 @@ export async function packageAssets(
       notices.join('\n\n'),
     );
   }
-  const result = readSkills(output, disk);
+  const result = readSkills(output, 'skills');
   validateProductResources(result);
   return result;
 }
