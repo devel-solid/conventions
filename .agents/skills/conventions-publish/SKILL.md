@@ -1,98 +1,77 @@
 ---
 name: conventions-publish
-description: Prepare, deliver or resume changes to main in devel-solid/conventions. Verify the npm release from GitHub Actions, update the publisher's global CLI and clean up the dedicated branch.
+description: Preview, prepare, deliver or resume a release of devel-solid/conventions through a protected PR and verify the package published by GitHub Actions. Update the global CLI and clean up the dedicated branch after delivery.
 ---
 
 # Publish Conventions
 
-Every merge to `main` publishes one version, including internal changes. One authorized delivery request covers preparation, PR, merge, npm verification, automatic global CLI update on the publishing machine and branch cleanup. If the request forbids publication, explain the conflict and stop before delivery. A branch, manifest or open PR grants no authority. Keep previews read-only. Local preparation and verification alone leave the global CLI unchanged. Leave consumer projects untouched.
+Every merge to `main` publishes one version, including internal changes. If the request forbids publication, stop before delivery. A branch, manifest or open PR grants no authority. Authorized delivery includes updating the global CLI on the publishing machine and cleaning up the dedicated branch after verification. Keep preview, local preparation and verification alone free of these effects. Leave consumer projects untouched.
 
 ## Start or resume
 
-Set `PUBLISH_SKILL` to this skill's resolved directory. From the Git root run [preflight](scripts/preflight.mjs) before writes on every invocation. For preview or local release preparation substitute `local` for `start`.
+Work at the Git root. Use native Git over SSH in a terminal, authenticated `gh` for GitHub and pnpm for package operations. Never collect credentials, switch accounts, install prerequisites, change settings or bypass hooks or protections.
 
 ```sh
 export GH_HOST=github.com GH_REPO=devel-solid/conventions GH_PROMPT_DISABLED=1
-node "$PUBLISH_SKILL/scripts/preflight.mjs" start
 ```
 
-Use authenticated `gh` exclusively for GitHub, native Git over SSH in a terminal for source control and pnpm for package operations. Stop on failed prerequisites. Never collect credentials, switch accounts, install prerequisites, change settings or bypass hooks or protections.
+- For preview or local preparation, obtain `BASE_SHA` from `git ls-remote --exit-code origin refs/heads/main`. Go to candidate selection. Keep previews read-only and report missing history without fetching.
+- For delivery, run `pnpm run publish:start` before writes. Compare local changes, staging and commits with the returned branch, PR and run evidence. Query missing history with `gh`. Stop on failed prerequisites. Use the remote main SHA as `BASE_SHA` for new work. Fetch needed revisions from the verified origin and confirm full SHAs.
+- Resume at the first unfinished step. Leave a closed unmerged PR closed. For a merged PR go directly to verification with the original branch, base, head and version. Never bump again after losing a response.
 
-Compare local edits, staging, untracked files and commits with the returned branch, PR and run evidence. Query missing history with `gh`. Resume at the first unfinished step.
+Before delivery require strict main protection, immutable release tags and the GitHub environment `npm` restricted to main. Check tag rules and environment with `gh api`. Use established npm Trusted Publishing. For setup, binding changes or publishing authentication failures, confirm direct public registry publication from `devel-solid/conventions`, `publish.yml`, environment `npm`. Never upload or create release tags locally.
 
-- A closed unmerged PR ends the attempt. Leave it closed.
-- For a merged PR go directly to verification using the original base, head, version and branch. If only cleanup remains, resume that step. Never bump again after losing a response.
-- For a new or open PR, use the current remote main SHA as `BASE_SHA`. Fetch needed revisions from the verified origin for delivery and confirm full SHAs against the remote. In previews report missing evidence without fetching.
+## Select and prepare one version
 
-Before delivery preparation require effective main protections, release tags protected against updates and deletion, and the GitHub environment `npm` restricted to main. Use `gh api` to check the tag rules and environment. Use established npm Trusted Publishing without a browser or local npm login. Only on setup, binding or permission changes, or publishing authentication failure, confirm direct public registry publication from `devel-solid/conventions`, `publish.yml`, environment `npm`. Stop on missing controls. Never upload or create release tags locally.
-
-## Prepare one candidate
-
-1. Run the [version diagnostic](scripts/versions.mjs) before preparation. Append the exact target if specified or already prepared.
-
-   ```sh
-   node "$PUBLISH_SKILL/scripts/versions.mjs" "$BASE_SHA"
-   ```
-
-   Require npm latest, its annotated tag and integrity, and successful publication evidence for this exact base. Reconcile any incomplete release first. Review the branch and pending diffs, including the public CLI, installed inventory and managed replacement. Select the highest impact across the PR. Use patch for internal work or compatible fixes, minor for compatible additions and major for breaking product changes. Keep major zero in beta until promotion is requested. Honor an explicit compatible target. Require an available numeric `VERSION` above main and npm latest, unused in npm and remote tags.
-
-2. For a preview, report the scope and version without writes. For an already prepared candidate use `node "$PUBLISH_SKILL/scripts/validate.mjs" preview "$BASE_SHA" "$VERSION"`. Stop here for previews.
-3. Isolate unrelated work and staging without discarding them. Stop if the combined candidate, including all non-ignored files, cannot be isolated. Reuse a dedicated branch or create one from current main in this repository. Record ownership.
-4. Run `openspec list --json` and verify the project root before cleanup or versioning. Stop on lookup failure. Match the diff and commits against proposals, specs and tasks. Select only clearly related completed changes. If none match, continue without deletion. Resolve ambiguity before deleting anything. Inspect every selected tree, including hidden, ignored, staged and untracked files. Require canonical direct children of the changes root. Reject the whole batch on links, aliases, escapes or unrelated contents. Record the paths, recheck each tree and remove only those directories without archiving. After interruption report removals and recheck remaining paths.
-5. Run `pnpm version "$VERSION" --no-git-tag-version --no-git-checks` once. Reuse a matching version on resume. Preserve unrelated pins and the lockfile graph. Run the [version check](scripts/check-version.mjs) and [validation](scripts/validate.mjs) on the combined work. For local release preparation substitute `local` for `check`, report the diff and stop before committing.
-
-   ```sh
-   node "$PUBLISH_SKILL/scripts/check-version.mjs" "$BASE_SHA" worktree "$VERSION"
-   node "$PUBLISH_SKILL/scripts/validate.mjs" check "$BASE_SHA" "$VERSION"
-   ```
-
-   Validation refreshes generated resources and runs the full local check once. On failure withhold commits and push, repair within scope and revalidate the same version. Never edit managed copies manually.
+1. Run `pnpm run publish:versions "$BASE_SHA"`. Append `"$VERSION"` for an explicit or prepared target. Require a successful publication at this base with matching npm latest, tag and integrity. Reconcile incomplete delivery first.
+2. Review commits, pending changes, public CLI, installed inventory and managed replacement. Select the highest impact across the PR. Use patch for internal work or compatible fixes, minor for compatible additions and major for breaking product changes. Keep major zero in beta until promotion is requested. Honor a compatible explicit target. Require an available numeric version above main and npm latest, unused in npm and remote tags.
+3. For preview, report the scope, target and whether the worktree already matches it. Stop without writes.
+4. Isolate unrelated changes and staging without discarding them. For delivery use a dedicated branch from current main in this repository and record its ownership. Stop if scope or ownership is unclear.
+5. Run `pnpm version "$VERSION" --no-git-tag-version --no-git-checks` once, skipping it when `worktreeMatchesTarget` is true. Preserve unrelated pins and the lockfile graph. Run `pnpm run publish:prepare "$BASE_SHA" "$VERSION"` to check the version, refresh generated resources and validate. On failure repair within scope and revalidate the same version. Never edit managed copies manually. For local preparation report the diff and stop before committing.
 
 ## Deliver through one protected PR
 
-1. Review the validated tree, including removals and generated files. Commit only that scope, one commit per separable change. Refresh main and confirm the combined tree matches validation. Record the full `HEAD_SHA`, version and destination. Check an existing PR head with the same version command before reusing it.
+1. Review the complete diff and commit only the validated scope, one commit per separable change. Require a clean checkout, the dedicated branch, the verified SSH origin and an active project hook. Refresh main and stop if it moved. Record the full `HEAD_SHA`. Check the committed version before pushing or reusing an existing PR. Push only the reviewed revision. The hook runs the full check again.
 
    ```sh
-   node "$PUBLISH_SKILL/scripts/check-version.mjs" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
-   node "$PUBLISH_SKILL/scripts/validate.mjs" push "$RECEIPT" "$HEAD_SHA"
+   pnpm run publish:check-version "$BASE_SHA" "$HEAD_SHA" "$VERSION"
+   git push origin "$HEAD_SHA:refs/heads/$BRANCH"
    ```
 
-   Use the single-use receipt from this check within 15 minutes. If interrupted before push, run `node "$PUBLISH_SKILL/scripts/validate.mjs" discard "$RECEIPT"`. Validate again on resume. Never force-push. Inspect the remote tip after an uncertain push before retrying.
+   Never push main or force-push. After an uncertain push inspect the remote tip before retrying.
 
-2. Find the matching PR with `gh pr list --base main --head "$BRANCH" --state all`. Reuse it or use `gh pr create --draft --base main --head "$BRANCH"` with a title and body describing the version and automatic npm publication. Run `gh pr ready "$PR"` when complete. Require current successful checks and reviews. Recheck availability and merge eligibility just before merge.
+2. Find the matching PR with `gh pr list --base main --head "$BRANCH" --state all`. Reuse it or use `gh pr create --draft --base main --head "$BRANCH"` with the version and automatic npm publication in its description. Run `gh pr ready "$PR"` when complete. Require current checks and reviews. Recheck availability and eligibility immediately before merging.
 
    ```sh
-   node "$PUBLISH_SKILL/scripts/preflight.mjs" watch "$PR" "$BASE_SHA" "$HEAD_SHA"
-   node "$PUBLISH_SKILL/scripts/versions.mjs" "$BASE_SHA" "$VERSION"
-   node "$PUBLISH_SKILL/scripts/preflight.mjs" merge "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
+   pnpm run publish:watch "$PR" "$BASE_SHA" "$HEAD_SHA"
+   pnpm run publish:versions "$BASE_SHA" "$VERSION"
+   pnpm run publish:merge-check "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
    ```
 
-3. Record the matching run and attempt. Require the inspected archive for this revision. Check expiry with `gh api` on delayed PRs. For missing or expired artifacts, suspend merge and rerun full validation while open. Retry only transient failures on the same revision. Merge as soon as eligible using `gh pr merge "$PR" --match-head-commit "$HEAD_SHA" --merge` where permitted. Omit `--delete-branch`. Allow `--auto` only after these checks and under exclusive control of branch updates.
-4. Monitor closure, branch movement and disabled auto-merge. On base or head changes suspend auto-merge, reassess scope and version, and repeat affected checks in the same PR. Stop for unexpected work, unresolved conflicts or a conflicting explicit target. Confirm the intended merge and integrated SHA with `gh pr view "$PR" --json state,mergedAt,mergeCommit,headRefName,headRefOid,baseRefName`.
+3. Record the validation run and attempt. Require the inspected archive for this revision. Check expiry with `gh api` on delayed PRs. For missing or expired artifacts, suspend merge and rerun full validation while open. Merge when eligible using `gh pr merge "$PR" --match-head-commit "$HEAD_SHA" --merge`. Omit `--delete-branch`. Allow `--auto` only after these checks and under exclusive control of branch updates.
+4. Monitor closure, branch movement and disabled auto-merge. On base or head changes suspend auto-merge, reassess scope and version, and repeat affected checks in the same PR. Stop for unexpected work, unresolved conflicts or a conflicting explicit target.
 
 ## Verify delivery, update the CLI and clean up
 
-Fetch main from the verified origin. Run [cleanup](scripts/cleanup.mjs) once for the dedicated branch. It verifies the publication job, PR artifact, annotated tag and npm bytes before any local update or branch deletion. For a read-only preview use `plan` instead of `apply`.
+Fetch main from the verified origin. For an owned, dedicated branch run the following once with the original release identifiers. The command verifies the publication attempt, PR artifact, annotated tag and npm integrity before updating the CLI and cleaning up branches.
 
 ```sh
-node "$PUBLISH_SKILL/scripts/cleanup.mjs" apply "$BRANCH" "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
+CONVENTIONS_HOST_PATH="$PATH" pnpm --silent run publish:cleanup "$BRANCH" "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
 ```
 
-The [host update](scripts/host-cli.mjs) uses global pnpm to install the exact verified version and checks `conventions --version` on the original PATH. It preserves a current or newer CLI. A local failure leaves npm success intact and allows safe branch cleanup to proceed.
+Pass the original PATH before pnpm adds project binaries. Install the exact verified version and check `conventions --version` on that PATH. Preserve a current or newer CLI. A failed local update leaves npm success intact and allows safe branch cleanup to proceed.
 
-When only the CLI update remains or branch ownership is uncertain, use the original release identifiers to verify delivery and update the host without branch changes. A branch prefix alone cannot establish ownership.
+If branch ownership is uncertain or only the CLI update remains, verify delivery and update the host without touching branches. A branch prefix alone cannot establish ownership.
 
 ```sh
-node "$PUBLISH_SKILL/scripts/cleanup.mjs" host "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
+CONVENTIONS_HOST_PATH="$PATH" pnpm --silent run publish:host "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
 ```
 
-For verification alone use [outcome](scripts/outcome.mjs) via `node "$PUBLISH_SKILL/scripts/outcome.mjs" "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"`.
-
-Report the PR, validation run and attempt, artifact ID, merge SHA, delivery run and attempt, tag, integrity and npm version. Report the host status, executable, target and observed version separately from both branch results. Avoid duplicate log review or downloads on success.
+For verification alone run `pnpm run publish:verify "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"`. Report PR, validation run and attempt, artifact ID, merge SHA, publication run and attempt, tag, integrity and npm version. Report CLI status, executable, target, observed version and each branch result separately. Missing or conflicting evidence blocks confirmation. Never change a historical tag to add evidence.
 
 ## Recover the same release
 
-- PR and main workflow discovery wait up to two minutes. On timeout or disconnection reconcile the revision, run ID and attempt. Resume observation. Never query npm or start another run during an active upload.
-- After a terminal result, investigate missing evidence. A skipped job, tag or upload exit code alone cannot prove delivery. If npm may have accepted the upload, retry only reads. Use the [read-only verifier](scripts/verify-published.mjs) from the exact candidate root with `RELEASE_VERSION`, the inspected `RELEASE_INTEGRITY` and `PNPM_CONFIG_REGISTRY=https://registry.npmjs.org/`. A temporary 404 cannot authorize another upload. Local checks cannot replace missing provenance.
+- Discovery waits up to two minutes. On timeout or disconnection reconcile the revision, run ID and attempt. Resume observation. Never query npm or start another run during an active upload.
+- After a terminal result, investigate missing evidence. A skipped job, tag or upload exit code alone cannot prove delivery. If npm may have accepted the upload, retry only reads. Run `pnpm run ci:verify` from the exact candidate root with `RELEASE_VERSION`, the inspected `RELEASE_INTEGRITY` and `PNPM_CONFIG_REGISTRY=https://registry.npmjs.org/`. If dependencies are absent, set `PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false` for this command only. A temporary 404 cannot authorize another upload. Local checks cannot replace missing provenance.
 - Retry transient failures up to twice with backoff using `gh run rerun <id>` only after confirming registry absence and proving every prior attempt either never uploaded or was explicitly rejected. Resolve authentication failures first. Preserve the integrated SHA, version, artifact and tag identity. Never rebuild, move a tag or repeat PR validation after merge.
-- On failure report completed effects, the failed check and safe resume point. Preserve branches until delivery is verified. For a failed CLI update, report the local cause and resume with `host` once cleanup is complete. For pending branch cleanup resume with `apply`. Never repeat publication to repair either step.
+- On failure report completed effects, the failed check and the safe resume point. Resume pending branch work with `publish:cleanup` or retry only the CLI update with `publish:host`. Never repeat publication to repair either step.

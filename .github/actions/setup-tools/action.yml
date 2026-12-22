@@ -18,6 +18,6 @@ runs:
         echo "$HOME/.local/share/pnpm/bin" >> "$GITHUB_PATH"
     - name: Verify pinned tools
       shell: bash
-      run: |
-        test "$(node -v)" = "v$(cat .nvmrc)"
-        test "$(pnpm --version)" = "$(jq -r .engines.pnpm package.json)"
+      env:
+        PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: 'false'
+      run: pnpm run dev:verify-tools

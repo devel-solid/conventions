@@ -151,6 +151,14 @@ File: `.conventions/review-receipts.md`
 - Read before recording a completed review or handling stale content and policy expectations.
 - Read when reopening a reviewed convention or invalidating a receipt for an unresolved review.
 
+### Script boundaries
+
+File: `.conventions/script-boundaries.md`
+
+- Read when registering, renaming or running project commands or changing the runner.
+- Read when deciding where script logic belongs and which functions may be shared.
+- Read when a local skill, hook or workflow needs a repository operation.
+
 ### Sensitive data
 
 File: `.conventions/sensitive-data.md`
@@ -222,7 +230,7 @@ File: `.conventions/text-encoding.md`
 
 File: `.conventions/unit-test-boundaries.md`
 
-- Read when adding or modifying versioned automated tests or choosing their location.
+- Read when adding or moving product, helper or command tests.
 - Read when selecting test boundaries, injected adapters, or fixtures for filesystem, Git, npm, and archive behavior.
 - Read when considering subprocess, installation, network, integration, or end-to-end coverage.
 

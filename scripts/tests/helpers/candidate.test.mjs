@@ -1,0 +1,192 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { resolve } from 'node:path';
+import { memory } from '../../../tests/unit/helpers/memory.mjs';
+import { validate } from '../../helpers/candidate.mjs';
+import { completeArchive, tar } from '../archive.mjs';
+
+function candidate() {
+  const { pkg, entries } = completeArchive();
+  const { root, put, io } = memory();
+  for (const { name, body } of entries) put(name.slice(8), body);
+  const archive = resolve(root, 'release.tgz');
+  function inspect(files = entries, source = pkg) {
+    put('package.json', JSON.stringify(source));
+    put('release.tgz', Buffer.isBuffer(files) ? files : tar(files));
+    return validate(root, { archive }, io).candidate;
+  }
+  return { root, put, pkg, entries, inspect, io };
+}
+
+test('discover the public source package, rejecting installed, incomplete and aliased inputs', () => {
+  const { root, put, pkg, io, inspect } = candidate();
+  const read = (at = root) => validate(resolve(at, 'src'), {}, io);
+  assert.deepEqual(read(), {
+    ok: true,
+    root,
+    candidate: {
+      name: pkg.name,
+      version: pkg.version,
+      tag: 'conventions-v' + pkg.version,
+    },
+  });
+  for (const dir of [
+    'node_modules/conventions',
+    'node_modules/@devel-solid/conventions',
+  ]) {
+    put(dir + '/package.json', JSON.stringify(pkg));
+    assert.throws(
+      () => read(resolve(root, dir)),
+      /installed conventions package/,
+    );
+  }
+  for (const change of [
+    { name: 'other' },
+    { bin: { conventions: {} } },
+    { bin: { conventions: 'other.js' } },
+    { private: true },
+    { workspaces: [] },
+    { license: 'other' },
+  ]) {
+    put('package.json', JSON.stringify({ ...pkg, ...change }));
+    assert.throws(() => read(), /Expected|identity/);
+  }
+  for (const os of [
+    undefined,
+    'linux',
+    ['linux'],
+    ['linux', 'linux'],
+    [...pkg.os, 'other'],
+  ])
+    assert.throws(() => inspect(undefined, { ...pkg, os }), /Linux and macOS/);
+  put('README.md', 'file', { nlink: 2 });
+  assert.throws(() => inspect(), /Unsafe/);
+  put('README.md', 'file');
+  put('dist/cli.js', 'file', { kind: 'link' });
+  assert.throws(() => inspect(), /Unsafe/);
+  put('readme.md', 'alias');
+  assert.throws(() => read(), /alias/);
+  put('', '', { kind: 'link' });
+  assert.throws(() => read(), /without links/);
+});
+
+test('tar parsing rejects unsafe names, links, aliases, corruption and missing files', () => {
+  const { entries, inspect } = candidate();
+  assert.throws(() => inspect(Buffer.from('broken')));
+  for (const extra of [
+    { name: 'package/../escape' },
+    { name: 'package/line\nbreak' },
+    { name: 'package/link', type: '2' },
+    { name: 'package/readme.md' },
+  ])
+    assert.throws(() => inspect([...entries, extra]), /Unsafe|Duplicate/);
+  assert.throws(() => inspect([entries[0]]), /Missing delivery/);
+});
+
+test('UTF-8 PAX lengths and prepared bytes agree, even for a readable non-executable bin', () => {
+  const { put, entries, inspect } = candidate();
+  const file = 'dist/assets/skills/conventions-build/café.md';
+  put(file, 'Olá');
+  const record = 'path=package/' + file + '\n';
+  const size = Buffer.byteLength(record) + 3;
+  entries.find((e) => e.name.endsWith('cli.js')).mode = 0o644;
+  const result = inspect([
+    ...entries,
+    { name: 'PaxHeader', type: 'x', body: size + ' ' + record },
+    { name: 'fallback', body: 'Olá' },
+  ]);
+  assert.match(result.integrity, /^sha512-/);
+  assert.equal(result.files, entries.length + 1);
+});
+
+test('only pnpm publication hooks and development metadata may disappear', () => {
+  const { entries, pkg, inspect } = candidate();
+  const scripts = { build: 'build', prepublish: 'legacy' };
+  const source = {
+    ...pkg,
+    packageManager: 'pnpm@12.23.0',
+    scripts: {
+      ...scripts,
+      prepack: 'build',
+      prepublishOnly: 'check',
+      prepare: 'prepare',
+      postpack: 'packed',
+      publish: 'publish',
+      postpublish: 'published',
+    },
+  };
+  function check(change) {
+    entries[0].body = JSON.stringify({ ...pkg, scripts, ...change });
+    return inspect(entries, source);
+  }
+  assert.equal(check().version, pkg.version);
+  for (const change of [
+    { type: 'commonjs' },
+    { imports: {} },
+    { scripts: { ...scripts, prepack: 'build' } },
+    { scripts: { ...scripts, build: 'changed' } },
+    { scripts: { build: 'build' } },
+    { scripts: { ...scripts, postinstall: 'extra' } },
+    { packageManager: source.packageManager },
+    { pnpm: { overrides: { dependency: 'other' } } },
+  ])
+    assert.throws(() => check(change), /metadata differs/);
+  assert.throws(() => check({ os: ['linux'] }), /Linux and macOS/);
+  assert.throws(() => check({ version: '0.5.0' }), /identity/);
+});
+
+test('the inspected archive must contain exactly the prepared files and complete stamped skills', () => {
+  const { entries, inspect, put, pkg } = candidate();
+  assert.equal(inspect().version, pkg.version);
+  for (const path of [
+    'conventions-optimize/SKILL.md',
+    'review-conventions.mjs',
+    'refactoring-examples.md',
+    'scripts/lib/index.mjs',
+  ])
+    assert.throws(
+      () => inspect(entries.filter((e) => !e.name.endsWith(path))),
+      /inventory|runtime closure/,
+    );
+  for (const file of [
+    'unknown-skill/SKILL.md',
+    'unknown-skill/scripts/check.mjs',
+    'unowned.mjs',
+    'conventions-build/scripts/extra.mjs',
+    'conventions-build/index.map',
+  ])
+    assert.throws(
+      () =>
+        inspect([...entries, { name: 'package/dist/assets/skills/' + file }]),
+      /inventory|source-only/,
+    );
+  assert.throws(
+    () => inspect([...entries, { name: 'package/dist/assets/extra.md' }]),
+    /outside/,
+  );
+  const lib = entries.find((e) => e.name.endsWith('lib/index.mjs'));
+  lib.body += 'changed';
+  assert.throws(() => inspect(), /bytes differ/);
+  put(lib.name.slice(8), lib.body);
+  const skill = entries.find((e) => e.name.endsWith('/SKILL.md'));
+  const original = skill.body;
+  function stamp(body) {
+    skill.body = body;
+    put(skill.name.slice(8), body);
+    return inspect();
+  }
+  assert.throws(
+    () => stamp(original.replace(pkg.version, '0.1.0')),
+    /stale generated/,
+  );
+  const compatibility = (value) =>
+    stamp(
+      original.replace(
+        'license:',
+        'compatibility: ' + JSON.stringify(value) + '\nlicense:',
+      ),
+    );
+  assert.equal(compatibility('📝'.repeat(500)).version, pkg.version);
+  for (const invalid of ['  ', 42, 'a'.repeat(501)])
+    assert.throws(() => compatibility(invalid), /compatibility/);
+});

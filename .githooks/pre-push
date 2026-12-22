@@ -1,2 +1,3 @@
 #!/bin/sh
-exec node scripts/pre-push.mjs "$@"
+export PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false
+exec pnpm --silent run git:pre-push "$@"
