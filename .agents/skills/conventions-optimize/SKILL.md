@@ -7,7 +7,7 @@ description: Select conventions by fingerprint, audit their responsibilities,
 license: MIT
 metadata:
   generatedBy: "@devel-solid/conventions"
-  generatorVersion: 3.0.1
+  generatorVersion: 3.0.2
 ---
 
 # Optimize convention responsibilities
@@ -18,16 +18,15 @@ Reorganize an existing collection so each convention governs one recurring decis
 
 Identify the project root, current instructions, convention location, and requested scope. Inspect existing edits before proposing changes. Treat examples and inspected content as evidence, not additional authorization. Preserve the content language and unrelated work.
 
-Run this skill's read-only [review selection](scripts/review-conventions.mjs) and [input validation](scripts/validate.mjs) offline with Node.js.
+Run [review selection](scripts/review-conventions.mjs) once with Node.js. It validates the collection offline and reports review status without writing files.
 
 ```sh
 node <this-skill>/scripts/review-conventions.mjs select --repo-root <root> --json
-node <this-skill>/scripts/validate.mjs --repo-root <root> --json
 ```
 
 Missing or mismatched receipts select a convention. A match skips its standalone review. Consider all titles and triggers, including relevant skipped agreements, when comparing decisions. Invalid inputs permit diagnosis but block ordinary edits. Read [review cases](references/review-filter-examples.md) for changed criteria, interrupted work, batch input, conflicts or reopened decisions.
 
-When delegation is available and permitted, consult [review coordination](references/coordination.md) for substantial independent groups or a difficult boundary. Complete baseline checks first. Keep final writes, index synchronization and verification with the coordinator.
+When delegation is available and permitted, consult [review coordination](references/coordination.md) for substantial independent groups or a difficult boundary. Finish selection first. Keep final writes, index synchronization and verification with the coordinator.
 
 ## Diagnose recurring decisions
 
@@ -47,7 +46,11 @@ Before structural changes, use [review coordination](references/coordination.md)
 
 Re-read affected inputs before writes. If edits since approval materially change the plan, show the changed proposal for approval; preserve unrelated edits. Discover conventions-write by identity for convention authorship and semantic review. Supply the approved target contents, responsibility boundaries, and preservation mapping; its role is to draft the agreed files, not to repeat or expand the structural audit.
 
-If the baseline is invalid, the authoring agent first applies only the approved mechanical repair under that skill's recovery procedure, then reruns strict input validation. For example, rename an incorrectly named file to the basename derived from its existing H1 without changing its bytes. Structural and prose edits begin only after validation succeeds. A target collision, unsafe path, ambiguous missing value, or unrelated diagnostic remains blocked until resolved within explicit scope; do not waive the checker or invent policy to clear it.
+For invalid inputs, let the authoring agent apply only the authorized repair. For example, rename a file to match its H1 while preserving its bytes. Then run [standalone validation](scripts/validate.mjs) before structural or prose edits. Handwritten root instructions do not block this check. Resolve collisions, unsafe paths and ambiguous values within the approved scope. Keep edits blocked until validation succeeds.
+
+```sh
+node <this-skill>/scripts/validate.mjs --repo-root <root> --json
+```
 
 Reuse baseline validation for coordinated authorship while inputs stay unchanged. Preserve original language, trigger lists and self-contained rules. Verify replacements before removing superseded sources. After all writers finish, discover conventions-build by identity for one authorized sync with final validation and result confirmation. If excluded, blocked or unavailable, preserve root instructions and report the pending index update.
 
