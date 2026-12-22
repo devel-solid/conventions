@@ -16,6 +16,4 @@ reviewedHash: '520c5d22ac8a2acaf9c93082a427ce58b37caac3f0039a940e46155ddbe423c2'
 
 - Accept hard-linked regular files only when reading the running CLI's bundled product skills. Install independent copies. Reject hard links in project destinations even during preview. For example, a bundled script may share storage with a package manager's store. Linking the project copy would let local edits change the shared script.
 
-- Sync and check may validate authored conventions. Preserve their bytes, edits and deletions. Build must validate authored inputs before writing the index.
-
 For example, repair a missing refactoring skill in a recognized installation without touching conventions or root instructions. A handwritten SKILL.md with another identity at that destination blocks all writes even with a recognized sibling.

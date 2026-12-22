@@ -90,25 +90,9 @@ For a check without edits:
 
 Each installed skill runs its own checks offline with Node.js and project files. Only Build updates the index.
 
-## Commands
-
-After upgrading the CLI, rerun `conventions install` to refresh or repair all three skills. Installation preserves authored conventions and root instructions.
-
-```sh
-conventions install
-conventions --help
-conventions --version
-```
-
-Installation options
-
-| Option                    | Meaning                                               |
-| ------------------------- | ----------------------------------------------------- |
-| `--repo-root <directory>` | Choose the project; defaults to the current directory |
-| `--dry-run`               | Preview changes without writing                       |
-| `--json`                  | Return structured output                              |
-
 ## Project files and existing installations
+
+After upgrading the CLI, rerun `conventions install` to refresh all three skills. See `conventions --help` for options.
 
 - Edit your rules in `.conventions/**/*.md`, then regenerate `AGENTS.md`. Added conventions get new entries; deleted conventions disappear from the next index.
 - `install` replaces the complete contents of the three managed skill directories, including local edits, and removes obsolete files there. Keep custom rules in conventions.
