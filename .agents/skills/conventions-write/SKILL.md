@@ -7,7 +7,7 @@ description: Create, review, or update a convention governing one recurring
 license: MIT
 metadata:
   generatedBy: "@devel-solid/conventions"
-  generatorVersion: 2.1.0
+  generatorVersion: 3.0.0
 ---
 
 # Maintain project conventions
@@ -22,7 +22,7 @@ Identify the project root from the request and project instructions. Before edit
 node <this-skill>/scripts/validate.mjs --repo-root <root> --json
 ```
 
-If validation fails, stop ordinary edits. Read [input repair examples](references/input-repair.md) before a minimal, explicitly authorized repair. Check destinations, protect unrelated work and repeat strict validation after repair. To test this skill's examples, run `node --test scripts/tests/*.test.mjs` from its directory.
+If validation fails, stop ordinary edits. Read [input repair examples](references/input-repair.md) before a minimal, explicitly authorized repair. Check destinations, protect unrelated work and repeat strict validation after repair.
 
 ## Write and review
 

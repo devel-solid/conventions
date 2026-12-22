@@ -6,12 +6,12 @@ description: Validate authored conventions and update the AGENTS.md index in a
 license: MIT
 metadata:
   generatedBy: "@devel-solid/conventions"
-  generatorVersion: 2.1.0
+  generatorVersion: 3.0.0
 ---
 
 # Build project instructions
 
-Identify the project root. The [private script](scripts/build-agents.mjs) runs offline with Node.js and project files. To test this skill in isolation, run `node --test scripts/tests/*.test.mjs` from its directory.
+Identify the project root. The [private script](scripts/build-agents.mjs) runs offline with Node.js and project files.
 
 ```sh
 node <this-skill>/scripts/build-agents.mjs validate --repo-root <root> --json
