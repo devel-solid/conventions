@@ -3,8 +3,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parsers } from 'prettier/plugins/babel';
-import { disk, walk } from '../../../src/io.mjs';
-import { parseMarkdown } from '../../../src/markdown.mjs';
+import { disk, walk } from '../../../src/helpers/io.mjs';
+import { parseMarkdown } from '../../../src/helpers/markdown.mjs';
+import { PRODUCT_SKILLS } from '../../../src/helpers/product.mjs';
 import { parse } from 'yaml';
 import { commandPath, localSkills } from '../../helpers/catalog.mjs';
 import { run } from '../../helpers/run.mjs';
@@ -12,10 +13,18 @@ import { run } from '../../helpers/run.mjs';
 const read = (file) => readFileSync(file, 'utf8');
 // YAML also rejects duplicate keys in the JSON catalog.
 const { scripts } = parse(read('package.json'));
-const commands = new Set(),
+const helperPath = /^(scripts|src)\/helpers\//;
+const bindingName = (id) => id.name ?? id.value;
+const commands = new Set([
+    'src/cli.mjs',
+    'src/commands/install.mjs',
+    'src/commands/sync.mjs',
+    'src/commands/validate.mjs',
+  ]),
   groups = new Set(),
-  exports = new Set(),
-  consumers = new Map();
+  consumers = new Map(),
+  forwarded = new Map(),
+  uses = [];
 assert.equal(
   scripts.prepack,
   'pnpm run dev:build',
@@ -63,10 +72,16 @@ function files(root) {
 }
 
 // Both Babel and Markdown expose typed nodes. Skip source locations and other metadata.
-function* nodes(node) {
+function* nodes(node, references) {
+  if (node.type.endsWith('Specifier')) return;
   yield node;
-  for (const child of Object.values(node).flat())
-    if (child?.type) yield* nodes(child);
+  if (node.type === 'Identifier') references?.add(node.name);
+  for (const [key, value] of Object.entries(node)) {
+    const binding =
+      key === 'id' || (!node.computed && (key === 'property' || key === 'key'));
+    for (const child of [value].flat())
+      if (child?.type) yield* nodes(child, binding ? undefined : references);
+  }
 }
 
 function checkCall(node, file, at) {
@@ -92,16 +107,21 @@ function checkCall(node, file, at) {
 }
 
 function inspectModule(file) {
-  const product = file.startsWith('src/');
-  const test = file.startsWith('scripts/tests/');
-  const helper = file.startsWith('scripts/helpers/');
-  const runner = file === 'scripts/run.mjs';
+  const script = file.startsWith('scripts/'),
+    skill = file.startsWith('skills/');
+  const test = /^(scripts\/tests|src\/tests\/(cli|commands|helpers))\//.test(
+    file,
+  );
+  const helper = helperPath.test(file);
+  const runner = file === 'scripts/run.mjs',
+    automation = script && !test;
   assert(
     file.endsWith('.mjs') &&
-      (product || runner || test || helper || commands.delete(file)),
+      (test ||
+        (!(file.includes('/tests/') || file.endsWith('.test.mjs')) &&
+          (skill || runner || helper || commands.delete(file)))),
     file + ' missing package entry or unexpected file',
   );
-  const production = !product && !test;
   let tree;
   try {
     tree = parsers.babel.parse(read(file)).program;
@@ -109,78 +129,133 @@ function inspectModule(file) {
     if (error instanceof SyntaxError) throw new Error('Invalid module ' + file);
     throw error;
   }
-  for (const node of nodes(tree)) {
+  const references = new Set(),
+    imports = new Map(),
+    aliases = new Map();
+  for (const node of nodes(tree, references)) {
     const at = file + ':' + node.loc?.start.line;
-    if (production && node.type.startsWith('Export')) {
-      assert(
-        helper &&
-          node.type === 'ExportNamedDeclaration' &&
-          node.declaration?.type === 'FunctionDeclaration',
-        at + ' only helpers may export named functions',
-      );
-      exports.add(file + '#' + node.declaration.id.name);
+    const { type, declaration, specifiers, source } = node;
+    if (type.startsWith('Export')) {
+      if (automation)
+        assert(
+          helper && declaration?.type === 'FunctionDeclaration',
+          at + ' only helpers may export named functions',
+        );
+      if (helper) {
+        assert(type === 'ExportNamedDeclaration', at + ' use named exports');
+        for (const { id } of declaration?.declarations ??
+          (declaration ? [declaration] : [])) {
+          assert(id.name, at + ' use explicit helper names');
+          consumers.set(file + '#' + id.name, new Set());
+        }
+      }
+      if (!source)
+        for (const item of specifiers ?? [])
+          aliases.set(bindingName(item.exported), item.local.name);
     }
-    if (
-      !product &&
-      (node.type === 'ImportExpression' || node.callee?.name === 'require')
-    )
+    if (type === 'ImportExpression' || node.callee?.name === 'require') {
       assert(
-        (runner && node.source?.callee?.name === 'pathToFileURL') ||
-          file === 'scripts/tests/isolate.mjs',
+        (runner && source?.callee?.name === 'pathToFileURL') ||
+          file === 'scripts/tests/isolate.mjs' ||
+          (file === 'src/cli.mjs' && source?.value === '#engine') ||
+          (file === 'src/helpers/load-runtime.mjs' &&
+            type === 'ImportExpression' &&
+            (source.name === 'url' ||
+              source.object?.callee?.name === 'pathToFileURL')),
         at + ' use static imports',
       );
-    if (production && node.type === 'CallExpression') checkCall(node, file, at);
+    }
+    if (automation && type === 'CallExpression') checkCall(node, file, at);
+    if (
+      skill &&
+      imports.get(node.init?.argument?.callee?.name) ===
+        'src/helpers/load-runtime.mjs#loadRuntime'
+    ) {
+      assert(node.id.properties, at + ' destructure runtime bindings');
+      const runtime = file.replace(/[^/]+$/, 'lib/index.mjs');
+      for (const { key, value } of node.id.properties)
+        imports.set(value.name, runtime + '#' + key.name);
+    }
 
-    const source = node.source?.value;
-    if (runner && node.type === 'ImportDeclaration')
+    if (runner && type === 'ImportDeclaration')
       assert(
-        source.startsWith('node:') || source === './helpers/catalog.mjs',
+        source.value.startsWith('node:') ||
+          source.value === './helpers/catalog.mjs',
         at + ' runner must work without dependencies',
       );
-    if (typeof source !== 'string' || !/^(?:[./]|file:)/i.test(source))
-      continue;
+    if (!test && source?.value?.startsWith('node:test'))
+      assert.fail(at + ' forbidden import ' + source.value);
+    if (!/^(?:[./]|file:)/i.test(source?.value)) continue;
     const path = relative(
       '.',
-      fileURLToPath(new URL(source, pathToFileURL(file))),
+      fileURLToPath(new URL(source.value, pathToFileURL(file))),
     );
     const forbidden = at + ' forbidden import ' + path;
-    if (path.startsWith('src/tests/') && !file.startsWith('src/tests/'))
-      assert(test && path.startsWith('src/tests/helpers/'), forbidden);
-    if (product) {
-      assert(!path.startsWith('scripts/'), at + ' product depends on ' + path);
-      continue;
-    }
-    const shared = path.startsWith('scripts/helpers/');
+    const allowed =
+      path.startsWith('src/') ||
+      (script && path.startsWith('scripts/helpers/')) ||
+      (skill && path.startsWith(file.split('/scripts/')[0] + '/scripts/'));
+    const fixture = script
+      ? /^(scripts\/tests|src\/tests\/helpers)\//
+      : /^src\/tests\//;
     assert(
-      node.type === 'ImportDeclaration' &&
-        path !== file &&
+      file !== path &&
         existsSync(path) &&
-        (shared ||
-          (!runner && path.startsWith('src/')) ||
-          (test && path.startsWith('scripts/tests/'))),
+        (path.includes('/tests/') ? test && fixture.test(path) : allowed),
       forbidden,
     );
-    if (!shared) continue;
-    assert(node.specifiers.length, at + ' use named imports');
-    for (const { type, imported } of node.specifiers) {
-      assert.equal(type, 'ImportSpecifier', at + ' use named imports');
-      if (test) continue;
-      const key = path + '#' + (imported.name ?? imported.value);
-      if (!consumers.has(key)) consumers.set(key, new Set());
-      consumers.get(key).add(file);
+    if (test && !path.startsWith('scripts/helpers/')) continue;
+    if (type === 'ExportNamedDeclaration') {
+      for (const { local, exported } of specifiers) {
+        assert(local, at + ' use named exports');
+        forwarded.set(
+          file + '#' + bindingName(exported),
+          path + '#' + bindingName(local),
+        );
+      }
+      continue;
+    }
+    assert(
+      type === 'ImportDeclaration' && specifiers.length,
+      at + ' use named imports',
+    );
+    for (const { imported, local } of specifiers) {
+      assert(imported, at + ' use named imports');
+      if (!test) imports.set(local.name, path + '#' + bindingName(imported));
     }
   }
+  for (const [name, local] of aliases) {
+    const key = file + '#' + name;
+    if (imports.has(local)) forwarded.set(key, imports.get(local));
+    else if (helper) consumers.set(key, new Set());
+  }
+  for (const [local, key] of imports)
+    if (key.startsWith('scripts/') || references.has(local))
+      uses.push([file, key]);
 }
 
 for (const file of [...files('scripts'), ...files('src')]) inspectModule(file);
+for (const name of PRODUCT_SKILLS)
+  for (const file of files('skills/' + name + '/scripts'))
+    if (file.endsWith('.mjs') && !file.includes('/tests/')) inspectModule(file);
 assert(!commands.size, 'Missing commands ' + [...commands].join(', '));
-for (const key of exports)
-  assert(
-    consumers.get(key)?.size >= 2,
-    key + ' needs two production importers',
-  );
-for (const key of consumers.keys())
-  assert(exports.has(key), 'Missing helper export ' + key);
+// Follow named bindings through runtime and barrel exports. Count only the final caller.
+for (let [file, key] of uses) {
+  const seen = new Set();
+  while (forwarded.has(key)) {
+    assert(!seen.has(key), 'Circular export ' + key);
+    seen.add(key);
+    key = forwarded.get(key);
+  }
+  if (!helperPath.test(key)) continue;
+  assert(consumers.has(key), 'Missing helper export ' + key);
+  if (!key.startsWith(file + '#')) consumers.get(key).add(file);
+}
+const unused = [...consumers].filter(([, files]) => files.size < 2);
+assert(
+  !unused.length,
+  unused.map(([key]) => key + ' needs two production importers').join('\n'),
+);
 
 for (const file of files('.githooks')) invocation(read(file), file);
 for (const file of files('.github').filter((f) =>

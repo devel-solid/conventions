@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture } from '../../fixture.mjs';
-import { PRODUCT_SKILLS } from '../../../../src/product.mjs';
+import { PRODUCT_SKILLS } from '../../../../src/helpers/product.mjs';
 
 test('test discovery requires each suite and runs only authored tests once', (t) => {
   const { run, write } = fixture(t);
   const roots = [
     'src/tests/cli',
-    'src/tests/engine',
+    'src/tests/commands',
+    'src/tests/helpers',
     'scripts/tests/commands/dev',
     'scripts/tests/helpers',
     ...PRODUCT_SKILLS.map((name) => `skills/${name}/scripts/tests`),
@@ -35,7 +36,11 @@ test('test discovery requires each suite and runs only authored tests once', (t)
   const failure = run('dev:test');
   assert.equal(failure.status, 1);
   assert.match(failure.stdout, /unit failed/);
-  for (const path of [`skills/${PRODUCT_SKILLS[0]}/tests`, 'tests']) {
+  for (const path of [
+    `skills/${PRODUCT_SKILLS[0]}/tests`,
+    'src/tests/engine',
+    'tests',
+  ]) {
     write(path + '/old.test.mjs', '');
     reject('Misplaced test directory: ' + path);
   }
