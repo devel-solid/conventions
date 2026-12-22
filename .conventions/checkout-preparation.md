@@ -3,6 +3,7 @@ trigger:
   - Read before preparing a new checkout or rerunning dependency setup.
   - Read when changing dependency installation, frozen-lockfile enforcement, or Git hook setup.
   - Read when deciding how checks should handle missing or stale dependencies.
+reviewedHash: '5374e51eeee96ad90ae813051b79269b0518440da2ada711f19d19732a749ba9'
 ---
 
 # Checkout preparation

@@ -2,6 +2,7 @@
 trigger:
   - Read when implementing text-file reads or writes, choosing an encoding, or editing textual project files.
   - Read when checking that an edit preserves accented and other non-ASCII characters.
+reviewedHash: '5cf903f944134023fc8203d2c230d066fc46737ee7131c99a00e04a29a871ab8'
 ---
 
 # Text encoding

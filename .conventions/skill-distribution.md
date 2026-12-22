@@ -2,18 +2,17 @@
 trigger:
   - Read when changing canonical skill templates, asset assembly, or the packaged executable and support inventory.
   - Read before editing, replacing, or otherwise changing an installed managed skill copy.
-  - Read when installing or refreshing managed skill copies from the compiled checkout CLI.
+  - Read when installing or refreshing managed skill copies from the checkout CLI.
   - Read when adding runtime prerequisites or checking that distributed skills run offline with their complete support.
+reviewedHash: 'a7ff6da2b30b02ec77f05a3a7211c1f25eab22f3259bb26a02c24de2cc722d35'
 ---
 
 # Skill distribution
 
-- Project generation is offline. Its real engine and complete executable closure belong to the build skill; the CLI uses its own packaged copy. Installed project scripts must run with Node.js and versioned project resources, without a global CLI, compiler, source checkout, implicit installation, Git, or network.
+Distribute all three product skills together. Each installed skill must run its own operations and tests offline with Node.js and project inputs alone. Include its instructions, scripts, runtime, notices, examples, tests and fixtures. Never rely on sibling skills, checkout files, package scripts, a global CLI, a compiler, Git, downloads or dependency installation.
 
-- Keep the three product skill sources under `skills/` and the shared implementation under `src/`. Builds derive complete distributed resources from those sources, independently of root installations. Install and version the root copies through the compiled checkout CLI. Never edit them manually or replace them with proxies, links, or another implementation. Keep the sole delivery skill, `conventions-publish`, local to this repository and outside the distributed inventory. Ordinary libraries and native tools are permitted dependencies. Include all distributed scripts and declared support files.
+Build from `skills/` and shared sources in `src/`. Bundle only the support each skill needs. The CLI uses its own packaged engine. Keep repository-only skills such as `conventions-publish` out of the package.
 
-Package engines declare the Node.js requirement. Asset assembly stamps `metadata.generatedBy` and `metadata.generatorVersion` from the package's actual name/version; maintained sources stay unchanged.
+Declare Node.js support in package engines. Stamp `metadata.generatedBy` and `metadata.generatorVersion` from the package name and version during assembly. Check safe paths, the skill's stamped entry and its runtime digest before loading. Report missing or mismatched support with the affected path and repair guidance.
 
-- Replace disposable managed outputs from desired sources. Ship a single processing runtime and the complete third-party notices in Build. Distribute all three skills together. Before loading the runtime, Build and Optimize verify safe paths, matching stamped entries and the expected runtime digest. Report missing or mismatched support with repair guidance. Write requests validation directly from Build.
-
-Before: a root-installed skill is edited by hand and its package source stays unchanged. The next installation loses that edit. After: edit the canonical source, build the assets, and refresh the root installation through the checkout CLI. Keep all referenced support in the shipped tree. Validate local links from each referring file, including transitive example links, so a present example index cannot hide a missing corrected convention. Complete-directory movement must preserve relative support links.
+Refresh and version the root copies through the checkout CLI. For example, fix a broken example link in the canonical source, rebuild and refresh. Editing a managed copy loses the fix on reinstall. Never substitute links, proxies or another implementation for generated files. Verify transitive links and test each complete directory in isolation so missing files cannot hide behind the checkout.

@@ -2,6 +2,7 @@
 trigger:
   - Read when creating or changing a skill's name, activation description, license, or metadata.
   - Read when validating skill identity against its directory or checking that metadata values are strings.
+reviewedHash: '144ae2fd1f5988a382845484386ea2a0a67120c6aba760f14baa664b87169123'
 ---
 
 # Skill frontmatter

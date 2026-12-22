@@ -3,6 +3,7 @@ trigger:
   - Read when defining deterministic checks for schemas, ownership, paths, links, hashes, or executable examples.
   - Read when parsing YAML or Markdown and deciding how active syntax differs from literal teaching data.
   - Read when deciding which properties scripts can prove and which require semantic review.
+reviewedHash: '75ef85c248b36d0a953e7d1f98b11fa4e783d35fd2f5bf3fb99759088703fdee'
 ---
 
 # Mechanical validation
