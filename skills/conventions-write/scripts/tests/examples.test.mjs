@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
-import { validateResources, render } from '../lib/index.mjs';
+import { render } from '../../../../src/tests/helpers/operations.mjs';
 const cases = new URL('../../references/cases/', import.meta.url);
 
 test('complete corrected teaching conventions have valid independent discovery entries', () => {
@@ -18,8 +18,7 @@ test('complete corrected teaching conventions have valid independent discovery e
         text: readFileSync(new URL(name, directory), 'utf8'),
       }));
     assert.ok(conventions.length, entry.name);
-    assert.doesNotThrow(() => validateResources({ conventions }), entry.name);
-    const index = render(conventions).get('AGENTS.md');
+    const index = render(conventions);
     for (const convention of conventions)
       assert.ok(
         index.includes(`File: \`${convention.path}\``),

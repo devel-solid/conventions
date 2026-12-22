@@ -1,20 +1,21 @@
 import {
-  BUILD_SKILL,
   NOTICES,
   DISTRIBUTED_SUPPORT,
   PRODUCT_SKILLS,
-  PRODUCT_SUPPORT,
-} from '../../../src/product.mjs';
+} from '../../../src/helpers/product.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { prepareSkills } from '../../helpers/package-assets.mjs';
-import { frontmatter } from '../../../src/markdown.mjs';
-import { execute } from '../../../src/runtime.mjs';
+import { packageAssets, prepareSkills } from '../../helpers/package-assets.mjs';
+import { frontmatter } from '../../../src/helpers/markdown.mjs';
+import { execute } from '../../../src/helpers/runtime.mjs';
 import { memory } from '../../../src/tests/helpers/memory.mjs';
-import { validateProductResources } from '../../../src/resources.mjs';
+import { validateProductResources } from '../../../src/commands/install.mjs';
 
 const pkg = { name: '@devel-solid/conventions', version: '0.6.0' };
 const entry = 'skills/conventions-write/SKILL.md';
+const invalid = { code: 'PACKAGE_RESOURCE', exitCode: 3 };
+const support = (id) =>
+  DISTRIBUTED_SUPPORT[id].filter((file) => file !== NOTICES);
 const source = (extra = '') =>
   `---\nname: conventions-write\ndescription: Write useful project instructions.\n${extra}---\nBody\n`;
 
@@ -25,11 +26,7 @@ function sources() {
     const path = 'skills/' + id;
     put(path + '/SKILL.md', source().replace('conventions-write', id));
     put(path + '/references/example.md', 'Support content\n');
-    for (const support of PRODUCT_SUPPORT[id])
-      put(
-        path + '/' + support,
-        support.endsWith('.md') ? '# Writing examples\n' : 'export {};\n',
-      );
+    for (const file of support(id)) put(path + '/' + file, 'Support\n');
   }
   return {
     ...state,
@@ -41,12 +38,14 @@ test('assembly includes all declared trees and stamps derived metadata without e
   const { prepare, put, text, writes } = sources();
   const input = source('license: MIT\nmetadata:\n  category: authoring\n');
   put(entry, input);
+  put('skills/conventions-write/scripts/tests/sample.test.mjs', 'test');
+  put('skills/conventions-write/scripts/tests/nested/data.json', '{}');
   const { skills } = prepare();
   assert.deepEqual(Object.keys(skills), PRODUCT_SKILLS);
   for (const id of PRODUCT_SKILLS)
     assert.deepEqual(
       Object.keys(skills[id]).sort(),
-      ['SKILL.md', 'references/example.md', ...PRODUCT_SUPPORT[id]].sort(),
+      ['SKILL.md', 'references/example.md', ...support(id)].sort(),
     );
   const files = skills['conventions-write'];
   assert.equal(
@@ -66,6 +65,22 @@ test('assembly includes all declared trees and stamps derived metadata without e
   assert.deepEqual(prepare().skills, skills);
   assert.equal(text(entry), input);
   assert.deepEqual(writes, []);
+  put('skills/conventions-write/scripts/stray.test.mjs', 'test');
+  assert.throws(prepare, /stray\.test\.mjs/);
+});
+
+test('bundling rejects test modules and imports in production code', async () => {
+  const { root, prepare } = sources();
+  for (const [file, imports] of [
+    ['src/tests/data.mjs', []],
+    ['src/bad.mjs', [{ path: 'node:test' }]],
+  ]) {
+    const inputs = { [file]: { imports } };
+    await assert.rejects(
+      packageAssets(root, prepare(), root, () => ({ metafile: { inputs } })),
+      { message: 'Test-only bundle input: ' + file },
+    );
+  }
 });
 
 test('reject incorrect skill identities, missing metadata and maintained stamps', () => {
@@ -81,7 +96,7 @@ test('reject incorrect skill identities, missing metadata and maintained stamps'
     ),
   ]) {
     put(entry, content);
-    assert.throws(() => prepare());
+    assert.throws(prepare);
   }
   put(entry, source());
   for (const invalid of [
@@ -96,7 +111,7 @@ test('reject links, aliases, incomplete trees and undeclared resources', () => {
   for (const flags of [{ kind: 'link' }, { nlink: 2 }]) {
     const { prepare, put } = sources();
     put(entry, source(), flags);
-    assert.throws(() => prepare(), /Unsafe/);
+    assert.throws(prepare, /Unsafe/);
   }
   for (const path of [
     'notes/guide.md',
@@ -105,11 +120,11 @@ test('reject links, aliases, incomplete trees and undeclared resources', () => {
   ]) {
     const { prepare, put } = sources();
     put('skills/' + path, 'Unexpected file');
-    assert.throws(() => prepare(), /declared product skill|alias/);
+    assert.throws(prepare, /declared product skill|alias/);
   }
   const { prepare, nodes, root } = sources();
   nodes.delete(root + '/skills/conventions-build');
-  assert.throws(() => prepare(), /declared product skill/);
+  assert.throws(prepare, /declared product skill/);
 });
 
 function productResources(prepare = sources().prepare) {
@@ -122,38 +137,34 @@ function productResources(prepare = sources().prepare) {
 test('operational assets require complete nonempty support before installation', () => {
   const original = productResources();
   validateProductResources(original);
+  const malformed = [
+    undefined,
+    Buffer.alloc(0),
+    Buffer.from(' \n'),
+    Buffer.from([0xff]),
+  ];
   for (const id of PRODUCT_SKILLS)
     for (const path of DISTRIBUTED_SUPPORT[id])
-      for (const content of [
-        undefined,
-        Buffer.alloc(0),
-        Buffer.from(' \n'),
-        Buffer.from([0xff]),
-      ]) {
+      for (const content of malformed) {
         const resources = structuredClone(original);
         if (content === undefined) delete resources.skills[id][path];
         else resources.skills[id][path] = content;
-        assert.throws(
-          () => validateProductResources(resources),
-          (error) =>
-            error.code === 'PACKAGE_RESOURCE' &&
-            error.exitCode === 3 &&
-            error.path.endsWith(path),
-        );
+        const expected = {
+          ...invalid,
+          path: '.agents/skills/' + id + '/' + path,
+        };
+        assert.throws(() => validateProductResources(resources), expected);
       }
 });
 
 test('derived assets validate inventory, identity, provenance and one release version', () => {
   const { skills } = productResources();
-  const invalid = { code: 'PACKAGE_RESOURCE', exitCode: 3 };
+  const check = (skills) => validateProductResources({ skills });
   for (const incomplete of [
     { ...skills, extra: {} },
-    { ...skills, [BUILD_SKILL]: undefined },
+    { ...skills, 'conventions-build': undefined },
   ])
-    assert.throws(
-      () => validateProductResources({ skills: incomplete }),
-      invalid,
-    );
+    assert.throws(() => check(incomplete), invalid);
 
   const files = skills['conventions-write'];
   const entry = files['SKILL.md'].toString();
@@ -165,7 +176,7 @@ test('derived assets validate inventory, identity, provenance and one release ve
     ['generatorVersion: 0.6.0', 'generatorVersion: 0.7.0'],
   ]) {
     files['SKILL.md'] = Buffer.from(entry.replace(from, to));
-    assert.throws(() => validateProductResources({ skills }), invalid);
+    assert.throws(() => check(skills), invalid);
   }
 });
 
@@ -205,9 +216,12 @@ test('install rejects missing transitive support before any project writes', asy
   resources.skills['conventions-write']['references/writing-examples.md'] =
     Buffer.from('# Examples\n\n[Missing](cases/corrected.md)\n');
 
-  const state = memory({
+  const existing = {
     'AGENTS.md': '# Existing instructions\r\n',
     '.conventions/draft.md': '# Invalid authored draft preserved\n',
+  };
+  const state = memory({
+    ...existing,
     '.agents/skills/conventions-build/SKILL.md':
       resources.skills['conventions-build']['SKILL.md'],
   });
@@ -216,11 +230,8 @@ test('install rejects missing transitive support before any project writes', asy
   assert.equal(response.result.diagnostics[0].code, 'PACKAGE_RESOURCE');
   assert.deepEqual(response.result.changes, []);
   assert.equal(state.writes.length, 0);
-  assert.equal(state.text('AGENTS.md'), '# Existing instructions\r\n');
-  assert.equal(
-    state.text('.conventions/draft.md'),
-    '# Invalid authored draft preserved\n',
-  );
+  for (const [path, bytes] of Object.entries(existing))
+    assert.equal(state.text(path), bytes);
 });
 
 test('installation requires the refactoring filter and preserves existing convention review receipts', async () => {

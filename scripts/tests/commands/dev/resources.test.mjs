@@ -7,7 +7,7 @@ test('build refuses an aliased output before deleting or assembling files', (t) 
   const { root, run } = fixture(t);
   symlinkSync(root + '/src', root + '/dist');
   assert.match(run('dev:build').stderr, /must not use an alias/);
-  assert.ok(existsSync(root + '/src/product.mjs'));
+  assert.ok(existsSync(root + '/src/helpers/product.mjs'));
 });
 
 test('dogfood builds before installing and synchronizing through checkout tools', (t) => {

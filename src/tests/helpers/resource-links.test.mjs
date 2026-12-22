@@ -1,6 +1,7 @@
+import { validateConventions } from '../../commands/validate.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateResources } from '../../content.mjs';
+import { validateSkills } from '../../commands/install.mjs';
 
 const bytes = (text) => new TextEncoder().encode(text);
 function sample(body, support = {}, root = '.agents/skills/sample') {
@@ -17,8 +18,16 @@ function sample(body, support = {}, root = '.agents/skills/sample') {
     },
   };
 }
-const validate = (skill) => validateResources({ skills: [skill] });
+const validate = (skill) => validateSkills([skill]);
 
+function check(body, support, error) {
+  const run = () => validate(sample(body, support));
+  if (error) assert.throws(run, error, body);
+  else assert.doesNotThrow(run, body);
+}
+const invalid = { code: 'RESOURCE_LINK' };
+const missing = { code: 'RESOURCE_SUPPORT' };
+const linkTo = (path) => `[Support](${path})`;
 test('literal negative paths remain data while executable workflow examples reject foreign paths', () => {
   const foreign = '.agents/skills/other/scripts/check.mjs';
   for (const body of [
@@ -28,7 +37,7 @@ test('literal negative paths remain data while executable workflow examples reje
     `\`\`\`markdown\n[Invalid](../other/SKILL.md)\n\`\`\``,
     `> \`\`\`text\n> node ${foreign}\n> \`\`\``,
   ])
-    assert.doesNotThrow(() => validate(sample(body)), body);
+    check(body);
   for (const body of [
     `node ${foreign}`,
     `> node ${foreign}`,
@@ -39,11 +48,7 @@ test('literal negative paths remain data while executable workflow examples reje
     `\`\`\`javascript\nspawn('node', ['${foreign}']);\n\`\`\``,
     `\`\`\`typescript\nconst script: string = '${foreign}';\n\`\`\``,
   ])
-    assert.throws(
-      () => validate(sample(body)),
-      (error) => error.code === 'RESOURCE_PATH',
-      body,
-    );
+    check(body, {}, { code: 'RESOURCE_PATH' });
 });
 
 test('convention workflow checks distinguish TypeScript fences from literal examples', () => {
@@ -60,7 +65,7 @@ test('convention workflow checks distinguish TypeScript fences from literal exam
       `const file: string = '${script}';`,
       '\`\`\`',
     ].join('\n');
-    validateResources({ conventions: [{ path, text }] });
+    validateConventions([{ path, text }]);
   };
   assert.doesNotThrow(() => check('text'));
   assert.throws(() => check('typescript'), { code: 'RESOURCE_PATH', path });
@@ -74,34 +79,24 @@ test('quoted links, references, images and HTML remain active across resource bo
     '> <a href="../other/SKILL.md">Other</a>',
     '> > Follow [Other](../other/SKILL.md).',
   ])
-    assert.throws(
-      () => validate(sample(body)),
-      (error) => error.code === 'RESOURCE_LINK',
-      body,
-    );
+    check(body, {}, invalid);
   for (const body of [
     '> [Other](other.md)',
     '> > [Other](other.md)',
     '> <img src="other.md">',
   ]) {
-    assert.throws(
-      () =>
-        validateResources({
-          conventions: [
-            {
-              path: '.conventions/testing.md',
-              text:
-                '---\ntrigger:\n  - Read when testing.\n---\n# Testing\n\n' +
-                body,
-            },
-            {
-              path: '.conventions/other.md',
-              text: '---\ntrigger:\n  - Read when reviewing.\n---\n# Other\n',
-            },
-          ],
-        }),
-      (error) => error.code === 'RESOURCE_LINK',
-    );
+    const conventions = [
+      {
+        path: '.conventions/testing.md',
+        text:
+          '---\ntrigger:\n  - Read when testing.\n---\n# Testing\n\n' + body,
+      },
+      {
+        path: '.conventions/other.md',
+        text: '---\ntrigger:\n  - Read when reviewing.\n---\n# Other\n',
+      },
+    ];
+    assert.throws(() => validateConventions(conventions), invalid, body);
   }
 });
 
@@ -115,18 +110,15 @@ test('bundled support links resolve from each file and survive complete skill mo
   };
   const body =
     '[Index](references/index.md) [Directory](references/) [Root](.) [Self](#sample)';
-  assert.doesNotThrow(() => validate(sample(body, support)));
+  check(body, support);
   assert.doesNotThrow(() =>
     validate(sample(body, support, 'moved/resources/sample')),
   );
-  for (const missing of Object.keys(support)) {
+
+  for (const name of Object.keys(support)) {
     const incomplete = { ...support };
-    delete incomplete[missing];
-    assert.throws(
-      () => validate(sample(body, incomplete)),
-      (error) => error.code === 'RESOURCE_SUPPORT',
-      missing,
-    );
+    delete incomplete[name];
+    check(body, incomplete, missing);
   }
   for (const link of [
     '[Missing](references/missing.md)',
@@ -138,14 +130,8 @@ test('bundled support links resolve from each file and survive complete skill mo
     '> <img src="assets/missing.svg">',
     '[Missing][ref]\n\n[ref]: references/missing.md',
   ])
-    assert.throws(
-      () => validate(sample(link, support)),
-      (error) => error.code === 'RESOURCE_SUPPORT',
-      link,
-    );
-  assert.doesNotThrow(() =>
-    validate(sample('```markdown\n[Missing](references/missing.md)\n```')),
-  );
+    check(link, support, missing);
+  check('```markdown\n[Missing](references/missing.md)\n```');
 });
 
 test('encoded filename delimiters are distinct from real query and fragment boundaries', () => {
@@ -162,73 +148,47 @@ test('encoded filename delimiters are distinct from real query and fragment boun
     'references/notes.md#details',
     'references/notes.md?raw=1#details',
   ])
-    assert.doesNotThrow(
-      () => validate(sample(`[Support](${link})`, support)),
-      link,
-    );
+    check(linkTo(link), support);
   for (const link of [
     'references/notes%231.md',
     'references/notes%231.md#details',
   ])
-    assert.throws(
-      () =>
-        validate(
-          sample(`[Support](${link})`, {
-            'references/notes': bytes('Wrong prefix file\n'),
-          }),
-        ),
-      (error) => error.code === 'RESOURCE_SUPPORT',
-      link,
+    check(
+      linkTo(link),
+      { 'references/notes': bytes('Wrong prefix file\n') },
+      missing,
     );
-  assert.throws(
-    () =>
-      validate(
-        sample('[Missing](references/notes#1.md)', {
-          'references/notes#1.md': bytes('# Notes\n'),
-        }),
-      ),
-    (error) => error.code === 'RESOURCE_SUPPORT',
+  check(
+    '[Missing](references/notes#1.md)',
+    { 'references/notes#1.md': bytes('# Notes\n') },
+    missing,
   );
   for (const link of [
     'references/notes%GG.md',
     'references/notes%25231.md',
     'references/notes.md#bad%GG',
   ])
-    assert.throws(
-      () => validate(sample(`[Support](${link})`, support)),
-      (error) => error.code === 'RESOURCE_LINK',
-      link,
-    );
-  assert.throws(
-    () => validate(sample('[Other](../other/SKILL.md%23example#details)')),
-    (error) => error.code === 'RESOURCE_LINK',
-  );
-  assert.doesNotThrow(() =>
-    validate(sample('[Web](https://example.org/guide%23one?raw=1#details)')),
-  );
+    check(linkTo(link), support, invalid);
+  check('[Other](../other/SKILL.md%23example#details)', {}, invalid);
+  check('[Web](https://example.org/guide%23one?raw=1#details)');
 });
 
 test('directory references require an actual bundled directory rather than a same-named file', () => {
   const support = { 'references/note.md': bytes('# Note\n') };
   for (const link of ['references/', 'references/?raw=1#details', './'])
-    assert.doesNotThrow(
-      () => validate(sample(`[Support](${link})`, support)),
-      link,
-    );
+    check(linkTo(link), support);
   for (const link of [
     'references/note.md/',
     'references/note.md/?raw=1#details',
     'references/note.md%2F',
     'references/note.md/.',
   ])
-    assert.throws(
-      () => validate(sample(`[Support](${link})`, support)),
-      (error) => error.code === 'RESOURCE_SUPPORT',
-      link,
-    );
+    check(linkTo(link), support, missing);
 });
 
 test('active file URI links are rejected while literal examples remain teaching data', () => {
+  const fileUri = { ...invalid, message: /File URI/ };
+  const support = { 'references/note.md': bytes('# Note\n') };
   for (const link of [
     'file:///.agents/skills/sample/references/missing.md',
     'file:///.agents/skills/sample/references/note.md',
@@ -236,39 +196,11 @@ test('active file URI links are rejected while literal examples remain teaching 
     'f%69le%3A%2F%2F%2Fprivate%2Fguide.md',
     'file%3A///private/guide.md',
   ])
-    assert.throws(
-      () =>
-        validate(
-          sample(`[Support](${link})`, {
-            'references/note.md': bytes('# Note\n'),
-          }),
-        ),
-      (error) =>
-        error.code === 'RESOURCE_LINK' && /File URI/.test(error.message),
-      link,
-    );
-  assert.throws(
-    () =>
-      validate(sample('<a href="f&#105;le:///private/guide.md">Private</a>')),
-    (error) => error.code === 'RESOURCE_LINK' && /File URI/.test(error.message),
-  );
+    check(linkTo(link), support, fileUri);
+  check('<a href="f&#105;le:///private/guide.md">Private</a>', {}, fileUri);
   for (const link of ['file:///bad%GG', 'f%2569le:///private/guide.md'])
-    assert.throws(
-      () => validate(sample(`[Support](${link})`)),
-      (error) => error.code === 'RESOURCE_LINK',
-      link,
-    );
-  assert.doesNotThrow(() =>
-    validate(sample('```markdown\n[Invalid](file:///private/guide.md)\n```')),
-  );
-  assert.doesNotThrow(() =>
-    validate(
-      sample(
-        'The example URI is `file:///private/guide.md`; it is literal data.',
-      ),
-    ),
-  );
-  assert.doesNotThrow(() =>
-    validate(sample('[Web](https://example.org/guide)')),
-  );
+    check(linkTo(link), {}, invalid);
+  check('```markdown\n[Invalid](file:///private/guide.md)\n```');
+  check('The example URI is `file:///private/guide.md`; it is literal data.');
+  check('[Web](https://example.org/guide)');
 });

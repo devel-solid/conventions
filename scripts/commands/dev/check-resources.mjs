@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { packageAssets, prepareSkills } from '../../helpers/package-assets.mjs';
-import { execute } from '../../../src/runtime.mjs';
+import { execute } from '../../../src/helpers/runtime.mjs';
 import { validate } from '../../helpers/candidate.mjs';
 
 const root = process.cwd();

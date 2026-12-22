@@ -1,3 +1,1 @@
-export { validateInputs } from '../../../../src/plan.mjs';
-export { validateResources } from '../../../../src/content.mjs';
-export { render } from '../../../../src/render.mjs';
+export { validateInputs } from '../../../../src/commands/validate.mjs';

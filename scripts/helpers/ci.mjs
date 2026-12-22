@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { PACKAGE_NAME } from '../../src/product.mjs';
+import { PACKAGE_NAME } from '../../src/helpers/product.mjs';
 import { components, versionAt } from './release.mjs';
 import { git } from './checkout.mjs';
 

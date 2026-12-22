@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, appendFileSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
 import { integrityOf } from '../../helpers/ci.mjs';
-import { PACKAGE_NAME } from '../../../src/product.mjs';
+import { PACKAGE_NAME } from '../../../src/helpers/product.mjs';
 import { components } from '../../helpers/release.mjs';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));

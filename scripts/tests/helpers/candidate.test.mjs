@@ -135,14 +135,21 @@ test('only pnpm publication hooks and development metadata may disappear', () =>
   assert.throws(() => check({ version: '0.5.0' }), /identity/);
 });
 
+test('test support fails inspection even when prepared and packed bytes match', () => {
+  const { entries, inspect, put } = candidate();
+  const file = 'dist/assets/skills/conventions-build/scripts/tests/data.json';
+  put(file, '{}');
+  entries.push({ name: 'package/' + file, body: '{}' });
+  assert.throws(() => inspect(), /source-only.*tests\/data.json/);
+});
+
 test('the inspected archive must contain exactly the prepared files and complete stamped skills', () => {
   const { entries, inspect, put, pkg } = candidate();
   assert.equal(inspect().version, pkg.version);
   for (const path of [
     'conventions-optimize/SKILL.md',
     'review-conventions.mjs',
-    'conventions-optimize/scripts/tests/memory.mjs',
-    'conventions-write/scripts/tests/examples.test.mjs',
+    'scripts/THIRD-PARTY-NOTICES.txt',
     'refactoring-examples.md',
     'scripts/lib/index.mjs',
   ])
@@ -156,6 +163,7 @@ test('the inspected archive must contain exactly the prepared files and complete
     'unowned.mjs',
     'conventions-build/scripts/extra.mjs',
     'conventions-build/index.map',
+    'conventions-write/scripts/extra.test.mjs',
   ])
     assert.throws(
       () =>

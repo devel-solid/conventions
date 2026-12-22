@@ -133,6 +133,13 @@ File: `.conventions/operation-checks.md`
 - Read when separating input validation, authorized input repair, and index-ownership checks.
 - Read when deciding which operation may select, record, or invalidate convention review state.
 
+### Product boundaries
+
+File: `.conventions/product-boundaries.md`
+
+- Read when organizing product entrypoints, commands or shared modules under src/.
+- Read when counting production consumers or enforcing product import boundaries.
+
 ### Release verification
 
 File: `.conventions/release-verification.md`

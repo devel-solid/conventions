@@ -1,8 +1,9 @@
+import { validateConvention } from '../../../../src/commands/validate.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
-import { memory } from './memory.mjs';
+import { memory } from '../../../../src/tests/helpers/memory.mjs';
 import {
   recordReview,
   invalidateReview,
@@ -15,8 +16,7 @@ import {
   frontmatter,
   normalizeText,
   parseMarkdown,
-  validateConvention,
-} from '../lib/index.mjs';
+} from '../../../../src/helpers/markdown.mjs';
 
 const path = '.conventions/test-focus.md';
 const source =

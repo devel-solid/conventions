@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { PACKAGE_NAME } from '../../src/product.mjs';
+import { PACKAGE_NAME } from '../../src/helpers/product.mjs';
 import { checkVersion } from './release.mjs';
 import { verifyAnnotation, releaseEvidence } from './tags.mjs';
 import { access, discover, pullRequest } from './preflight.mjs';

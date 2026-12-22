@@ -1,4 +1,4 @@
-import { DISTRIBUTED_SUPPORT } from '../../src/product.mjs';
+import { DISTRIBUTED_SUPPORT } from '../../src/helpers/product.mjs';
 import { gzipSync } from 'node:zlib';
 export function tar(entries) {
   const parts = [];

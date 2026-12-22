@@ -8,7 +8,7 @@ reviewedHash: '107702e44b66945e5cecf59e48c12836416a1f93784078a45bdab50f19c6db22'
 
 # Unit test boundaries
 
-Keep tests with their owner. Place CLI and engine units in `src/tests/cli/` and `src/tests/engine/`, helper units in `scripts/tests/helpers/`, and each exported skill's units in `skills/<name>/scripts/tests/`. Ship skill tests with their fixtures so each suite runs independently with Node.js. Use small inputs and injected adapters. For example, supply archive bytes to a parser or model an incomplete installation in memory. Never spawn tools or run a disposable installation for these units.
+Keep tests with their owner. Mirror the product in `src/tests/cli/`, `src/tests/commands/` and `src/tests/helpers/`. Keep automation helper tests in `scripts/tests/helpers/` and skill suites in `skills/<name>/scripts/tests/`. Keep tests and fixtures in the source checkout only. Use small inputs and injected adapters. For example, supply archive bytes to a parser or model an incomplete installation in memory. Never spawn tools or run a disposable installation for these units.
 
 Run each authored suite once through `pnpm run dev:test`. Reject missing or empty suites and a `tests/` directory directly at the root of the checkout or an exported skill. Scanning the entire checkout would also run generated copies and unrelated skills.
 

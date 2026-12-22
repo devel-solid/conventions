@@ -62,4 +62,4 @@ node <this-skill>/scripts/review-conventions.mjs invalidate --repo-root <root> -
 
 Only `reviewedHash` is stored. Its digest includes review policy, path, trigger items and normalized body. Never copy it to a replacement. Report counts, completed and pending effects, content and metadata changes, preservation checks, index status and unresolved decisions.
 
-For missing support or skills, report the affected path and recommend `conventions install`. To test this skill in isolation, run `node --test scripts/tests/*.test.mjs` from its directory.
+For missing support or skills, report the affected path and recommend `conventions install`.

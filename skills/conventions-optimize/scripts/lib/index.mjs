@@ -1,24 +1,25 @@
 export { parseDocument } from 'yaml';
-export { CONVENTION_ROOT, EngineError } from '../../../../src/contracts.mjs';
+export { CONVENTION_ROOT } from '../../../../src/helpers/product.mjs';
 export {
   assertProjectTarget,
   checkRoot,
   disk,
   inspect,
   walk,
-} from '../../../../src/io.mjs';
-export { applyEffects } from '../../../../src/runtime.mjs';
+} from '../../../../src/helpers/io.mjs';
+export { applyEffects } from '../../../../src/helpers/effects.mjs';
 export {
+  EngineError,
   containedPath,
   relativePath,
   uniquePaths,
-} from '../../../../src/paths.mjs';
+} from '../../../../src/helpers/paths.mjs';
 export {
   decode,
   frontmatter,
   normalizeText,
-  parseMarkdown,
-  validateConvention,
-} from '../../../../src/markdown.mjs';
-export { validateResources } from '../../../../src/content.mjs';
-export { validateInputs } from '../../../../src/plan.mjs';
+} from '../../../../src/helpers/markdown.mjs';
+export {
+  validateConventions,
+  validateInputs,
+} from '../../../../src/commands/validate.mjs';

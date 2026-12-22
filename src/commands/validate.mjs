@@ -1,26 +1,20 @@
-import { unified } from 'unified';
-import remarkParse from 'remark-parse';
-import { EngineError, parseYaml, exactKeys } from './contracts.mjs';
-export const normalizeText = (text) => text.replace(/\r\n?/gu, '\n');
-export const inlineTrigger = (text) =>
+import { EngineError, portableKey, uniquePaths } from '../helpers/paths.mjs';
+import { CONVENTION_ROOT } from '../helpers/product.mjs';
+import { disk, read, walk } from '../helpers/io.mjs';
+import {
+  activeNodes,
+  decode,
+  exactKeys,
+  frontmatter,
+  normalizeText,
+  parseMarkdown,
+} from '../helpers/markdown.mjs';
+import { validateResourceLinks } from '../helpers/links.mjs';
+const inlineTrigger = (text) =>
   normalizeText(text)
     .trim()
     .replace(/\s*\n\s*/gu, ' ');
-export function decode(bytes, path) {
-  try {
-    return normalizeText(
-      new TextDecoder('utf-8', {
-        fatal: true,
-      }).decode(bytes),
-    );
-  } catch {
-    throw new EngineError('SOURCE_UTF8', `Invalid UTF-8: ${path}.`, 2, path);
-  }
-}
-export function parseMarkdown(text) {
-  return unified().use(remarkParse).parse(text);
-}
-export function triggerList(items) {
+function triggerList(items) {
   return items
     .map((item) => {
       const text = inlineTrigger(item);
@@ -100,30 +94,11 @@ export function validateConventionFilename(title, path) {
       path,
     );
 }
-export function frontmatter(input, path) {
-  const text = normalizeText(input);
-  const match = /^---\n([\s\S]*?)\n---(?:\n|$)/u.exec(text);
-  if (!match) return undefined;
-  return {
-    fields: parseYaml(match[1], path),
-    body: text.slice(match[0].length),
-  };
-}
-export function activeNodes(text, tree = parseMarkdown(text)) {
-  const result = [];
-  function visit(node) {
-    if (['code', 'inlineCode'].includes(node.type)) return;
-    result.push(node);
-    for (const child of node.children ?? []) visit(child);
-  }
-  visit(tree);
-  return result;
-}
 export function validateConvention(input, path) {
   const { title, trigger, body } = parseConvention(input, path);
   return { title, trigger, body };
 }
-export function parseConvention(input, path) {
+function parseConvention(input, path) {
   const header = frontmatter(input, path);
   if (!header) {
     throw new EngineError(
@@ -183,4 +158,51 @@ export function parseConvention(input, path) {
     trigger: header.fields.trigger,
     body: parsed.text,
   };
+}
+export function validateConventions(conventions) {
+  const conventionPaths = new Set(conventions.map((c) => portableKey(c.path)));
+  const inputs = [];
+  const seenConventions = new Set();
+  for (const c of conventions) {
+    const { tree, ...parsed } = parseConvention(c.text, c.path);
+    validateConventionFilename(parsed.title, c.path);
+    const opts = {
+      kind: 'convention',
+      conventions: conventionPaths,
+    };
+    validateResourceLinks(parsed.body, c.path, { ...opts, tree });
+    // Keep inspecting active syntax in the authored inline text as well as the
+    // rendered list, whose leading block markers may have been escaped.
+    for (const item of parsed.trigger)
+      validateResourceLinks(
+        'Discovery: ' + inlineTrigger(item),
+        'AGENTS.md',
+        opts,
+      );
+    const bullets = triggerList(parsed.trigger);
+    inputs.push({ ...parsed, bullets, path: c.path });
+    validateResourceLinks(bullets, 'AGENTS.md', opts);
+    const key = portableKey(c.path);
+    if (seenConventions.has(key))
+      throw new EngineError(
+        'RESOURCE_COLLISION',
+        'Duplicate convention ' + key + '.',
+        2,
+        c.path,
+      );
+    seenConventions.add(key);
+  }
+  return inputs;
+}
+const compareKeys = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+export function validateInputs(root, io = disk) {
+  const conventions = walk(io, root, CONVENTION_ROOT)
+    .filter((path) => path.endsWith('.md'))
+    .sort((a, b) => compareKeys(portableKey(a), portableKey(b)))
+    .map((path) => ({
+      path,
+      text: decode(read(io, root, path), path),
+    }));
+  uniquePaths(conventions.map((c) => c.path));
+  return validateConventions(conventions);
 }

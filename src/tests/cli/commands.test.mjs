@@ -3,12 +3,17 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { helpText, parseArguments, runCli } from '../../cli.mjs';
 
-function engineResult(command, exitCode = 0, changes = []) {
+const change = (status = 'pending') => ({
+  action: 'update',
+  path: '.agents/skills/conventions-build/SKILL.md',
+  status,
+});
+function engineResult(exitCode = 0, changes = [change()]) {
   return {
     exitCode,
     result: {
       schemaVersion: 1,
-      command,
+      command: 'install',
       ok: exitCode === 0,
       changes,
       diagnostics: [],
@@ -24,13 +29,7 @@ test('dispatch forwards root and read-only install preview', async () => {
       cwd: resolve('workspace'),
       execute: async (...args) => {
         calls.push(args);
-        return engineResult('install', 0, [
-          {
-            action: 'update',
-            path: '.agents/skills/conventions-build/SKILL.md',
-            status: 'pending',
-          },
-        ]);
+        return engineResult();
       },
     },
   );
@@ -55,14 +54,7 @@ test('dispatch forwards root and read-only install preview', async () => {
     'diagnostics',
   ]);
   const preview = await runCli(['install', '--dry-run'], {
-    execute: async () =>
-      engineResult('install', 0, [
-        {
-          action: 'update',
-          path: '.agents/skills/conventions-build/SKILL.md',
-          status: 'pending',
-        },
-      ]),
+    execute: async () => engineResult(),
   });
   assert.equal(
     preview.stdout,
@@ -136,13 +128,7 @@ test('help and standalone version use no runtime or project writes', async () =>
 
 test('JSON preserves drift, validation, and operational exit codes in one document', async () => {
   for (const exitCode of [0, 1, 2, 3]) {
-    const expected = engineResult('install', exitCode, [
-      {
-        action: 'update',
-        path: '.agents/skills/conventions-build/SKILL.md',
-        status: 'pending',
-      },
-    ]);
+    const expected = engineResult(exitCode);
     if (exitCode > 1)
       expected.result.diagnostics.push({
         code: 'FAILURE',
@@ -159,18 +145,7 @@ test('JSON preserves drift, validation, and operational exit codes in one docume
 });
 
 test('partial failures retain completed and pending effects without claiming success', async () => {
-  const failed = engineResult('install', 3, [
-    {
-      action: 'update',
-      path: '.agents/skills/conventions-build/SKILL.md',
-      status: 'completed',
-    },
-    {
-      action: 'update',
-      path: '.agents/skills/conventions-build/SKILL.md',
-      status: 'pending',
-    },
-  ]);
+  const failed = engineResult(3, [change('completed'), change()]);
   failed.result.diagnostics.push({
     code: 'OPERATION_FAILED',
     message: 'Repeat install to finish.',

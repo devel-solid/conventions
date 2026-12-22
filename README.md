@@ -88,7 +88,7 @@ For a check without edits:
 
 > Check our conventions and AGENTS.md without changing files.
 
-Each installed skill runs its own checks and tests offline with Node.js and project files. From that skill's directory, run `node --test scripts/tests/*.test.mjs` to check its bundled behavior. Only Build updates the index.
+Each installed skill runs its own checks offline with Node.js and project files. Only Build updates the index.
 
 ## Commands
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { fixture } from '../../fixture.mjs';
 
 const gates = ['format-check', 'test', 'check-resources'].map(
@@ -11,19 +11,18 @@ const skill = publisher + '/SKILL.md';
 const local = '.agents/skills/local';
 const command = 'scripts/commands/dev/test.mjs';
 const workflow = '.github/workflows/check.yml';
+const read = (path) => readFileSync(path, 'utf8');
 
 function checkout(t) {
   const { run, write, root } = fixture(t);
+  cpSync('skills', root + '/skills', {
+    recursive: true,
+    filter: (path) => !/\/(tests|references)$/.test(path),
+  });
   write(workflow, 'jobs: {verify: {steps: [{run: "pnpm run dev:check"}]}}');
   write(skill, '```text\nnode scripts/legacy.mjs\n```\n');
   const catalog = 'scripts/helpers/catalog.mjs';
-  write(
-    catalog,
-    readFileSync(catalog, 'utf8').replace(
-      publisher,
-      `${publisher}', '${local}`,
-    ),
-  );
+  write(catalog, read(catalog).replace(publisher, `${publisher}', '${local}`));
   write(local + '/SKILL.md', '`pnpm run dev:test`');
   write('.agents/skills/openspec/SKILL.md', '`node scripts/foreign.mjs`');
   const check = (fail) =>
@@ -43,7 +42,11 @@ function checkout(t) {
     if (original) write(path, original);
     else rmSync(target);
   }
-  return { write, check, reject };
+  const pass = () => {
+    const result = check();
+    assert.equal(result.status, 0, result.stderr);
+  };
+  return { write, check, reject, pass };
 }
 
 test('a valid catalog reaches checks in order and stops at the first failure', (t) => {
@@ -60,7 +63,7 @@ test('a valid catalog reaches checks in order and stops at the first failure', (
 
 test('each grouped entry has exactly one matching command and prepack only forwards', (t) => {
   const { reject } = checkout(t);
-  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  const pkg = JSON.parse(read('package.json'));
   const edit = (patch, reason) =>
     reject(
       'package.json',
@@ -78,13 +81,15 @@ test('each grouped entry has exactly one matching command and prepack only forwa
 });
 
 test('helper reuse counts unique production imports per function and imports only flow toward product APIs', (t) => {
-  const { write, reject, check } = checkout(t);
+  const { write, reject, pass } = checkout(t);
   const file = 'scripts/helpers/shared.mjs';
   const fixture = 'tests/helpers/memory.mjs';
   write('src/' + fixture, '');
   write('scripts/tests/use.mjs', `import '../../src/${fixture}'`);
   reject(command, `import '../../../src/${fixture}'`, /forbidden import/);
-  reject('src/bad.mjs', `import './${fixture}'`, /forbidden import/);
+  const product = 'src/helpers/extra.mjs';
+  reject(product, `import '../${fixture}'`, /forbidden import/);
+  reject(product, "import 'node:test'", /forbidden import/);
   reject(command, 'export function f(){}', /only helpers/);
   reject(command, "import './build.mjs'", /forbidden import/);
   reject(file, "import '../commands/dev/build.mjs'", /forbidden import/);
@@ -92,14 +97,21 @@ test('helper reuse counts unique production imports per function and imports onl
   reject(file, 'export const flag = 1', /only helpers/);
   reject(file, 'await import(path)', /static imports/);
   reject(
-    'src/bad.mjs',
-    "import '../scripts/helpers/format.mjs'",
-    /product depends/,
+    product,
+    "import '../../scripts/helpers/format.mjs'",
+    /forbidden import/,
   );
+  for (const path of [
+    'src/extra.mjs',
+    'src/other/file.mjs',
+    'src/tests/engine/old.mjs',
+    'src/commands/new.mjs',
+  ])
+    reject(path, '', /unexpected file/);
   const imports = "import {f, f as again, g} from '../../helpers/shared.mjs'";
   write(command, imports);
   const second = 'scripts/commands/dev/verify-tools.mjs';
-  const original = readFileSync(second, 'utf8');
+  const original = read(second);
   write(second, original + "import {g} from '../../helpers/shared.mjs'");
   for (let n = 0; n < 3; n++)
     write('scripts/tests/helpers/use' + n + '.test.mjs', imports);
@@ -107,8 +119,44 @@ test('helper reuse counts unique production imports per function and imports onl
   reject(file, functions, /shared.mjs#f needs two/);
   write(file, functions);
   write(second, original + imports);
-  const result = check();
-  assert.equal(result.status, 0, result.stderr);
+  pass();
+});
+
+test('product exports need two real callers, including verified skill bindings', (t) => {
+  const { write, reject, pass } = checkout(t);
+  const shared = 'src/helpers/shared.mjs';
+  const skill = 'skills/conventions-build/scripts/';
+  const runtime = skill + 'lib/index.mjs';
+  const define = 'export class Item {} export const limit = new Item()';
+  const call =
+    "import { Item as A, Item as B, limit } from '../../../src/helpers/shared.mjs'; new A(); new B(); void limit;";
+  write(command, call);
+  write('src/tests/helpers/copy.test.mjs', call);
+  write('.agents/skills/generated/copy.mjs', call);
+  write(
+    runtime,
+    read(runtime) +
+      "\nexport {Item as Alias, limit} from '../../../../src/helpers/shared.mjs'",
+  );
+  reject(shared, define, /shared.mjs#Item needs two/);
+  write(shared, define);
+  const entry = skill + 'extra.mjs';
+  reject(
+    entry,
+    "import { Item as X,limit } from '../../../src/helpers/shared.mjs'; export { X as Alias, limit };",
+    /shared.mjs#Item needs two/,
+  );
+  const binding = `import {loadRuntime as load} from '../../../src/helpers/load-runtime.mjs';
+    const { Alias: Maker, limit } = await load(import.meta.url); new Maker();`;
+  reject(entry, binding, /shared.mjs#limit needs two/);
+  write(entry, binding + 'void limit');
+  pass();
+  reject(entry, '', /shared.mjs#Item needs two/);
+  for (const path of [entry, shared, 'src/tests/helpers/copy.test.mjs'])
+    write(path, '');
+  write(runtime, read(runtime));
+  write(command, define.replaceAll('export ', ''));
+  pass();
 });
 
 test('active integrations reject direct calls and unknown package operations', (t) => {

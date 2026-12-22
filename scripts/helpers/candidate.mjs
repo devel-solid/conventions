@@ -1,17 +1,30 @@
 import { gunzipSync } from 'node:zlib';
 import { integrityOf } from './ci.mjs';
 import { basename, dirname, resolve } from 'node:path/posix';
-import { assertProjectTarget, disk, inspect, walk } from '../../src/io.mjs';
-import { validPackageVersion } from '../../src/contracts.mjs';
+import {
+  assertProjectTarget,
+  disk,
+  inspect,
+  walk,
+} from '../../src/helpers/io.mjs';
+
 import { isDeepStrictEqual } from 'node:util';
-import { containedPath, portableKey, relativePath } from '../../src/paths.mjs';
-import { validateSkill } from '../../src/content.mjs';
+import {
+  containedPath,
+  portableKey,
+  relativePath,
+} from '../../src/helpers/paths.mjs';
+import {
+  validPackageVersion,
+  validateSkill,
+} from '../../src/helpers/resources.mjs';
 import {
   DISTRIBUTED_SUPPORT,
   PRODUCT_SKILLS,
   PACKAGE_NAME,
   BINARY,
-} from '../../src/product.mjs';
+  TEST_PATH,
+} from '../../src/helpers/product.mjs';
 
 function requireFile(io, file) {
   if (!inspect(io, dirname(file), basename(file), 'file'))
@@ -210,7 +223,7 @@ function inspectArchive(bytes, expected, root, io) {
     const [skill, file] = path.slice(prefix.length).split('/');
     if (!file || !PRODUCT_SKILLS.includes(skill))
       throw new Error('Incorrect operational skill inventory: ' + path);
-    if (/(?:\/node_modules\/|\.ts$|\.map$)/u.test(path))
+    if (TEST_PATH.test(path) || /(?:\/node_modules\/|\.ts$|\.map$)/u.test(path))
       throw new Error('Unclosed or source-only skill support: ' + path);
   }
   for (const skill of PRODUCT_SKILLS) {

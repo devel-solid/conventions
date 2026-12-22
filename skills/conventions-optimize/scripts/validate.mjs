@@ -1,2 +1,2 @@
-import { validate } from '../../../src/validate.mjs';
+import { validate } from '../../../src/helpers/load-runtime.mjs';
 await validate(import.meta.url);
