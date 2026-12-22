@@ -10,34 +10,8 @@ import {
   parseMarkdown,
 } from '../helpers/markdown.mjs';
 import { validateResourceLinks } from '../helpers/links.mjs';
-const inlineTrigger = (text) =>
-  normalizeText(text)
-    .trim()
-    .replace(/\s*\n\s*/gu, ' ');
-function triggerList(items) {
-  return items
-    .map((item) => {
-      const text = inlineTrigger(item);
-      const tree = parseMarkdown('- ' + text);
-      // A trigger is inline content in one bullet. Neutralize a leading block
-      // marker without escaping ordinary links, emphasis or inline code.
-      const first = tree.children[0];
-      const paragraph =
-        first?.type === 'list' &&
-        first.children[0]?.children[0]?.type === 'paragraph';
-      let inline = text;
-      if (!paragraph) {
-        inline = /^\d{1,9}[.)](?:\s|$)/u.test(text)
-          ? text.replace(/^(\d{1,9})([.)])/u, '$1\\$2')
-          : text.replace(/^([#_*+>~`\[<-])/u, '\\$1');
-      }
-      return '- ' + inline;
-    })
-    .join('\n');
-}
-function structure(input, path) {
-  const text = normalizeText(input),
-    tree = parseMarkdown(text);
+function structure(text, path) {
+  const tree = parseMarkdown(text);
   const headings = [];
   function visit(node) {
     if (
@@ -63,12 +37,7 @@ function structure(input, path) {
       (node.children ?? []).map((child) => inlineText(child)).join('')
     );
   }
-  const title = inlineText(headings[0]).trim();
-  return {
-    text,
-    tree,
-    title,
-  };
+  return { title: inlineText(headings[0]).trim(), tree };
 }
 export function validateConventionFilename(title, path) {
   const basename = title
@@ -116,7 +85,7 @@ function parseConvention(input, path) {
       2,
       path,
     );
-  header.fields.trigger.forEach((item, index) => {
+  const triggers = header.fields.trigger.map((item, index) => {
     if (typeof item !== 'string' || !item.trim())
       throw new EngineError(
         'SOURCE_TRIGGER',
@@ -124,9 +93,27 @@ function parseConvention(input, path) {
         2,
         path,
       );
+    const text = normalizeText(item)
+      .trim()
+      .replace(/\s*\n\s*/gu, ' ');
+    const inline = parseMarkdown('Discovery: ' + text);
+    let bullet = '- ' + text;
+    let rendered = parseMarkdown(bullet);
+    const first = rendered.children[0];
+    // Escape leading block markers without disturbing ordinary inline syntax.
     if (
-      ['Discovery: ' + inlineTrigger(item), triggerList([item])].some((text) =>
-        activeNodes(text).some(
+      first?.type !== 'list' ||
+      first.children[0]?.children[0]?.type !== 'paragraph'
+    ) {
+      const escaped = /^\d{1,9}[.)](?:\s|$)/u.test(text)
+        ? text.replace(/^(\d{1,9})([.)])/u, '$1\\$2')
+        : text.replace(/^([#_*+>~`\[<-])/u, '\\$1');
+      bullet = '- ' + escaped;
+      rendered = parseMarkdown(bullet);
+    }
+    if (
+      [inline, rendered].some((tree) =>
+        activeNodes(tree).some(
           (node) => node.type === 'html' && /<!--/u.test(node.value),
         ),
       )
@@ -137,6 +124,7 @@ function parseConvention(input, path) {
         2,
         path,
       );
+    return { inline, bullet };
   });
   if (
     Object.hasOwn(header.fields, 'reviewedHash') &&
@@ -150,59 +138,59 @@ function parseConvention(input, path) {
       2,
       path,
     );
-  const parsed = structure(header.body, path);
   return {
-    title: parsed.title,
-    tree: parsed.tree,
+    ...structure(header.body, path),
+    triggers,
     reviewedHash: header.fields.reviewedHash,
     trigger: header.fields.trigger,
-    body: parsed.text,
+    body: header.body,
   };
 }
 export function validateConventions(conventions) {
-  const conventionPaths = new Set(conventions.map((c) => portableKey(c.path)));
-  const inputs = [];
-  const seenConventions = new Set();
-  for (const c of conventions) {
-    const { tree, ...parsed } = parseConvention(c.text, c.path);
-    validateConventionFilename(parsed.title, c.path);
-    const opts = {
-      kind: 'convention',
-      conventions: conventionPaths,
-    };
-    validateResourceLinks(parsed.body, c.path, { ...opts, tree });
-    // Keep inspecting active syntax in the authored inline text as well as the
-    // rendered list, whose leading block markers may have been escaped.
-    for (const item of parsed.trigger)
-      validateResourceLinks(
-        'Discovery: ' + inlineTrigger(item),
-        'AGENTS.md',
-        opts,
-      );
-    const bullets = triggerList(parsed.trigger);
-    inputs.push({ ...parsed, bullets, path: c.path });
-    validateResourceLinks(bullets, 'AGENTS.md', opts);
-    const key = portableKey(c.path);
-    if (seenConventions.has(key))
-      throw new EngineError(
-        'RESOURCE_COLLISION',
-        'Duplicate convention ' + key + '.',
-        2,
-        c.path,
-      );
-    seenConventions.add(key);
-  }
-  return inputs;
+  return validateCollection(
+    conventions.map((c) => c.path),
+    (_, index) => conventions[index].text,
+  );
 }
-const compareKeys = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-export function validateInputs(root, io = disk) {
-  const conventions = walk(io, root, CONVENTION_ROOT)
+function validateCollection(paths, load, collectErrors = false) {
+  uniquePaths(paths);
+  const opts = {
+    kind: 'convention',
+    conventions: new Set(paths.map(portableKey)),
+  };
+  return paths.map((path, index) => {
+    try {
+      const { tree, triggers, ...parsed } = parseConvention(
+        load(path, index),
+        path,
+      );
+      validateConventionFilename(parsed.title, path);
+      validateResourceLinks(tree, path, opts);
+      // Leading block markers can change active links in the rendered list.
+      for (const { inline } of triggers)
+        validateResourceLinks(inline, 'AGENTS.md', opts);
+      const bullets = triggers.map(({ bullet }) => bullet).join('\n');
+      validateResourceLinks(bullets, 'AGENTS.md', opts);
+      return { ...parsed, bullets, path };
+    } catch (error) {
+      if (!collectErrors) throw error;
+      return { path, error };
+    }
+  });
+}
+function byPortablePath(a, b) {
+  const left = portableKey(a),
+    right = portableKey(b);
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+export function validateInputs(root, io = disk, { collectErrors } = {}) {
+  // Selection uses raw path order. Validation uses portable index order.
+  const paths = walk(io, root, CONVENTION_ROOT)
     .filter((path) => path.endsWith('.md'))
-    .sort((a, b) => compareKeys(portableKey(a), portableKey(b)))
-    .map((path) => ({
-      path,
-      text: decode(read(io, root, path), path),
-    }));
-  uniquePaths(conventions.map((c) => c.path));
-  return validateConventions(conventions);
+    .sort(collectErrors ? undefined : byPortablePath);
+  return validateCollection(
+    paths,
+    (path) => decode(read(io, root, path), path),
+    collectErrors,
+  );
 }

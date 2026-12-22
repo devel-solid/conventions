@@ -78,22 +78,18 @@ function workflowSources(tree, kind) {
   return sources;
 }
 export function validateResourceLinks(
-  text,
+  source,
   path,
-  { kind, ownRoot, ownFiles, conventions = [], skillRoots = [], tree } = {},
+  { kind, ownRoot, ownFiles, conventions, skillRoots = [] } = {},
 ) {
   const own = ownRoot && portableKey(ownRoot);
-  const conventionTargets =
-    conventions instanceof Set
-      ? conventions
-      : new Set(conventions.map(portableKey));
   const roots = skillRoots.map(portableKey);
   function prohibited(target) {
     if (!target) return false;
     const ownConvention = kind === 'convention' && target === portableKey(path);
     if (
       !ownConvention &&
-      (conventionTargets.has(target) ||
+      (conventions?.has(target) ||
         /(?:^|\/)\.conventions(?:\/|$)/u.test(target))
     )
       return true;
@@ -113,17 +109,11 @@ export function validateResourceLinks(
         !(kind === 'skill' && own === root),
     );
   }
-  const definitions = new Map();
-  const document = tree ?? parseMarkdown(text);
-  const nodes = activeNodes(text, document);
-  for (const n of nodes)
-    if (n.type === 'definition')
-      definitions.set(n.identifier.toLowerCase(), n.url);
+  const document = typeof source === 'string' ? parseMarkdown(source) : source;
   const targets = [];
-  for (const n of nodes) {
+  for (const n of activeNodes(document)) {
+    // A reference and its definition share one URL. Check it at the definition.
     if (['link', 'image', 'definition'].includes(n.type)) targets.push(n.url);
-    if (['linkReference', 'imageReference'].includes(n.type))
-      targets.push(definitions.get(n.identifier.toLowerCase()));
     if (n.type === 'html') {
       const html = n.value.replace(/<!--[\s\S]*?-->/gu, '');
       for (const tag of html.matchAll(

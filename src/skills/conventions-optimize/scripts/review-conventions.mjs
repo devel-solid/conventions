@@ -11,16 +11,15 @@ const {
   assertProjectTarget,
   checkRoot,
   disk,
-  inspect,
+  read,
   applyEffects,
-  walk,
-  containedPath,
   relativePath,
   uniquePaths,
   decode,
   frontmatter,
   normalizeText,
   validateConventions,
+  validateInputs,
 } = await loadRuntime(import.meta.url);
 
 // Bump only when review criteria or the review fingerprint contract changes.
@@ -48,18 +47,16 @@ function inputText(input, path) {
     : decode(input, path);
 }
 
-function reviewInput(input, path, policy = REVIEW_POLICY_VERSION) {
-  const [item] = validateConventions([{ path, text: inputText(input, path) }]);
-  const hash = createHash('sha256')
-    .update(
-      JSON.stringify({ policy, path, trigger: item.trigger, body: item.body }),
-    )
+function fingerprint({ path, trigger, body }, policy = REVIEW_POLICY_VERSION) {
+  return createHash('sha256')
+    .update(JSON.stringify({ policy, path, trigger, body }))
     .digest('hex');
-  return { ...item, hash };
 }
-
-export function reviewHash(input, path, policy = REVIEW_POLICY_VERSION) {
-  return reviewInput(input, conventionPath(path), policy).hash;
+function reviewInput(input, path) {
+  return validateConventions([{ path, text: inputText(input, path) }])[0];
+}
+export function reviewHash(input, path, policy) {
+  return fingerprint(reviewInput(input, conventionPath(path)), policy);
 }
 
 function resultFor(command) {
@@ -105,34 +102,29 @@ export function selectConventions({ repoRoot }, { io = disk } = {}) {
   try {
     let exitCode = 0;
     const root = project(io, repoRoot);
-    const paths = walk(io, root, CONVENTION_ROOT)
-      .filter((path) => path.endsWith('.md'))
-      .sort();
-    uniquePaths(paths);
-    for (const path of paths) {
-      try {
-        const parsed = reviewInput(io.read(containedPath(root, path)), path);
-        const { hash, reviewedHash } = parsed;
-        const reasons = [];
-        if (!reviewedHash) reasons.push('missing-reviewed-hash');
-        else if (reviewedHash !== hash) reasons.push('review-changed');
-        const entry = {
-          path,
-          title: parsed.title,
-          trigger: parsed.trigger,
-          hash,
-          reasons,
-        };
-        (reasons.length ? result.candidates : result.skipped).push(entry);
-      } catch (error) {
+    for (const item of validateInputs(root, io, { collectErrors: true })) {
+      const { path, error, title, trigger, reviewedHash } = item;
+      if (error) {
         result.ok = false;
         exitCode = Math.max(
           exitCode,
           error instanceof EngineError ? error.exitCode : 3,
         );
         result.candidates.push({ path, reasons: ['invalid-input'] });
-        result.diagnostics.push(diagnostic(error, path));
+        result.diagnostics.push({ ...diagnostic(error), path });
+        continue;
       }
+      const hash = fingerprint(item);
+      const reasons = [];
+      if (!reviewedHash) reasons.push('missing-reviewed-hash');
+      else if (reviewedHash !== hash) reasons.push('review-changed');
+      (reasons.length ? result.candidates : result.skipped).push({
+        path,
+        title,
+        trigger,
+        hash,
+        reasons,
+      });
     }
     return { exitCode, result };
   } catch (error) {
@@ -360,15 +352,9 @@ function changeReview(
       a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
     )) {
       path = target.path;
-      if (!inspect(io, root, path, 'file'))
-        throw new EngineError(
-          'SOURCE_MISSING',
-          'The reviewed convention no longer exists.',
-          2,
-          path,
-        );
-      const previous = io.read(containedPath(root, path));
-      const { hash, reviewedHash } = reviewInput(previous, path);
+      const previous = read(io, root, path);
+      const item = reviewInput(previous, path);
+      const hash = fingerprint(item);
       if (hash !== target.expectedHash)
         throw new EngineError(
           'STALE_REVIEW',
@@ -378,8 +364,8 @@ function changeReview(
         );
       if (
         command === 'record'
-          ? reviewedHash === hash
-          : reviewedHash === undefined
+          ? item.reviewedHash === hash
+          : item.reviewedHash === undefined
       )
         continue;
       const content = (command === 'record' ? recordText : invalidateText)(
@@ -389,26 +375,13 @@ function changeReview(
       );
       effects.push({ path, previous, content, action: 'update' });
     }
-    if (dryRun) {
-      result.changes = effects.map(({ path, action }) => ({
-        path,
-        action,
-        status: 'pending',
-      }));
-      return { exitCode: 0, result };
-    }
-    const { exitCode, ...applied } = applyEffects(io, root, effects);
+    const { exitCode, ...applied } = applyEffects(io, root, effects, {
+      dryRun,
+    });
     return { exitCode, result: { ...result, ...applied } };
   } catch (error) {
     return failed(result, error, path);
   }
-}
-
-export function recordReview(options, dependencies) {
-  return changeReview('record', options, dependencies);
-}
-export function invalidateReview(options, dependencies) {
-  return changeReview('invalidate', options, dependencies);
 }
 
 export function run(args = process.argv.slice(2), dependencies = {}) {
