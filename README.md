@@ -117,12 +117,10 @@ Installation options
 
 If setup is incomplete, repeat `install`. For a damaged existing installation, see [updating and recovering skills](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#update-the-installed-skills).
 
-## Documentation and help
+## Documentation
 
-- [Contributing](CONTRIBUTING.md#development): after cloning this repository, install the prerequisites and run `node scripts/setup.mjs` to install dependencies, configure the pre-push hook, and run checks.
 - [Usage guide](https://github.com/devel-solid/conventions/blob/main/docs/usage.md): convention format, authoring examples, installation recovery, and offline scripts.
 - [Refactor an existing collection](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#refactor-an-existing-collection): proposed reorganizations and review state.
-- [Report an issue](https://github.com/devel-solid/conventions/issues).
 - [MIT License](https://github.com/devel-solid/conventions/blob/main/LICENSE).
 
 For the one-time switch from the previous package, follow the [migration guide](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#migrate-from-agentscli).

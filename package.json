@@ -8,7 +8,6 @@
     "url": "git+https://github.com/devel-solid/conventions.git"
   },
   "homepage": "https://github.com/devel-solid/conventions#readme",
-  "bugs": "https://github.com/devel-solid/conventions/issues",
   "type": "module",
   "bin": {
     "conventions": "dist/cli.js"
