@@ -204,7 +204,8 @@ test('install previews creation and removes managed 2.1.0 tests while preserving
     '.conventions/custom.md': '# Draft without metadata.',
     '.agents/skills/unrelated/SKILL.md': '# Authored draft.',
     '.agents/skills/unrelated/scripts/tests/own.test.mjs': 'local',
-    'skills/conventions-build/scripts/tests/build-agents.test.mjs': 'source',
+    'src/skills/conventions-build/SKILL.md': 'source',
+    'src/tests/skills/conventions-build/build-agents.test.mjs': 'test',
     'AGENTS.md': '# Handwritten instructions.',
     '.git/HEAD': 'ref: refs/heads/main\n',
   };

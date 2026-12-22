@@ -1,12 +1,14 @@
 ---
 trigger:
-  - Read when organizing product entrypoints, commands or shared modules under src/.
+  - Read when organizing product entrypoints, commands, skills or shared modules under src/.
   - Read when counting production consumers or enforcing product import boundaries.
 ---
 
 # Product boundaries
 
 Keep only `cli.mjs` at the root of `src/`. It handles install, help and version and loads the engine only for installation. Keep install, sync and validate in their own modules under `src/commands/`. Sync and validate are private skill operations. Keep operations callable with injected adapters. Product code must never import repository automation or tests.
+
+Keep each distributed skill in `src/skills/<name>/`. It can use its own scripts and common product code. Never import another skill. For example, a validator used by Write and Optimize belongs in shared product code.
 
 Share code in `src/helpers/` only when at least two distinct production files use each named export. Count actual callers in product code, repository scripts and canonical skills. Trace aliases and runtime bindings to the caller. Repeated uses in one file count once. Ignore self-use, forwarding exports, tests and generated copies.
 

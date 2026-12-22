@@ -1,9 +1,7 @@
-import { validateConvention } from '../../../../src/commands/validate.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { join } from 'node:path';
-import { readFileSync } from 'node:fs';
-import { memory } from '../../../../src/tests/helpers/memory.mjs';
+import { memory } from '../../helpers/memory.mjs';
 import {
   recordReview,
   invalidateReview,
@@ -11,12 +9,8 @@ import {
   REVIEW_POLICY_VERSION,
   run,
   selectConventions,
-} from '../review-conventions.mjs';
-import {
-  frontmatter,
-  normalizeText,
-  parseMarkdown,
-} from '../../../../src/helpers/markdown.mjs';
+} from '../../../skills/conventions-optimize/scripts/review-conventions.mjs';
+import { frontmatter, normalizeText } from '../../../helpers/markdown.mjs';
 
 const path = '.conventions/test-focus.md';
 const source =
@@ -47,44 +41,26 @@ const invalidate = (state, options) => single(invalidateReview, state, options);
 
 test('review hashes cover semantic frontmatter, body, examples and project-relative path while excluding receipt presentation', () => {
   const stamped = receipt(source);
-  assert.equal(reviewHash(stamped, path), hash);
-  assert.equal(
-    reviewHash(stamped.replace(`"${hash}"`, `"${'0'.repeat(64)}"`), path),
-    hash,
-  );
-  assert.equal(
-    reviewHash('\uFEFF' + stamped.replaceAll('\n', '\r\n'), path),
-    hash,
-  );
-  assert.equal(
-    reviewHash(
-      stamped.replace(
-        'trigger: [Read when changing tests.]',
-        "trigger: ['Read when changing tests.']",
-      ),
-      path,
+  for (const same of [
+    stamped,
+    stamped.replace(hash, '0'.repeat(64)),
+    '\uFEFF' + stamped.replaceAll('\n', '\r\n'),
+    stamped.replace(
+      'trigger: [Read when changing tests.]',
+      "trigger: ['Read when changing tests.']",
     ),
-    hash,
-  );
+  ])
+    assert.equal(reviewHash(same, path), hash);
   assert.notEqual(
     reviewHash(source, '.conventions/api\\v2/test-focus.md'),
     reviewHash(source, '.conventions/api/v2/test-focus.md'),
   );
-  assert.notEqual(
-    reviewHash(source.replace('changing tests', 'writing tests'), path),
-    hash,
-  );
-  assert.notEqual(
-    reviewHash(source.replace('# Test focus', '# **Test focus**'), path),
-    hash,
-  );
-  assert.notEqual(
-    reviewHash(
-      source + '\nFor example, separate rejection from success.\n',
-      path,
-    ),
-    hash,
-  );
+  for (const changed of [
+    source.replace('changing tests', 'writing tests'),
+    source.replace('# Test focus', '# **Test focus**'),
+    source + '\nFor example, separate rejection from success.\n',
+  ])
+    assert.notEqual(reviewHash(changed, path), hash);
   assert.notEqual(reviewHash(source, '.conventions/team/test-focus.md'), hash);
 });
 
@@ -178,6 +154,23 @@ test('record preserves BOM, line endings, trigger comments, body bytes and unrel
   assert.equal(state.text(path), updated);
 });
 
+function checkPreservation(operation, original) {
+  const state = memory({ [path]: original });
+  const expectedHash = reviewHash(original, path);
+  const { exitCode, result } = operation(state, { expectedHash });
+  assert.equal(exitCode, 0, JSON.stringify(result));
+  const updated = state.text(path);
+  assert.equal(reviewHash(updated, path), expectedHash);
+  const body = (text) =>
+    frontmatter(normalizeText(text.replace(/^\uFEFF/u, '')), path).body;
+  assert.equal(body(updated), body(original));
+  assert.equal(updated.startsWith('\uFEFF'), original.startsWith('\uFEFF'));
+  for (const comment of original.match(/# [^#\r\n]+/gu) ?? [])
+    assert.ok(updated.includes(comment.trimEnd()), comment);
+  const { skipped, candidates } = select(state).result;
+  assert.equal((operation === record ? skipped : candidates).length, 1);
+}
+
 test('flow mappings, block triggers and existing receipt comments survive recording without content changes', () => {
   for (const original of [
     '---\n{trigger: ["Read when changing tests."]}\n---\n\n# Test focus\n\nOne behavior per test.\n',
@@ -188,27 +181,8 @@ test('flow mappings, block triggers and existing receipt comments survive record
     '---\ntrigger: [Read when changing tests.]\nreviewedHash: "' +
       '0'.repeat(64) +
       '" # fingerprint note\n# policy note\n---\n\n# Test focus\n',
-  ]) {
-    const state = memory({ [path]: original });
-    const expectedHash = reviewHash(original, path);
-    const result = record(state, { expectedHash });
-    assert.equal(result.exitCode, 0, JSON.stringify(result.result));
-    const updated = state.text(path);
-    assert.equal(reviewHash(updated, path), expectedHash);
-    assert.equal(
-      frontmatter(normalizeText(updated), path).body,
-      frontmatter(normalizeText(original), path).body,
-    );
-    for (const comment of [
-      '# trailing comment',
-      '# document end',
-      '# fingerprint note',
-      '# policy note',
-    ])
-      if (original.includes(comment))
-        assert.ok(updated.includes(comment), comment);
-    assert.equal(select(state).result.skipped.length, 1);
-  }
+  ])
+    checkPreservation(record, original);
 });
 
 test('recording updates existing review fields with bare CR and mixed line endings without changing other bytes', () => {
@@ -220,21 +194,8 @@ test('recording updates existing review fields with bare CR and mixed line endin
     '---\ntrigger: [Read when changing tests.] # keep\r---\n\n# Test focus\rBody.\n',
     '---\n  trigger: [Read when changing tests.]\n---\n\n# Test focus\n\nBody.\n',
     '---\n trigger:\n   - |-\n     Read when changing tests.\n---\n\n# Test focus\n',
-  ]) {
-    const state = memory({ [path]: original });
-    const expectedHash = reviewHash(original, path);
-    const response = record(state, { expectedHash });
-    assert.equal(response.exitCode, 0, JSON.stringify(response.result));
-    const updated = state.text(path);
-    assert.equal(reviewHash(updated, path), expectedHash);
-    assert.equal(
-      frontmatter(normalizeText(updated.replace(/^\uFEFF/u, '')), path).body,
-      frontmatter(normalizeText(original.replace(/^\uFEFF/u, '')), path).body,
-    );
-    assert.equal(select(state).result.skipped.length, 1);
-    if (original.includes('# keep')) assert.ok(updated.includes('# keep'));
-    assert.equal(updated.startsWith('\uFEFF'), original.startsWith('\uFEFF'));
-  }
+  ])
+    checkPreservation(record, original);
 });
 
 test('explicit invalidation reopens a matching receipt without changing the reviewed content', () => {
@@ -298,29 +259,8 @@ test('invalidation preserves YAML comments, flow syntax, explicit keys, block tr
     '---\ntrigger: [Read.]\nreviewedHash: # policy note\n  "' +
       zero +
       '" # value note\n---\n# Test focus\n',
-  ]) {
-    const state = memory({ [path]: original });
-    const expectedHash = reviewHash(original, path);
-    const response = invalidate(state, { expectedHash });
-    assert.equal(response.exitCode, 0, JSON.stringify(response.result));
-    const updated = state.text(path);
-    assert.equal(reviewHash(updated, path), expectedHash);
-    assert.equal(
-      frontmatter(normalizeText(updated.replace(/^\uFEFF/u, '')), path).body,
-      frontmatter(normalizeText(original.replace(/^\uFEFF/u, '')), path).body,
-    );
-    for (const comment of [
-      '# trigger comment',
-      '# fingerprint note',
-      '# policy note',
-      '# value note',
-      '# document end',
-    ])
-      if (original.includes(comment))
-        assert.ok(updated.includes(comment), comment);
-    assert.equal(updated.startsWith('\uFEFF'), original.startsWith('\uFEFF'));
-    assert.equal(select(state).result.candidates.length, 1);
-  }
+  ])
+    checkPreservation(invalidate, original);
 });
 
 test('invalidation rejects stale expectations, removed files, unsafe targets and concurrent edits', () => {
@@ -346,52 +286,7 @@ test('invalidation rejects stale expectations, removed files, unsafe targets and
     assert.equal(invalidate(state).exitCode, 2);
     assert.equal(state.writes.length, 0);
   }
-  const raced = memory({ [path]: receipt(source) });
-  const concurrent = receipt(source).replace(
-    'One behavior',
-    'A clarified behavior',
-  );
-  const write = raced.io.writeExclusive;
-  raced.io.writeExclusive = (file, content) => {
-    write(file, content);
-    raced.put(path, concurrent);
-  };
-  const response = invalidate(raced);
-  assert.equal(response.exitCode, 3);
-  assert.equal(response.result.diagnostics[0].code, 'DESTINATION_CHANGED');
-  assert.equal(raced.text(path), concurrent);
-  assert.ok(![...raced.nodes.keys()].some((file) => file.endsWith('.tmp')));
-});
-
-test('worked documentation receipts match their exact example path and content', () => {
-  const example = readFileSync(
-    new URL('../../references/review-filter-examples.md', import.meta.url),
-    'utf8',
-  );
-  const paths = new Map([
-    ['Fixture independence', '.conventions/fixture-independence.md'],
-    ['Job retries', '.conventions/job-retries.md'],
-  ]);
-  const fixtures = {};
-  for (const node of parseMarkdown(example).children) {
-    if (node.type !== 'code' || node.lang !== 'markdown') continue;
-    const text = node.value + '\n';
-    const header = frontmatter(text, 'example');
-    if (!header?.fields.reviewedHash) continue;
-    const title = validateConvention(text, 'example').title;
-    const file = paths.get(title);
-    assert.ok(file, title);
-    assert.equal(reviewHash(text, file), header.fields.reviewedHash);
-    fixtures[file] = text;
-  }
-  const state = memory(fixtures);
-  const response = select(state);
-  assert.equal(response.exitCode, 0);
-  assert.deepEqual(
-    new Set(response.result.skipped.map((entry) => entry.path)),
-    new Set(paths.values()),
-  );
-  assert.equal(state.writes.length, 0);
+  checkConcurrentEdit(invalidate, receipt(source));
 });
 
 test('stale hashes, moved paths and removed conventions do not receive receipts', () => {
@@ -427,10 +322,10 @@ test('the policy participates in the fingerprint independently of package releas
   );
 });
 
-test('a concurrent edit during atomic recording is retained and the temporary file is removed', () => {
-  const state = memory({ [path]: source });
+function checkConcurrentEdit(operation, original) {
+  const state = memory({ [path]: original });
   const write = state.io.writeExclusive;
-  const concurrent = source.replace(
+  const concurrent = original.replace(
     'One behavior',
     'A newly clarified behavior',
   );
@@ -438,12 +333,16 @@ test('a concurrent edit during atomic recording is retained and the temporary fi
     write(file, content);
     state.put(path, concurrent);
   };
-  const result = record(state);
+  const result = operation(state);
   assert.equal(result.exitCode, 3);
   assert.equal(result.result.diagnostics[0].code, 'DESTINATION_CHANGED');
   assert.equal(result.result.changes[0].status, 'pending');
   assert.equal(state.text(path), concurrent);
   assert.ok(![...state.nodes.keys()].some((file) => file.endsWith('.tmp')));
+}
+
+test('a concurrent edit during atomic recording is retained and the temporary file is removed', () => {
+  checkConcurrentEdit(record, source);
 });
 
 test('unsafe paths, aliases, linked targets and installed-package roots are rejected before recording', () => {

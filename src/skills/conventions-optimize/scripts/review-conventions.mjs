@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { loadRuntime } from '../../../src/helpers/load-runtime.mjs';
+import { loadRuntime } from '../../../helpers/load-runtime.mjs';
 const {
   parseDocument,
   CONVENTION_ROOT,

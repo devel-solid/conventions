@@ -11,37 +11,39 @@ test('test discovery requires each suite and runs only authored tests once', (t)
     'src/tests/helpers',
     'scripts/tests/commands/dev',
     'scripts/tests/helpers',
-    ...PRODUCT_SKILLS.map((name) => `skills/${name}/scripts/tests`),
+    ...PRODUCT_SKILLS.map((name) => 'src/tests/skills/' + name),
   ];
-  const last = roots.at(-1);
   function reject(location) {
     const result = run('dev:test');
     assert.equal(result.status, 1);
     assert.ok(result.stderr.includes(location), result.stderr);
   }
-  for (const path of roots.slice(0, -1))
+  for (const dir of [
+    'dist/assets/skills/conventions-build',
+    '.agents/skills/conventions-write',
+    '.agents/skills/unrelated',
+  ])
+    write(dir + '/scripts/tests/copy.test.mjs', "throw Error('generated')");
+  for (const path of roots) {
+    if (path.startsWith('src/tests/skills/')) {
+      reject(path);
+      write(path + '/helper.mjs', '');
+      reject(path);
+    }
     write(path + '/unit.test.mjs', `console.log('ran ${path}')`);
-  reject(last);
-  write(last + '/helper.mjs', '');
-  reject(last);
-  for (const dir of ['dist/assets/', '.agents/'])
-    write(dir + last + '/copy.test.mjs', "throw Error('generated')");
-  const file = last + '/unit.test.mjs';
-  write(file, `console.log('ran ${last}')`);
+  }
   const result = run('dev:test');
   assert.equal(result.status, 0, result.stderr + result.stdout);
   for (const path of roots)
     assert.equal(result.stdout.split('ran ' + path).length, 2, result.stdout);
-  write(file, "throw Error('unit failed')");
+  write(roots.at(-1) + '/unit.test.mjs', "throw Error('unit failed')");
   const failure = run('dev:test');
   assert.equal(failure.status, 1);
   assert.match(failure.stdout, /unit failed/);
-  for (const path of [
-    `skills/${PRODUCT_SKILLS[0]}/tests`,
-    'src/tests/engine',
-    'tests',
-  ]) {
+  for (const path of ['src/tests/skills/unknown', 'src/tests/engine']) {
     write(path + '/old.test.mjs', '');
-    reject('Misplaced test directory: ' + path);
+    reject('Misplaced test file: ' + path);
   }
+  write('tests/old.test.mjs', '');
+  reject('Misplaced test directory: tests');
 });

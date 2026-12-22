@@ -26,8 +26,7 @@ test('dogfood builds before installing and synchronizing through checkout tools'
 
 test('the resource check reports missing skills and index without repairing them', (t) => {
   const { root, run, write } = fixture(t);
-  for (const file of ['skills', 'README.md', 'LICENSE'])
-    cpSync(file, root + '/' + file, { recursive: true });
+  for (const file of ['README.md', 'LICENSE']) cpSync(file, root + '/' + file);
   write(
     '.conventions/example.md',
     '---\ntrigger: [Read when testing.]\n---\n# Example\n\nVerify tests.\n',

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cpSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { fixture } from '../../fixture.mjs';
 
 const gates = ['format-check', 'test', 'check-resources'].map(
@@ -15,10 +15,6 @@ const read = (path) => readFileSync(path, 'utf8');
 
 function checkout(t) {
   const { run, write, root } = fixture(t);
-  cpSync('skills', root + '/skills', {
-    recursive: true,
-    filter: (path) => !/\/(tests|references)$/.test(path),
-  });
   write(workflow, 'jobs: {verify: {steps: [{run: "pnpm run dev:check"}]}}');
   write(skill, '```text\nnode scripts/legacy.mjs\n```\n');
   const catalog = 'scripts/helpers/catalog.mjs';
@@ -78,6 +74,7 @@ test('each grouped entry has exactly one matching command and prepack only forwa
   edit({ 'dev:split': run }, /group entries/);
   edit({ 'bad:Name': run }, /bad:Name/);
   reject('scripts/commands/dev/extra.mjs', '', /extra.mjs/);
+  reject('skills/old/SKILL.md', '', /Move skills/);
 });
 
 test('helper reuse counts unique production imports per function and imports only flow toward product APIs', (t) => {
@@ -106,6 +103,8 @@ test('helper reuse counts unique production imports per function and imports onl
     'src/other/file.mjs',
     'src/tests/engine/old.mjs',
     'src/commands/new.mjs',
+    'src/skills/unknown/SKILL.md',
+    'src/skills/conventions-build/scripts/tests/helper.mjs',
   ])
     reject(path, '', /unexpected file/);
   const imports = "import {f, f as again, g} from '../../helpers/shared.mjs'";
@@ -125,37 +124,48 @@ test('helper reuse counts unique production imports per function and imports onl
 test('product exports need two real callers, including verified skill bindings', (t) => {
   const { write, reject, pass } = checkout(t);
   const shared = 'src/helpers/shared.mjs';
-  const skill = 'skills/conventions-build/scripts/';
+  const skill = 'src/skills/conventions-build/scripts/';
   const runtime = skill + 'lib/index.mjs';
   const define = 'export class Item {} export const limit = new Item()';
-  const call =
-    "import { Item as A, Item as B, limit } from '../../../src/helpers/shared.mjs'; new A(); new B(); void limit;";
-  write(command, call);
-  write('src/tests/helpers/copy.test.mjs', call);
-  write('.agents/skills/generated/copy.mjs', call);
+  const call = (root) =>
+    `import { Item as A, Item as B, limit } from '${root}/helpers/shared.mjs'; new A(); new B(); void limit;`;
+  const caller = 'src/commands/sync.mjs';
+  const copy = 'src/tests/skills/conventions-build/copy.test.mjs';
+  write(caller, read(caller) + call('..'));
+  write(copy, call('../../..'));
+  write('.agents/skills/generated/copy.mjs', call('../../../src'));
   write(
     runtime,
     read(runtime) +
-      "\nexport {Item as Alias, limit} from '../../../../src/helpers/shared.mjs'",
+      "\nexport {Item as Alias, limit} from '../../../../helpers/shared.mjs'",
   );
   reject(shared, define, /shared.mjs#Item needs two/);
   write(shared, define);
   const entry = skill + 'extra.mjs';
   reject(
     entry,
-    "import { Item as X,limit } from '../../../src/helpers/shared.mjs'; export { X as Alias, limit };",
+    "import { Item as X,limit } from '../../../helpers/shared.mjs'; export { X as Alias, limit };",
     /shared.mjs#Item needs two/,
   );
-  const binding = `import {loadRuntime as load} from '../../../src/helpers/load-runtime.mjs';
+  for (const target of [
+    '../../conventions-write/scripts/validate.mjs',
+    '../../../../scripts/helpers/format.mjs',
+    '../../../tests/skills/conventions-build/copy.test.mjs',
+  ])
+    reject(
+      entry,
+      "import {validate} from '" + target + "'",
+      /forbidden import/,
+    );
+  const binding = `import {loadRuntime as load} from '../../../helpers/load-runtime.mjs';
     const { Alias: Maker, limit } = await load(import.meta.url); new Maker();`;
   reject(entry, binding, /shared.mjs#limit needs two/);
   write(entry, binding + 'void limit');
   pass();
   reject(entry, '', /shared.mjs#Item needs two/);
-  for (const path of [entry, shared, 'src/tests/helpers/copy.test.mjs'])
-    write(path, '');
+  for (const path of [entry, shared, copy]) write(path, '');
   write(runtime, read(runtime));
-  write(command, define.replaceAll('export ', ''));
+  write(caller, read(caller) + define.replaceAll('export ', ''));
   pass();
 });
 
