@@ -137,7 +137,7 @@ File: `.conventions/operation-checks.md`
 
 File: `.conventions/product-boundaries.md`
 
-- Read when organizing product entrypoints, commands or shared modules under src/.
+- Read when organizing product entrypoints, commands, skills or shared modules under src/.
 - Read when counting production consumers or enforcing product import boundaries.
 
 ### Release verification
