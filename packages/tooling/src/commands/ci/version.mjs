@@ -1,10 +1,10 @@
+import { requirePublication } from '../../utils/publication.mjs';
 import assert from 'node:assert/strict';
 import { workflow, registryState } from '../../utils/ci.mjs';
 import {
   increases,
   requireUnused,
   versionAt,
-  requirePublication,
   verifyBase,
 } from '../../utils/release.mjs';
 
@@ -24,7 +24,8 @@ export async function run() {
   const base = pr.base.sha;
   const main = versionAt(base, git);
   assert.ok(increases(main, version), 'Release must advance main');
-  requirePublication(base, github);
+  const recovery = await requirePublication(base, github, git);
+  if (recovery) console.log('Reverified published base', recovery);
   const registry = await registryState();
   const oid = git(['rev-parse', 'refs/tags/conventions-v' + main]);
   verifyBase(

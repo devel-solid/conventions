@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { checkVersion, PACKAGE_NAME } from './release.mjs';
 import { verifyAnnotation, releaseEvidence } from './tags.mjs';
 import { access, discover, pullRequest } from './preflight.mjs';
+import { requirePublication } from './publication.mjs';
 import {
   DOWNLOAD_STEP,
   PLAN_JOB,
@@ -82,6 +83,19 @@ async function followPush(io, merge) {
       context + ' changed. Reconcile attempts.',
     );
     if (run.status === 'completed') {
+      if (
+        run.conclusion === 'failure' &&
+        run.jobs.some(
+          (job) => job.name === PUBLISH_JOB && job.conclusion === 'failure',
+        )
+      ) {
+        const recovery = await requirePublication(merge, io.github, io.git);
+        assert.ok(
+          recovery?.run === run.databaseId && recovery.attempt === run.attempt,
+          'Publication attempt changed during recovery',
+        );
+        return { ...run, recovery };
+      }
       assert.equal(
         run.conclusion,
         'success',
@@ -93,17 +107,17 @@ async function followPush(io, merge) {
   throw new Error(context + ' still pending. Resume observation.');
 }
 
-function requireConclusion(items, name) {
+function requireConclusion(items, name, conclusion = 'success') {
   const matches = items.filter((j) => j.name === name);
   assert.ok(
-    matches.length === 1 && matches[0].conclusion === 'success',
-    'Expected ' + name + ' success',
+    matches.length === 1 && matches[0].conclusion === conclusion,
+    'Expected ' + name + ' ' + conclusion,
   );
   return matches[0];
 }
 
 function verifyRelease(io, publish, pr, base, merge, version) {
-  for (const step of [DOWNLOAD_STEP, PREPARE_STEP, VERIFY_STEP])
+  for (const step of [DOWNLOAD_STEP, PREPARE_STEP])
     requireConclusion(publish.steps, step);
 
   const tag = 'conventions-v' + version;
@@ -191,9 +205,15 @@ export async function outcome(args, io) {
   checkVersion([base, merge, target], io.git);
   const run = await followPush(io, merge);
   requireConclusion(run.jobs, PLAN_JOB);
-  const publish = requireConclusion(run.jobs, PUBLISH_JOB);
+  const publish = requireConclusion(run.jobs, PUBLISH_JOB, run.conclusion);
+  requireConclusion(publish.steps, VERIFY_STEP, run.conclusion);
+  const release = verifyRelease(io, publish, pr, base, merge, target);
+  if (run.recovery) {
+    assert.equal(run.recovery.artifactId, release.artifactId);
+    assert.equal(run.recovery.integrity, release.integrity);
+  }
   return {
-    ...verifyRelease(io, publish, pr, base, merge, target),
+    ...release,
     pr: pr.number,
     branch: pr.headRefName,
     defaultBranch: info.defaultBranchRef?.name,
@@ -204,6 +224,7 @@ export async function outcome(args, io) {
     run: run.databaseId,
     attempt: run.attempt,
     url: run.url,
-    npm: publish.conclusion,
+    workflowConclusion: run.conclusion,
+    npm: run.recovery ? 'reverified' : publish.conclusion,
   };
 }

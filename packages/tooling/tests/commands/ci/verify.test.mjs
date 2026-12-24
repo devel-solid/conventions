@@ -5,7 +5,10 @@ import { workflow, url, name, version, prior } from './workflow.mjs';
 test('verification retries only transient reads, checks metadata and downloads exact bytes', (t) => {
   const { invoke, pkg, integrity, registry } = workflow(t);
   const tarball = url + 'fixture.tgz';
-  const { license, bin } = pkg;
+  const {
+    license,
+    publishConfig: { bin },
+  } = pkg;
   const metadata = {
     name,
     version,
@@ -25,6 +28,20 @@ test('verification retries only transient reads, checks metadata and downloads e
   const get = ['fetch', tarball],
     wait = ['wait', 10000];
   assert.deepEqual(verify(), [view, get]);
+  for (const publishConfig of [
+    undefined,
+    {},
+    { bin: pkg.bin },
+    { bin: { conventions: '' } },
+  ]) {
+    const result = invoke(
+      'verify',
+      { manifest: { ...pkg, publishConfig } },
+      true,
+    );
+    assert.match(result.stderr, /published CLI executable/);
+    assert.deepEqual(result.calls, []);
+  }
   const delayed = [view, wait, view, get, wait, view, get];
   for (const code of [404, 503, 429, 'ETIMEDOUT'])
     assert.deepEqual(verify({ errors: [code], statuses: [404] }), delayed);
@@ -41,6 +58,8 @@ test('verification retries only transient reads, checks metadata and downloads e
     { version: prior },
     { license: 'other' },
     { bin: {} },
+    { bin: pkg.bin },
+    { bin: { ...bin, extra: 'extra.js' } },
     { dist: { integrity: 'other', tarball } },
     { dist: { integrity, tarball: 'https://example.org/file.tgz' } },
   ])

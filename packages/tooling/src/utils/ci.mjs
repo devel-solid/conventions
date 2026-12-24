@@ -61,6 +61,40 @@ export async function registryState() {
   return metadata;
 }
 
+export async function verifyRegistryPackage(pkg, integrity) {
+  // Packing replaces the workspace launcher with the reviewed distribution.
+  const bin = pkg.publishConfig?.bin;
+  assert.ok(
+    typeof bin?.conventions === 'string' &&
+      bin.conventions &&
+      Object.keys(bin).length === 1 &&
+      bin.conventions !== pkg.bin?.conventions,
+    'Missing or invalid published CLI executable',
+  );
+  const { versions } = await registryState();
+  if (!Object.hasOwn(versions, pkg.version))
+    throw Object.assign(new Error('Version not visible in npm'), {
+      retryable: true,
+    });
+  const published = versions[pkg.version];
+  for (const field of ['name', 'version', 'license'])
+    assert.equal(published[field], pkg[field], `Registry differs: ${field}`);
+  assert.deepEqual(published.bin, bin, 'Registry executable differs');
+  assert.equal(
+    published.dist?.integrity,
+    integrity,
+    'Registry integrity differs',
+  );
+  const response = await registryRead(published.dist.tarball);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  assert.equal(
+    integrityOf(bytes),
+    integrity,
+    'Downloaded archive integrity differs',
+  );
+  return bytes;
+}
+
 export function artifactName({ attempt, version, base, tree, integrity }) {
   components(version);
   assert.ok(Number.isSafeInteger(attempt) && attempt > 0);

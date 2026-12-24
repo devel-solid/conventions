@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { workflow } from '../../utils/ci.mjs';
-import { prArtifact } from '../../utils/preflight.mjs';
+import { mergedArtifact } from '../../utils/preflight.mjs';
 import { increases, versionAt } from '../../utils/release.mjs';
 
 export function run() {
@@ -24,32 +24,14 @@ export function run() {
     increases(versionAt(base, git), version),
     'Release must advance main',
   );
-  const pulls = github(`commits/${commit}/pulls`).filter(
-    (pr) =>
-      pr.merged_at &&
-      pr.merge_commit_sha === commit &&
-      pr.base?.ref === 'main' &&
-      pr.base.repo?.full_name === repository,
-  );
-  assert.equal(
-    pulls.length,
-    1,
-    'Expected one merged PR for the integrated revision',
-  );
-  const [pr] = pulls;
-  assert.equal(pr.head.repo.full_name, repository);
-  git(['merge-base', '--is-ancestor', base, commit]);
-  const selected = prArtifact(github, {
-    repository,
-    number: pr.number,
+  const selected = mergedArtifact(github, git, {
     base,
-    head: pr.head.sha,
+    commit,
     version,
-    tree: git(['rev-parse', 'HEAD^{tree}']),
-    mergedAt: pr.merged_at,
+    repository,
   });
   output('artifact', JSON.stringify(selected));
   console.log(
-    `PR #${pr.number}, run ${selected.runId}, attempt ${selected.attempt}, artifact ${selected.artifactId}`,
+    `PR #${selected.pr}, run ${selected.runId}, attempt ${selected.attempt}, artifact ${selected.artifactId}`,
   );
 }
