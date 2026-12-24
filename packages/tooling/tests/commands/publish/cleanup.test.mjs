@@ -13,8 +13,6 @@ import {
   queue,
   opened,
   writes,
-  update,
-  hostResponses,
   registry,
   tag,
   view,
@@ -34,9 +32,9 @@ function switched() {
 }
 
 function checkout(t) {
-  const { root, invoke } = publisher(t);
+  const { invoke } = publisher(t);
   const state = {
-    ...hostResponses(root),
+    ...createDelivery().delivery,
     'git check-ref-format': '',
     'git status': '',
     'git worktree': '',
@@ -58,21 +56,20 @@ function checkout(t) {
     invoke('cleanup', args, { ...state, ...patch }, error);
 }
 
-test('cleanup verifies once, updates the CLI and deletes only the merged revision with an exact lease', (t) => {
+test('cleanup verifies once and deletes only the merged revision with an exact lease', (t) => {
   const { calls, result } = checkout(t)();
-  assert.equal(result.host.status, 'updated');
+  assert.ok(!Object.hasOwn(result, 'host'));
   assert.deepEqual(
     [result.main, result.remote, result.local],
     [merge, 'removed', 'removed'],
   );
   assert.equal(calls.filter((c) => c === registry).length, 1);
   assert.equal(calls.filter((c) => c.startsWith(opened)).length, 3);
-  assert.ok(calls.indexOf(registry) < calls.indexOf(update));
-  assert.ok(calls.indexOf(update) < calls.indexOf(push));
+  assert.ok(calls.indexOf(registry) < calls.indexOf('git switch main'));
   assert.deepEqual(writes(calls), [...switched(), push, remove]);
 });
 
-test('missing proof or an unrelated branch stops both installation and deletion', (t) => {
+test('missing proof or an unrelated branch prevents branch changes', (t) => {
   const release = createRelease();
   const { annotation, run, plan, job } = createDelivery();
   const cleanup = checkout(t);
@@ -92,7 +89,6 @@ test('missing proof or an unrelated branch stops both installation and deletion'
       /Release|success|failed|dedicated|VERSION/,
       args,
     );
-    assert.ok(!calls.includes(update));
     assert.deepEqual(writes(calls), []);
   }
 });
@@ -120,7 +116,7 @@ test('unsafe worktrees, protection, stale refs and remote errors preserve branch
     { ['git merge-base --is-ancestor ' + head + ' origin/main']: null },
   ]) {
     const { calls, stderr } = cleanup(patch, /reason/);
-    assert.equal(JSON.parse(stderr).host.status, 'updated');
+    assert.equal(JSON.parse(stderr).npm, 'success');
     assert.deepEqual(writes(calls), []);
   }
   for (const patch of [
@@ -154,16 +150,4 @@ test('cleanup resumes only the unfinished branch work after a partial failure', 
     [{ [remote]: '', [local]: '' }, []],
   ])
     assert.deepEqual(writes(cleanup({ ...done, ...state }).calls), expected);
-});
-
-test('a failed host update leaves verified npm and cleanup intact and can be retried on its own', (t) => {
-  const cleanup = checkout(t);
-  const partial = JSON.parse(
-    cleanup({ 'pnpm add': null }, /Retry local CLI/).stderr,
-  );
-  assert.equal(partial.host.status, 'failed');
-  assert.deepEqual(
-    [partial.npm, partial.remote, partial.local],
-    ['success', 'removed', 'removed'],
-  );
 });

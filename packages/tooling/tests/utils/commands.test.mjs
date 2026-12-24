@@ -21,7 +21,6 @@ test('the installed interface contains exactly the supported operations', () => 
     'check-merge',
     'check-version',
     'cleanup',
-    'host',
     'prepare',
     'start',
     'verify',
@@ -44,7 +43,7 @@ test('lookups return lazy loaders specific to the exact group and operation', ()
       loaders.add(load);
     }
   }
-  assert.equal(loaders.size, 17);
+  assert.equal(loaders.size, 16);
   for (const group of ['dev', 'git', '__proto__', 'constructor', '../ci']) {
     assert.deepEqual(commandNames(group), []);
     assert.equal(findCommand(group, 'setup'), undefined);

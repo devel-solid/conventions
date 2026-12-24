@@ -131,8 +131,8 @@ test('help and standalone version use no runtime or project writes', async () =>
     const response = await runCli(args, dependencies);
     assert.equal(response.exitCode, 0);
     assert.match(response.stdout, /conventions 0\.1\.0/);
-    assert.match(response.stdout, /conventions install/);
-    assert.match(response.stdout, /conventions doctor/);
+    assert.match(response.stdout, /pnpm exec conventions install/);
+    assert.match(response.stdout, /pnpm exec conventions doctor/);
     assert.match(response.stdout, /conventions-optimize/);
     assert.doesNotMatch(response.stdout, /conventions-build/);
     assert.match(response.stdout, /AGENTS\.md once after authorized edits/);
@@ -247,7 +247,7 @@ const missing = {
   severity: 'warning',
   code: 'DEFAULT_MISSING',
   path: 'conventions/rules/conventions/conventions-cli.md',
-  message: 'Run conventions doctor --fix.',
+  message: 'Run pnpm exec conventions doctor --fix.',
 };
 const invalid = {
   severity: 'error',

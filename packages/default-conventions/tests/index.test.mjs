@@ -52,14 +52,24 @@ test('the shipped defaults retain their identities and original bytes', () => {
   }
 });
 
+test('the CLI template uses the project development dependency for all operations', () => {
+  const cli = getDefaultConventions()
+    .find(({ id }) => id === 'conventions-cli')
+    .bytes.toString('utf8');
+  assert.match(cli, /`pnpm add -D @devel-solid\/conventions`/);
+  assert.match(cli, /`pnpm exec conventions install`/);
+  assert.match(cli, /`pnpm exec conventions doctor --fix`/);
+  assert.doesNotMatch(cli, /--global|`conventions (install|doctor)/);
+});
+
 test('the usage template names the two editing skills and CLI health checks', () => {
   const usage = getDefaultConventions()
     .find(({ id }) => id === 'conventions-usage')
     .bytes.toString('utf8');
   assert.match(usage, /`conventions-write`/);
   assert.match(usage, /`conventions-optimize`/);
-  assert.match(usage, /`conventions doctor`/);
-  assert.match(usage, /`conventions doctor --fix`/);
+  assert.match(usage, /`pnpm exec conventions doctor`/);
+  assert.match(usage, /`pnpm exec conventions doctor --fix`/);
   assert.doesNotMatch(usage, /conventions-build/);
 });
 

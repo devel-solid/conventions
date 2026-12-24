@@ -48,7 +48,7 @@ test('a line ending edit to any pinned file blocks import and reports repair', a
     state.put(path, state.text(path).replaceAll('\n', '\r\n'));
     await assert.rejects(
       discover(state, () => assert.fail('Unexpected import')),
-      /conventions install.*mismatched resource/,
+      /pnpm exec conventions install.*mismatched resource/,
     );
     assert.equal(state.writes.length, 0);
   }
@@ -92,7 +92,7 @@ test('reject missing, altered, mismatched, linked and aliased resources before i
       discover(state, async () => {
         loaded = true;
       }),
-      /conventions install/,
+      /pnpm exec conventions install/,
     );
     assert.equal(loaded, false);
     assert.equal(state.writes.length, 0);

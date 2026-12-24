@@ -40,6 +40,22 @@ async function refresh(fs, protectedFiles = {}) {
   return changes;
 }
 
+test('setup, refresh and repair preserve the client development dependency and lockfile', async () => {
+  const files = {
+    'package.json': JSON.stringify({
+      devDependencies: { '@devel-solid/conventions': '2.1.0' },
+    }),
+    'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+  };
+  const fs = memory(files);
+  await refresh(fs, files);
+  fs.io.unlink(join(fs.root, defaultRules().path));
+  await run(fs, 'doctor', { fix: true });
+  assertFiles(fs, files);
+  for (const file of Object.keys(files))
+    assert.ok(!fs.writes.some(([, path]) => path === join(fs.root, file)));
+});
+
 test('first install previews both defaults and exposes their triggers without a second sync', async () => {
   const { path, template, usage, usageTemplate } = defaultRules();
   const fs = memory();

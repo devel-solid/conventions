@@ -1,11 +1,11 @@
 ---
 name: conventions-publish
-description: Preview, prepare, deliver or resume a release of devel-solid/conventions through a protected PR and verify the package published by GitHub Actions. Update the global CLI and clean up the dedicated branch after delivery.
+description: Preview, prepare, deliver or resume a release of devel-solid/conventions through a protected PR, verify the package published by GitHub Actions and clean up the dedicated branch after delivery.
 ---
 
 # Publish Conventions
 
-Every merge to `main` publishes one version of `@devel-solid/conventions`, including documentation-only and internal changes. Keep private packages independent. Compare the public CLI by name at each revision, including a base with a public root package. If the request forbids publication, stop before delivery. A branch, manifest or open PR grants no authority. Authorized delivery includes updating the global CLI on the publishing machine and cleaning up the dedicated branch after verification. Keep preview, local preparation and verification alone free of these effects. Leave consumer projects untouched.
+Every merge to `main` publishes one version of `@devel-solid/conventions`, including documentation-only and internal changes. Keep private packages independent. Compare the public CLI by name at each revision, including a base with a public root package. If the request forbids publication, stop before delivery. A branch, manifest or open PR grants no authority. Authorized delivery includes cleaning up the dedicated branch after verification. Keep preview, local preparation and verification alone free of branch cleanup. Leave consumer projects and host installations untouched.
 
 ## Start or resume
 
@@ -51,27 +51,25 @@ Before delivery require strict main protection, immutable release tags and the G
 3. Record `run.databaseId`, `run.attempt` and `artifactId` from the successful merge check. For a missing, expired or mismatched archive, suspend merge, rerun full validation on the open PR and repeat step 2. Merge when eligible using `gh pr merge "$PR" --match-head-commit "$HEAD_SHA" --merge`. Omit `--delete-branch`. Allow `--auto` only after these checks and under exclusive control of branch updates.
 4. Monitor closure, branch movement and disabled auto-merge. On base or head changes suspend auto-merge, reassess scope and version, and repeat affected checks in the same PR. Stop for unexpected work, unresolved conflicts or a conflicting explicit target.
 
-## Verify delivery, update the CLI and clean up
+## Verify delivery and clean up
 
-Fetch main from the verified origin. For an owned, dedicated branch run the following once with the original release identifiers. The command verifies the publication attempt, PR artifact, annotated tag and npm integrity before updating the CLI and cleaning up branches.
-
-```sh
-CONVENTIONS_HOST_PATH="$PATH" pnpm --silent exec tooling publish cleanup "$BRANCH" "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
-```
-
-Pass the original PATH before pnpm adds project binaries. Install the exact verified version and check `conventions --version` on that PATH. Preserve a current or newer CLI. A failed local update leaves npm success intact and allows safe branch cleanup to proceed.
-
-If branch ownership is uncertain or only the CLI update remains, verify delivery and update the host without touching branches. A branch prefix alone cannot establish ownership.
+Fetch main from the verified origin. For an owned, dedicated branch run the following once with the original release identifiers. The command verifies the publication attempt, PR artifact, annotated tag and npm integrity before cleaning up branches.
 
 ```sh
-CONVENTIONS_HOST_PATH="$PATH" pnpm --silent exec tooling publish host "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
+pnpm --silent exec tooling publish cleanup "$BRANCH" "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
 ```
 
-For verification alone run `pnpm exec tooling publish verify "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"`. Report PR, validation run and attempt, artifact ID, merge SHA, publication run and attempt, tag, integrity and npm version. Report CLI status, executable, target, observed version and each branch result separately. Missing or conflicting evidence blocks confirmation. Never change a historical tag to add evidence.
+For verification alone or when branch ownership is uncertain, verify delivery without touching branches. A branch prefix alone cannot establish ownership.
+
+```sh
+pnpm --silent exec tooling publish verify "$PR" "$BASE_SHA" "$HEAD_SHA" "$VERSION"
+```
+
+Report PR, validation run and attempt, artifact ID, merge SHA, publication run and attempt, tag, integrity and npm version. Report each branch result separately. Missing or conflicting evidence blocks confirmation. Never change a historical tag to add evidence.
 
 ## Recover the same release
 
 - Discovery waits up to two minutes. On timeout or disconnection reconcile the revision, run ID and attempt. Resume observation. Never query npm or start another run during an active upload.
 - After a terminal result, investigate missing evidence. A skipped job, tag or upload exit code alone cannot prove delivery. If npm may have accepted the upload, retry only reads. Use the exact candidate root with workspace dependencies installed from the frozen lockfile. Run `pnpm exec tooling ci verify` with `RELEASE_VERSION`, the inspected `RELEASE_INTEGRITY` and `PNPM_CONFIG_REGISTRY=https://registry.npmjs.org/`. A temporary 404 cannot authorize another upload. Local checks cannot replace missing provenance.
 - Retry transient failures up to twice with backoff using `gh run rerun <id>` only after confirming registry absence and proving every prior attempt either never uploaded or was explicitly rejected. Resolve authentication failures first. Preserve the integrated SHA, version, artifact and tag identity. Never rebuild, move a tag or repeat PR validation after merge.
-- On failure report completed effects, the failed check and the safe resume point. Reuse the complete commands above with the original arguments and host PATH. Choose `tooling publish cleanup` for pending branch work or `tooling publish host` to retry only the CLI update. Never repeat publication to repair either step.
+- On failure report completed effects, the failed check and the safe resume point. Resume pending branch work with `tooling publish cleanup` and the original arguments. Never repeat publication to repair branch cleanup.

@@ -33,4 +33,4 @@ lifecycle:
   triggers:
     - on: change.apply.completed
       action: remove-applied-change
-      mode: suggest
+      mode: auto

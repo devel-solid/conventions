@@ -17,11 +17,11 @@ import { validateProductResources } from './resources.mjs';
 
 const skillGuidance = {
   SKILL_CONFLICT:
-    'Skill ownership is ambiguous. Preserve or move this tree before running conventions install.',
-  SKILL_MISSING: 'Missing product skill. Run conventions install.',
-  SKILL_INCOMPLETE: 'Missing skill support. Run conventions install.',
+    'Skill ownership is ambiguous. Preserve or move this tree before running pnpm exec conventions install.',
+  SKILL_MISSING: 'Missing product skill. Run pnpm exec conventions install.',
+  SKILL_INCOMPLETE: 'Missing skill support. Run pnpm exec conventions install.',
   SKILL_OUTDATED:
-    'Skill version differs from the running package. Run conventions install.',
+    'Skill version differs from the running package. Run pnpm exec conventions install.',
 };
 
 function lockfileFindings(io, root, report, productSkills) {
@@ -48,7 +48,7 @@ function lockfileFindings(io, root, report, productSkills) {
       report(
         'SKILL_LOCKED',
         path,
-        `Remove the ${id} registration from skills.sh management. Use only conventions install for this skill.`,
+        `Remove the ${id} registration from skills.sh management. Use only pnpm exec conventions install for this skill.`,
         'warning',
       );
 }
@@ -176,7 +176,7 @@ export function assess(adapter, root, resources, { install = false } = {}) {
       report(
         'DEFAULT_MISSING',
         path,
-        `Missing default ${id}. Run conventions doctor --fix.`,
+        `Missing default ${id}. Run pnpm exec conventions doctor --fix.`,
         'warning',
       );
       defaults.push({
@@ -199,7 +199,7 @@ export function assess(adapter, root, resources, { install = false } = {}) {
     report(
       status === 'stale' ? 'INDEX_STALE' : 'INDEX_MISSING',
       'AGENTS.md',
-      'Run conventions doctor --fix to synchronize the index.',
+      'Run pnpm exec conventions doctor --fix to synchronize the index.',
       'warning',
     );
   }

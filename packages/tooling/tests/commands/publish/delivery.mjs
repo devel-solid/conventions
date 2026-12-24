@@ -103,20 +103,3 @@ export const writes = (calls) =>
   calls.filter((c) =>
     /^git (switch |merge |push |branch -d |update-ref )/.test(c),
   );
-export const update =
-  'pnpm add --global ' +
-  name +
-  '@' +
-  target +
-  ' --registry https://registry.npmjs.org/';
-
-export function hostResponses(root) {
-  const list = (version) => [{ dependencies: { [name]: { version } } }];
-  return {
-    ...createDelivery().delivery,
-    'pnpm bin': root + '/global',
-    'pnpm list': queue(list('1.0.0'), list(target)),
-    'conventions --version': queue('1.0.0', target),
-    'pnpm add': '',
-  };
-}

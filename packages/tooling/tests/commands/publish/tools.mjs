@@ -27,7 +27,6 @@ export function publisher(t) {
   const { root, run, write } = fixture(t);
   const pkg = JSON.parse(readFileSync(root + '/package.json', 'utf8'));
   write('.nvmrc', process.versions.node);
-  write('global/conventions', '', 0o755);
   const tools = {
     'git rev-parse --show-toplevel': root,
     'git remote get-url': 'git@github.com:' + repo + '.git',
@@ -55,12 +54,15 @@ export function publisher(t) {
       ['publish', command, ...args],
       {
         mock: import.meta.dirname + '/mock.mjs',
-        env: { CONVENTIONS_HOST_PATH: root + '/global' },
       },
     );
     const calls = readFileSync(root + '/calls', 'utf8')
       .trimEnd()
       .split('\n');
+    for (const call of calls) {
+      assert.doesNotMatch(call, /^conventions(?: |$)/);
+      assert.doesNotMatch(call, /^pnpm .*?(?:--global|-g)(?: |$)/);
+    }
     assert.doesNotMatch(stderr, /Unexpected command|private diagnostic/);
     assert.equal(status, error ? 1 : 0, command + ' ' + stderr);
     if (error) assert.match(stderr, error);

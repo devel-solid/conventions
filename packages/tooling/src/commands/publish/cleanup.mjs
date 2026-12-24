@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { report } from '../../utils/publisher.mjs';
 import { outcome } from '../../utils/outcome.mjs';
-import { updateHost } from '../../utils/host-cli.mjs';
 
 function localState(io, branch, head) {
   const { git } = io;
@@ -63,7 +62,6 @@ function remoteState(io, branch, head) {
 async function cleanup([branch, ...args], io) {
   const result = await outcome(args, io);
   assert.equal(branch, result.branch, 'Expected dedicated source branch');
-  result.host = updateHost(result.version, io.host);
   result.main = result.remote = result.local = 'pending';
   try {
     const { head, defaultBranch } = result;

@@ -60,7 +60,7 @@ test('the same tooling selectors work in automation and direct calls', () => {
     });
     checkInvocation('pnpm exec tooling ' + selectors, 'action', app, projects);
     checkInvocation(
-      'CONVENTIONS_HOST_PATH="$PATH" pnpm --silent exec tooling ' + selectors,
+      'pnpm --silent exec tooling ' + selectors,
       'publisher',
       app,
       projects,

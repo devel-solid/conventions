@@ -1,6 +1,6 @@
 {
   "name": "@devel-solid/conventions",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Install skills for authoring and refactoring conventions and generating a project AGENTS.md index.",
   "license": "MIT",
   "repository": {
@@ -10,7 +10,7 @@
   "homepage": "https://github.com/devel-solid/conventions#readme",
   "type": "module",
   "bin": {
-    "conventions": "dist/cli.js"
+    "conventions": "src/cli.mjs"
   },
   "files": [
     "dist/**/*.js",
@@ -19,6 +19,9 @@
     "README.md"
   ],
   "publishConfig": {
+    "bin": {
+      "conventions": "dist/cli.js"
+    },
     "access": "public"
   },
   "scripts": {

@@ -5,6 +5,23 @@ import { memory } from '@devel-solid/conventions-utils/testing';
 import { assess } from '../../src/utils/health.mjs';
 import { codes, convention, createResources, run } from './operations.mjs';
 
+test('recovery guidance invokes the project CLI for missing resources', () => {
+  const fs = memory();
+  const { diagnostics } = assess(fs.io, fs.root, createResources());
+  for (const [code, action] of [
+    ['SKILL_MISSING', 'install'],
+    ['DEFAULT_MISSING', 'doctor --fix'],
+    ['INDEX_MISSING', 'doctor --fix'],
+  ]) {
+    const finding = diagnostics.find((issue) => issue.code === code);
+    assert.ok(
+      finding?.message.includes('pnpm exec conventions ' + action),
+      code,
+    );
+  }
+  assert.deepEqual(fs.writes, []);
+});
+
 test('health assesses ownership and drift in one index read, even with invalid rules', async () => {
   const fs = memory();
   const resources = createResources();

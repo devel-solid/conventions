@@ -9,6 +9,7 @@ function candidate() {
   const { pkg, entries } = completeArchive();
   const { root, put, io } = memory();
   for (const { name, body } of entries) put(name.slice(8), body);
+  put('package.json', JSON.stringify(pkg));
   const canonical = new Map(
     entries
       .filter((e) => e.name.startsWith('package/dist/'))
@@ -105,8 +106,38 @@ test('UTF-8 PAX lengths and prepared bytes agree, even for a readable non-execut
   assert.equal(result.files, entries.length + 1);
 });
 
+test('only the checkout exposes the source CLI and overrides the packed executable', () => {
+  const { entries, pkg, inspect } = candidate();
+  const packed = JSON.parse(entries[0].body);
+  assert.equal(inspect().version, pkg.version);
+  for (const bin of [packed.bin, { ...pkg.bin, extra: 'src/extra.mjs' }])
+    assert.throws(() => inspect(entries, { ...pkg, bin }), /executable/);
+  for (const bin of [
+    undefined,
+    pkg.bin,
+    { ...packed.bin, extra: 'dist/extra.js' },
+  ])
+    assert.throws(
+      () => inspect(entries, { ...pkg, publishConfig: { bin } }),
+      /override/,
+    );
+  for (const change of [
+    { bin: pkg.bin },
+    { bin: { ...packed.bin, extra: 'dist/extra.js' } },
+    { publishConfig: pkg.publishConfig },
+    { dependencies: { '@devel-solid/conventions-utils': 'workspace:*' } },
+  ]) {
+    entries[0].body = JSON.stringify({ ...packed, ...change });
+    assert.throws(
+      () => inspect(),
+      /executable|metadata differs|runtime dependencies/,
+    );
+  }
+});
+
 test('only pnpm publication hooks and development metadata may disappear', () => {
   const { entries, pkg, inspect } = candidate();
+  const packed = JSON.parse(entries[0].body);
   const scripts = { build: 'build', prepublish: 'legacy' };
   const source = {
     ...pkg,
@@ -122,7 +153,7 @@ test('only pnpm publication hooks and development metadata may disappear', () =>
     },
   };
   function check(change) {
-    entries[0].body = JSON.stringify({ ...pkg, scripts, ...change });
+    entries[0].body = JSON.stringify({ ...packed, scripts, ...change });
     return inspect(entries, source);
   }
   assert.equal(check().version, pkg.version);

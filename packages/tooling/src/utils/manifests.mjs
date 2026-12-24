@@ -1,4 +1,14 @@
 import assert from 'node:assert/strict';
+import { PACKAGE_NAME } from './release.mjs';
+
+export function checkRootCli(root, workspace) {
+  assert(
+    root.devDependencies?.[PACKAGE_NAME] === 'workspace:*' &&
+      !Object.hasOwn(root.dependencies ?? {}, PACKAGE_NAME) &&
+      workspace.get(PACKAGE_NAME)?.bin?.conventions,
+    'The root must consume the conventions executable through a workspace:* development dependency',
+  );
+}
 
 export function dependency(pkg, name) {
   return pkg.dependencies?.[name] ?? pkg.devDependencies?.[name];

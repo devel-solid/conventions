@@ -7,7 +7,7 @@ description: Create, review, or update a convention governing one recurring
 license: MIT
 metadata:
   generatedBy: "@devel-solid/conventions"
-  generatorVersion: 4.0.0
+  generatorVersion: 4.0.1
 ---
 
 # Maintain project conventions
@@ -54,4 +54,4 @@ node <this-skill>/scripts/sync.mjs --repo-root <root> --json
 
 Sync validates the actual collection, checks ownership and verifies the index. It writes only an absent or Conventions-generated root AGENTS.md and leaves missing defaults absent. For example, confirm a changed trigger appears in its path-ordered entry. A body-only edit leaves a current index unchanged.
 
-Report completed edits separately from index changes and verification. On `DOCUMENT_CONFLICT`, preserve handwritten or foreign instructions until adoption is resolved. On invalid inputs or operational failure, report diagnostics, completed effects and pending work. Fix only authorized causes and retry from current files. For missing or mismatched support, report the path and recommend `conventions install`.
+Report completed edits separately from index changes and verification. On `DOCUMENT_CONFLICT`, preserve handwritten or foreign instructions until adoption is resolved. On invalid inputs or operational failure, report diagnostics, completed effects and pending work. Fix only authorized causes and retry from current files. For missing or mismatched support, report the path and recommend `pnpm exec conventions install`.

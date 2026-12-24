@@ -30,7 +30,7 @@ async function verifiedRuntime(
     return await load(pathToFileURL(join(base, RUNTIME)).href);
   } catch (error) {
     throw new Error(
-      'Skill runtime unavailable. Run conventions install to repair this project. ' +
+      'Skill runtime unavailable. Run pnpm exec conventions install to repair this project. ' +
         error.message,
       { cause: error },
     );

@@ -26,6 +26,9 @@ importers:
 
   .:
     devDependencies:
+      '@devel-solid/conventions':
+        specifier: workspace:*
+        version: link:packages/cli
       '@devel-solid/conventions-tooling':
         specifier: workspace:*
         version: link:packages/tooling
