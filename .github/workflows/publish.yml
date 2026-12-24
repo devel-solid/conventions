@@ -8,10 +8,6 @@ on:
 permissions:
   contents: read
 
-# Neither job installs development dependencies.
-env:
-  PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: 'false'
-
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -33,7 +29,7 @@ jobs:
         name: Check the version change, merged PR and validation attempt
         env:
           GH_TOKEN: ${{ github.token }}
-        run: pnpm run ci:plan
+        run: pnpm exec tooling-ci-plan
 
   publish:
     name: Publish to npm
@@ -70,16 +66,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_ARTIFACT: ${{ needs.plan.outputs.artifact }}
-        run: pnpm run ci:prepare
+        run: pnpm exec tooling-ci-prepare
       - name: Upload if authorized
         id: upload
         env:
           UPLOAD_ALLOWED: ${{ steps.prepare.outputs.upload }}
-        run: pnpm run ci:upload
+        run: pnpm exec tooling-ci-upload
       - name: Confirm rejected upload
         if: failure() && steps.upload.outputs.rejected == 'true'
         run: echo "npm rejected the upload. Check Trusted Publishing before retrying."
       - name: Verify registry metadata, downloaded bytes and remote tag
         run: |
-          pnpm run ci:verify
-          pnpm run ci:confirm
+          pnpm exec tooling-ci-verify
+          pnpm exec tooling-ci-confirm

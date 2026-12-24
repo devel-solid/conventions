@@ -23,17 +23,15 @@ jobs:
       - uses: ./.github/actions/setup-tools
       - name: Validate version
         env:
-          PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: 'false'
           GH_TOKEN: ${{ github.token }}
-        run: pnpm run ci:version
-      - name: Install, check and build
+        run: pnpm exec tooling-ci-version
+      - name: Check and build
         run: |
-          pnpm ci --prod=false
-          pnpm run dev:check
-          pnpm run dev:build
+          pnpm run check
+          pnpm run build
       - name: Pack and inspect
         id: inspect
-        run: pnpm run ci:inspect
+        run: pnpm exec tooling-ci-inspect
       - name: Store the inspected release
         id: store
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
