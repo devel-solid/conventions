@@ -9,9 +9,9 @@ reviewedHash: 'a7ff6da2b30b02ec77f05a3a7211c1f25eab22f3259bb26a02c24de2cc722d35'
 
 # Skill distribution
 
-Distribute all three product skills together. Each skill runs its own operations offline with Node.js and project inputs alone. Ship its instructions, scripts, runtime, notices and required examples. Exclude tests, fixtures and test-only dependencies from bundles, archives and managed copies. Never rely on sibling skills, checkout files, package scripts, a global CLI, a compiler, Git, downloads or dependency installation.
+Distribute all product skills together. Each skill runs its own operations offline with Node.js and project inputs alone. Ship its instructions, scripts, runtime, notices and required examples. Exclude tests, fixtures and test-only dependencies from bundles, archives and managed copies. Never rely on sibling skills, checkout files, package scripts, a global CLI, a compiler, Git, downloads or dependency installation.
 
-Build `src/skills/<name>/` into `dist/assets/skills/<name>/`. Bundle only the shared code each skill needs. Reject misplaced tests and fixtures during assembly. The CLI uses its own packaged engine. Keep repository-only skills such as `conventions-publish` out of the package.
+Build `src/templates/skills/<name>/` into `dist/assets/skills/<name>/`. Install independent copies under `.agents/skills/<name>/`. Bundle only the shared code each skill needs. Reject misplaced tests and fixtures during assembly. The CLI uses its own packaged engine. Keep repository-only skills such as `conventions-publish` out of the package.
 
 Declare Node.js support in package engines. Stamp `metadata.generatedBy` and `metadata.generatorVersion` from the package name and version during assembly. Check safe paths, the skill's stamped entry and its runtime digest before loading. Report missing or mismatched support with the affected path and repair guidance.
 

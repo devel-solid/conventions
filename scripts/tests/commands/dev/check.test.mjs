@@ -103,8 +103,10 @@ test('helper reuse counts unique production imports per function and imports onl
     'src/other/file.mjs',
     'src/tests/engine/old.mjs',
     'src/commands/new.mjs',
-    'src/skills/unknown/SKILL.md',
-    'src/skills/conventions-build/scripts/tests/helper.mjs',
+    'src/skills/conventions-write/SKILL.md',
+    'src/templates/conventions/unknown.md',
+    'src/templates/skills/unknown/SKILL.md',
+    'src/templates/skills/conventions-build/scripts/tests/helper.mjs',
   ])
     reject(path, '', /unexpected file/);
   const imports = "import {f, f as again, g} from '../../helpers/shared.mjs'";
@@ -124,7 +126,7 @@ test('helper reuse counts unique production imports per function and imports onl
 test('product exports need two real callers, including verified skill bindings', (t) => {
   const { write, reject, pass } = checkout(t);
   const shared = 'src/helpers/shared.mjs';
-  const skill = 'src/skills/conventions-build/scripts/';
+  const skill = 'src/templates/skills/conventions-build/scripts/';
   const runtime = skill + 'lib/index.mjs';
   const define = 'export class Item {} export const limit = new Item()';
   const call = (root) =>
@@ -137,27 +139,27 @@ test('product exports need two real callers, including verified skill bindings',
   write(
     runtime,
     read(runtime) +
-      "\nexport {Item as Alias, limit} from '../../../../helpers/shared.mjs'",
+      "\nexport {Item as Alias, limit} from '../../../../../helpers/shared.mjs'",
   );
   reject(shared, define, /shared.mjs#Item needs two/);
   write(shared, define);
   const entry = skill + 'extra.mjs';
   reject(
     entry,
-    "import { Item as X,limit } from '../../../helpers/shared.mjs'; export { X as Alias, limit };",
+    "import { Item as X,limit } from '../../../../helpers/shared.mjs'; export { X as Alias, limit };",
     /shared.mjs#Item needs two/,
   );
   for (const target of [
     '../../conventions-write/scripts/validate.mjs',
-    '../../../../scripts/helpers/format.mjs',
-    '../../../tests/skills/conventions-build/copy.test.mjs',
+    '../../../../../scripts/helpers/format.mjs',
+    '../../../../tests/skills/conventions-build/copy.test.mjs',
   ])
     reject(
       entry,
       "import {validate} from '" + target + "'",
       /forbidden import/,
     );
-  const binding = `import {loadRuntime as load} from '../../../helpers/load-runtime.mjs';
+  const binding = `import {loadRuntime as load} from '../../../../helpers/load-runtime.mjs';
     const { Alias: Maker, limit } = await load(import.meta.url); new Maker();`;
   reject(entry, binding, /shared.mjs#limit needs two/);
   write(entry, binding + 'void limit');

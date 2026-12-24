@@ -8,7 +8,7 @@ import {
   REVIEW_POLICY_VERSION,
   run,
   selectConventions,
-} from '../../../skills/conventions-optimize/scripts/review-conventions.mjs';
+} from '../../../templates/skills/conventions-optimize/scripts/review-conventions.mjs';
 import { frontmatter, normalizeText } from '../../../helpers/markdown.mjs';
 
 const path = '.conventions/test-focus.md';

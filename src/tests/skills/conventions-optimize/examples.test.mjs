@@ -7,11 +7,11 @@ import { frontmatter, parseMarkdown } from '../../../helpers/markdown.mjs';
 import {
   reviewHash,
   selectConventions,
-} from '../../../skills/conventions-optimize/scripts/review-conventions.mjs';
+} from '../../../templates/skills/conventions-optimize/scripts/review-conventions.mjs';
 
 const text = readFileSync(
   new URL(
-    '../../../skills/conventions-optimize/references/review-filter-examples.md',
+    '../../../templates/skills/conventions-optimize/references/review-filter-examples.md',
     import.meta.url,
   ),
   'utf8',

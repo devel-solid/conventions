@@ -12,7 +12,7 @@ import { memory } from '../../../src/tests/helpers/memory.mjs';
 import { validateProductResources } from '../../../src/commands/install.mjs';
 
 const pkg = { name: '@devel-solid/conventions', version: '0.6.0' };
-const entry = 'src/skills/conventions-write/SKILL.md';
+const entry = 'src/templates/skills/conventions-write/SKILL.md';
 const invalid = { code: 'PACKAGE_RESOURCE', exitCode: 3 };
 const support = (id) =>
   DISTRIBUTED_SUPPORT[id].filter((file) => file !== NOTICES);
@@ -23,7 +23,7 @@ function sources() {
   const state = memory();
   const { root, io, put } = state;
   for (const id of PRODUCT_SKILLS) {
-    const path = 'src/skills/' + id;
+    const path = 'src/templates/skills/' + id;
     put(path + '/SKILL.md', source().replace('conventions-write', id));
     put(path + '/references/example.md', 'Support content\n');
     for (const file of support(id)) put(path + '/' + file, 'Support\n');
@@ -70,7 +70,7 @@ test('assembly includes all declared trees and stamps derived metadata without e
     'tests/sample.test.mjs',
   ]) {
     const bad = sources();
-    const path = 'src/skills/conventions-write/scripts/' + file;
+    const path = 'src/templates/skills/conventions-write/scripts/' + file;
     bad.put(path, 'test');
     assert.throws(bad.prepare, { message: 'Unexpected test support: ' + path });
   }
@@ -129,11 +129,11 @@ test('reject links, aliases, incomplete trees and undeclared resources', () => {
     'conventions-build/references/EXAMPLE.md',
   ]) {
     const { prepare, put } = sources();
-    put('src/skills/' + path, 'Unexpected file');
+    put('src/templates/skills/' + path, 'Unexpected file');
     assert.throws(prepare, /declared product skill|alias/);
   }
   const { prepare, nodes, root } = sources();
-  nodes.delete(root + '/src/skills/conventions-build');
+  nodes.delete(root + '/src/templates/skills/conventions-build');
   assert.throws(prepare, /declared product skill/);
 });
 
@@ -192,7 +192,7 @@ test('derived assets validate inventory, identity, provenance and one release ve
 
 test('source and generated trees resolve transitive example links before writes', () => {
   const { put, prepare, writes } = sources();
-  const base = 'src/skills/conventions-write/references/';
+  const base = 'src/templates/skills/conventions-write/references/';
   put(
     base + 'writing-examples.md',
     '# Examples\n\n[Analysis](cases/analysis.md)\n',

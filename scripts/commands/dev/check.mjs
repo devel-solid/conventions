@@ -106,7 +106,9 @@ function checkCall(node, file, at) {
     invocation(program.value, at);
 }
 
-const skills = PRODUCT_SKILLS.map((name) => 'src/skills/' + name + '/');
+const skills = PRODUCT_SKILLS.map(
+  (name) => 'src/templates/skills/' + name + '/',
+);
 function inspectModule(file) {
   const script = file.startsWith('scripts/');
   const skill = skills.find((root) => file.startsWith(root));
@@ -195,7 +197,7 @@ function inspectModule(file) {
       fileURLToPath(new URL(source.value, pathToFileURL(file))),
     );
     const forbidden = at + ' forbidden import ' + path;
-    const allowed = path.startsWith('src/skills/')
+    const allowed = path.startsWith('src/templates/skills/')
       ? test || (skillScripts && path.startsWith(skillScripts))
       : path.startsWith('src/') ||
         (script && path.startsWith('scripts/helpers/'));
@@ -238,7 +240,7 @@ function inspectModule(file) {
       uses.push([file, key]);
 }
 
-assert(!disk.info('skills'), 'Move skills/ to src/skills/');
+assert(!disk.info('skills'), 'Move skills/ to src/templates/skills/');
 for (const file of [...files('scripts'), ...files('src')]) inspectModule(file);
 assert(!commands.size, 'Missing commands ' + [...commands].join(', '));
 // Follow named bindings through runtime and barrel exports. Count only the final caller.

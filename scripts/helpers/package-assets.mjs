@@ -42,7 +42,7 @@ export function prepareSkills(
   pkg = JSON.parse(fs.readFileSync(resolve(root, 'package.json'), 'utf8')),
   io = disk,
 ) {
-  const resources = readSkills(root, 'src/skills', io);
+  const resources = readSkills(root, 'src/templates/skills', io);
   const headers = validateProductResources(resources, { generated: false });
   if (pkg.name !== PACKAGE_NAME || !validPackageVersion(pkg.version))
     throw new Error(
@@ -94,7 +94,7 @@ export async function packageAssets(
   async function bundle(destination, define = {}) {
     const result = await bundleJS({
       absWorkingDir: root,
-      entryPoints: [resolve(root, 'src', destination)],
+      entryPoints: [resolve(root, 'src/templates', destination)],
       bundle: true,
       platform: 'node',
       format: 'esm',

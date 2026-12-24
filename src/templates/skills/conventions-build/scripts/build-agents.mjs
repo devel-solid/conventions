@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { loadRuntime } from '../../../helpers/load-runtime.mjs';
+import { loadRuntime } from '../../../../helpers/load-runtime.mjs';
 const { execute } = await loadRuntime(import.meta.url);
 export async function run(args = process.argv.slice(2), dependencies = {}) {
   let command = 'unknown';

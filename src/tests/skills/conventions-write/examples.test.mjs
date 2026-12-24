@@ -5,7 +5,7 @@ import { parseMarkdown } from '../../../helpers/markdown.mjs';
 import { render } from '../../helpers/operations.mjs';
 
 test('writing cases include complete originals and discoverable corrections', () => {
-  const cases = 'src/skills/conventions-write/references/cases';
+  const cases = 'src/templates/skills/conventions-write/references/cases';
   const files = readdirSync(cases);
   assert.equal(files.length, 16);
   const corrections = files.flatMap((file) => {
