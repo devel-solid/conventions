@@ -2,7 +2,7 @@
 trigger:
   - Read when locating another operation or identifying resource ownership and actual consumers.
   - Read when resolving ambiguous locations or detecting aliases in unrelated skill trees.
-reviewedHash: '6fe1d40bbade4778a413fbb11c2f5b18c6d9f5841185df22beef3f428b58b148'
+reviewedHash: '3a231ae60d937fc3c6ed39b649d97a2c8934d9aab17858464cbd6998f5d441ef'
 ---
 
 # Resource discovery

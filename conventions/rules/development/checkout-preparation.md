@@ -3,7 +3,7 @@ trigger:
   - Read before preparing a fresh checkout or reinstalling workspace dependencies.
   - Read when changing the frozen install, pinned tool checks or native Git hook setup.
   - Read when deciding which operations can run with absent or stale dependencies.
-reviewedHash: '5374e51eeee96ad90ae813051b79269b0518440da2ada711f19d19732a749ba9'
+reviewedHash: '2ab52d3aa799de4dc121a430e120d831e27ed2a8c7aee43be9798a3394548584'
 ---
 
 # Checkout preparation

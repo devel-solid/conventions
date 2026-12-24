@@ -3,7 +3,7 @@ trigger:
   - Read when assessing the release impact of a completed contract or resource-inventory change.
   - Read when choosing the CLI package version or deciding whether to promote a beta to production.
   - Read when deciding which workspace packages need a version change.
-reviewedHash: '4c1afac13ca8fba9949f7ad0efd20eb9cc4d6ae28a921ccd8bd2e3d89645ab41'
+reviewedHash: 'b4264c9491b333e2b32718be1ac80900ac99b2494acbef52c1f25248bfc7422b'
 ---
 
 # Versioning

@@ -2,6 +2,7 @@
 trigger:
   - Read when writing or reviewing READMEs, package descriptions or public project documentation.
   - Read before adding repository templates, community files or workflows for external submissions.
+reviewedHash: '920f532feed72bac78fb191062d453d7d5fbd9b71173275474adbe672f0a2bfc'
 ---
 
 # External contributions

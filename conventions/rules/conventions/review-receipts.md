@@ -2,19 +2,14 @@
 trigger:
   - Read when deciding which operation may select, record or invalidate convention reviews.
   - Read when selecting conventions for refactoring review or deciding whether a receipt permits skipping one.
-  - Read when changing review hash inputs, review criteria, or the policy version.
   - Read before recording a completed review or handling stale content and policy expectations.
   - Read when reopening a reviewed convention or invalidating a receipt for an unresolved review.
-reviewedHash: '1710217ed12b6c305723802e8fbaa62899e58e348dd8dc00720f2701ebd9998c'
+reviewedHash: '7ed37e518c067c81f080eb4c81e2815d1a96898a861784af739b783fb38f2980'
 ---
 
 # Review receipts
 
 Only `conventions-optimize` selects conventions for review, records receipts or invalidates them. Selection returns each valid convention's path and current `hash`. Use that value as `expectedHash` for the same path. A matching optional `reviewedHash` permits skipping standalone review. Missing or stale receipts mean review is pending. Invalid input never permits a skip.
-
-Compute lowercase SHA-256 over UTF-8 `JSON.stringify({ policy, path, trigger, body })` in that order. Use the internal policy revision, normalized project-relative path, ordered trigger list and LF-normalized body including H1 and examples. Exclude the receipt, YAML presentation, UTF-8 BOM and package version. Advance the revision whenever criteria or the hash contract change.
-
-Changing line endings preserves the digest. Editing a trigger, moving a convention or changing review criteria invalidates the receipt. The digest alone cannot identify the cause.
 
 To record or invalidate, supply a nonempty JSON array of `path` and `expectedHash` pairs on stdin, even for one item. Preflight the entire batch for valid, unique, safe and current targets. Preview without writes when requested. Apply in deterministic order, recheck original bytes before each replacement and preserve unrelated bytes. Report completed and pending effects on failure.
 

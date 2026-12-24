@@ -4,7 +4,7 @@ trigger:
   - Read when writing or reviewing examples that teach a convention's decision, boundaries, or exceptions.
   - Read when deciding whether an example adds useful evidence or merely repeats a rule.
   - Read when replacing project-specific incidents and identifiers with generic teaching situations.
-reviewedHash: 'c963edddc535ddc4c182dd7ea2812776e4ca09df25105429a2a80fb4f492b1f4'
+reviewedHash: '5c8cd74125b0eaf1baf33f5851fff863107e488d65fa22826135af5e843933f1'
 ---
 
 # Convention examples

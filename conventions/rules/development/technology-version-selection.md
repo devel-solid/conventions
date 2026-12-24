@@ -4,7 +4,7 @@ trigger:
   - Read when researching maintenance lines, LTS status, stable fixes, or applicable security advisories.
   - Read when evaluating a security exception, unavailable eligible versions, or compatibility with consumers.
   - Read when deciding whether a dependency is in selection scope or where selected versions must be recorded.
-reviewedHash: '50e2b37a1d4cb396aa63c39db4fdd74a25fef808b08e5734bc4c29e567df0bd5'
+reviewedHash: 'd0c935e6fc103c7a3373d7cccaea7e8292747c498d312eeb086dc8b36b0ea11e'
 ---
 
 # Technology version selection

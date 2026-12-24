@@ -2,7 +2,7 @@
 trigger:
   - Read when implementing tooling that inspects Git repositories or publishes repository changes.
   - Read when deciding whether an operation needs native Git, authentication, or an injected Git adapter.
-reviewedHash: 'cffe29ce041a99a14c1ceb637fdf08e3cf782d9f10e82ded0c5f2e47b248fd69'
+reviewedHash: '5e79c8ffebdb80f6307cee206a0c4a67adf91b395a37def3ce4532772cbab0fd'
 ---
 
 # Git operations

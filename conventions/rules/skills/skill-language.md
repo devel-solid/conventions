@@ -2,7 +2,7 @@
 trigger:
   - Read when writing, translating, or reviewing skill prose and examples for language consistency.
   - Read when deciding whether a command, API name, or resource name must remain an exact technical literal.
-reviewedHash: 'e51f684b4c75e5c2104b5f20fa773d14bced539ed3b40a94e0364163588102e1'
+reviewedHash: '16763dd51a8b7132d85ba32872ab625f42de15edb4e60ef07d836751e4222a76'
 ---
 
 # Skill language

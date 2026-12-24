@@ -3,6 +3,7 @@ trigger:
   - Read when assigning behavior to the CLI, skills, default conventions or shared utilities.
   - Read when designing package exports or reviewing cross-package imports and production consumers.
   - Read when choosing between private command or script logic, a package-local utility and a shared package export.
+reviewedHash: '53c68ac71fc4a18b5378a9f188ac22cc0ff9ea9a43ff013af47345c233208744'
 ---
 
 # Product boundaries

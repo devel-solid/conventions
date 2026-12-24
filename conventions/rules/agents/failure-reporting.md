@@ -3,7 +3,7 @@ trigger:
   - Read when reporting changed files, validation results, or completion evidence.
   - Read when reporting an operational failure, including failures before any planned effect completes.
   - Read when explaining what a check proves and what work or evidence remains missing.
-reviewedHash: '0107e634f655d16a664e6d7f53e685137722909f2d21591b7d67b6d244a9173e'
+reviewedHash: '772a65971b47c7123a14069d31443feb0820579e713b2ffc45e00637a36ed5e7'
 ---
 
 # Failure reporting

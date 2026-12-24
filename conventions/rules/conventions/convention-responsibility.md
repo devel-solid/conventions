@@ -3,7 +3,7 @@ trigger:
   - Read when creating or reviewing the recurring decision governed by a convention.
   - Read when proposing a split, consolidation, or other reorganization of existing conventions.
   - Read when preserving obligations and exceptions or resolving conflicting agreements during refactoring.
-reviewedHash: '59345645841469cc5987ec31306c115533b61020928378347c3e210647880bda'
+reviewedHash: '89f185b99ff31a39c70c22b5517a68144c73ef89d232d37275fc322c6e89e7de'
 ---
 
 # Convention responsibility

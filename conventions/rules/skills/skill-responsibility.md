@@ -2,7 +2,7 @@
 trigger:
   - Read when defining a skill's operation, activation description, or completion evidence.
   - Read when deciding whether a proposed procedure belongs to that operation or introduces a separate outcome.
-reviewedHash: '17d5dc7af241ac0fb07918398033a5c869d210ec26856e283c7c70809aa55130'
+reviewedHash: 'd09d75faf63bd71723e08ea6c9f28553393f6ee8dcc21b9932a33156361ef94d'
 ---
 
 # Skill responsibility

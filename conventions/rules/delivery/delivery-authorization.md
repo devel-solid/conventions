@@ -3,7 +3,7 @@ trigger:
   - Read before changing Git state or delivering changes outside the local checkout.
   - Read when determining whether the active request authorizes an operation, its scope, or reuse of an approval.
   - Read before retrying a publication whose remote result is ambiguous.
-reviewedHash: '04e7e708f6527aca60c5388f99fc131899999032b1945dd372d2f1e2b969ec93'
+reviewedHash: '6501043d000098c1dec04f6b53691ed7b37a679dea5a3add4c6423852409d029'
 ---
 
 # Delivery authorization

@@ -3,7 +3,7 @@ trigger:
   - Read when creating or editing convention YAML, titles, filenames, or authored locations.
   - Read when defining triggers or validating default identities and review metadata.
   - Read when choosing the language of convention content or checking that its body is self-contained.
-reviewedHash: '939562b7eafd61b7a606b034c3c898c01810dc5a0f381883feaca6ab90ebe105'
+reviewedHash: '1053c8d80547c02240cbdb23831d87cda6262fefff1b319411aec8f3e3dbfee7'
 ---
 
 # Convention format

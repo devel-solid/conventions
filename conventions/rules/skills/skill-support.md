@@ -3,7 +3,7 @@ trigger:
   - Read when writing skill procedures or choosing what belongs in the entrypoint and bundled support.
   - Read before removing guidance, moving essential procedures, or changing instruction dependencies.
   - Read when reviewing whether a non-obvious operational boundary has enough explanation and examples.
-reviewedHash: '9a703b677f9d534fb03fc9a04fbebe1f118b7244395039b5f2a688a4046304d8'
+reviewedHash: '4c6a70a335753ea9fab69c851e9d00d4418354655f1c98315c95436a93951a15'
 ---
 
 # Skill support

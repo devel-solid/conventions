@@ -3,10 +3,9 @@ trigger:
   - Read when changing the skills package, its assembly interface or the CLI's bundled skill inventory.
   - Read when verifying shared bundle options, production inputs and external imports in emitted files.
   - Read when locating canonical skill sources or deciding which files belong in a skill tree.
-  - Read before editing, replacing, or otherwise changing an installed managed skill copy.
-  - Read when installing or refreshing managed skill copies from the checkout CLI.
   - Read when adding runtime prerequisites or checking that distributed skills run offline with their complete support.
-reviewedHash: 'a7ff6da2b30b02ec77f05a3a7211c1f25eab22f3259bb26a02c24de2cc722d35'
+  - Read before loading a skill runtime or diagnosing missing or mismatched support.
+reviewedHash: '46c2a70cc63cde76e06e67fa67931d2fa7ee10de49b114b42a1cb3ecb839d7a8'
 ---
 
 # Skill distribution
@@ -19,6 +18,6 @@ Consume the exported `buildSkills` operation by package name. It supplies comple
 
 Declare Node.js support in the CLI package engines. Stamp `metadata.generatedBy` and `metadata.generatorVersion` during assembly using the public CLI name and version. The private skills package has its own version. Using it for provenance would make an installation appear stale when the two versions differ.
 
-The CLI ships its own engine and the supplied trees under `dist/assets/skills/<name>/`. Install independent copies under `.agents/skills/<name>/`. Keep repository-only skills such as `conventions-publish` out of the archive. Check safe paths, the skill's stamped entry and its runtime digest before loading. Report missing or mismatched support with the affected path and repair guidance.
+The CLI ships its own engine and the supplied trees under `dist/assets/skills/<name>/`. Keep repository-only skills such as `conventions-publish` out of the archive. Check safe paths, the skill's stamped entry and its runtime digest before loading. Report missing or mismatched support with the affected path and repair guidance.
 
-Refresh and version the root copies through the checkout CLI. For example, fix a broken example link in the canonical source, rebuild and refresh. Editing a managed copy loses the fix on reinstall. Never substitute links, proxies or another implementation for generated files. Verify transitive links and exercise each generated skill in isolation. Reject test files during archive inspection even when they also appear in the build output.
+Verify transitive links and exercise each generated skill in isolation. Reject test files during archive inspection even when they also appear in the build output.

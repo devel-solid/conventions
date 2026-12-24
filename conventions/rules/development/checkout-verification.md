@@ -4,7 +4,7 @@ trigger:
   - Read before reporting local changes ready for delivery.
   - Read when changing root checks, pre-push verification or CI validation.
   - Read when rebuilding resources, refreshing managed skills or checking convention and index freshness.
-reviewedHash: '0c8492b7c38a091fe627cb5bff415aa1bae0d52dc74bff76b23c55ca8f6c51fa'
+reviewedHash: '4a3a7181fac9ccbbc284e0c8395c006c3d71a413fca2033be16b3ce3c480a2dc'
 ---
 
 # Checkout verification

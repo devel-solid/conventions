@@ -3,7 +3,7 @@ trigger:
   - Read when choosing commands, shell syntax, or process launchers for development, CI, or release tooling.
   - Read when changing path handling, generated line endings, or assumptions about the host filesystem.
   - Read when declaring platform support or changing native dependency selection, examples, or package contents.
-reviewedHash: 'f4083bb089fecd3d2ecda8e6c460c6de38080542fbf429d2ee48cd8fc2ce9e40'
+reviewedHash: 'e13a6ba42839491501058298aba6d3304e4fc17906cc0811f428ed8019dfedec'
 ---
 
 # Unix execution
