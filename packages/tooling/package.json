@@ -1,0 +1,36 @@
+{
+  "name": "@devel-solid/conventions-tooling",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "tooling-ci-confirm": "./src/commands/ci/confirm.mjs",
+    "tooling-ci-inspect": "./src/commands/ci/inspect.mjs",
+    "tooling-ci-plan": "./src/commands/ci/plan.mjs",
+    "tooling-ci-prepare": "./src/commands/ci/prepare.mjs",
+    "tooling-ci-upload": "./src/commands/ci/upload.mjs",
+    "tooling-ci-verify": "./src/commands/ci/verify.mjs",
+    "tooling-ci-version": "./src/commands/ci/version.mjs",
+    "tooling-publish-check-merge": "./src/commands/publish/check-merge.mjs",
+    "tooling-publish-check-version": "./src/commands/publish/check-version.mjs",
+    "tooling-publish-cleanup": "./src/commands/publish/cleanup.mjs",
+    "tooling-publish-host": "./src/commands/publish/host.mjs",
+    "tooling-publish-prepare": "./src/commands/publish/prepare.mjs",
+    "tooling-publish-start": "./src/commands/publish/start.mjs",
+    "tooling-publish-verify": "./src/commands/publish/verify.mjs",
+    "tooling-publish-versions": "./src/commands/publish/versions.mjs",
+    "tooling-publish-watch": "./src/commands/publish/watch.mjs",
+    "tooling-repository-check": "./src/commands/repository/check.mjs"
+  },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "check": "node --check src/commands/repository/check.mjs",
+    "dev:setup": "node src/commands/dev/setup.mjs",
+    "dev:verify-tools": "node src/commands/dev/verify-tools.mjs",
+    "git:pre-push": "node src/commands/git/pre-push.mjs"
+  },
+  "dependencies": {
+    "yaml": "catalog:",
+    "prettier": "catalog:"
+  }
+}
