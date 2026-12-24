@@ -1,5 +1,5 @@
 name: Set up Conventions tools
-description: Install and verify the pinned Node and pnpm versions
+description: Verify pinned Node and pnpm versions and install workspace dependencies
 runs:
   using: composite
   steps:
@@ -20,4 +20,7 @@ runs:
       shell: bash
       env:
         PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: 'false'
-      run: pnpm run dev:verify-tools
+      run: pnpm --filter @devel-solid/conventions-tooling --fail-if-no-match run dev:verify-tools
+    - name: Install workspace dependencies
+      shell: bash
+      run: pnpm ci --prod=false --ignore-scripts

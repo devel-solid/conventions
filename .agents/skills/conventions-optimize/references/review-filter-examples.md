@@ -1,6 +1,6 @@
 # Review filter examples
 
-These fictional cases teach review selection and completion. They are not conventions to install. The complete worked example uses project-relative path `.conventions/fixture-independence.md` and exactly the displayed document with one final LF after the last sentence. Its displayed digest was computed for those inputs. Actual recording always uses the hash returned for the exact final path and content by `select`; a teaching example's receipt must not be copied to other content or locations.
+These fictional cases teach review selection and completion. They are not conventions to install. The complete worked example uses project-relative path `conventions/rules/testing/fixture-independence.md` and exactly the displayed document with one final LF after the last sentence. Its displayed digest was computed for those inputs. Actual recording always uses the hash returned for the exact final path and content by `select`; a teaching example's receipt must not be copied to other content or locations.
 
 ## First review: absent metadata is pending
 
@@ -30,7 +30,7 @@ After that completed review, `record` writes only the receipt. The complete afte
 trigger:
   - Read when creating or changing reusable fixture factories.
   - Read when diagnosing shared mutable state between fixture results.
-reviewedHash: '6bbc0d581ca35589643eefb6d388503c26d493ee2367f9a0a6c7f2084b828828'
+reviewedHash: '07144466465bea71406f8ab9baabb32a860410a5ed8657e0e1be26aa9dca0ebd'
 ---
 
 # Fixture independence
@@ -52,7 +52,7 @@ Assume a real receipt matches the current path, trigger, and body under policy `
 | Add a new exception to the body                               | Candidate        | The reviewed agreement changed.                         |
 | Narrow the trigger or change the H1                           | Candidate        | Discovery or identity changed.                          |
 | Replace or edit an example                                    | Candidate        | The evidence supporting the decision changed.           |
-| Copy the same file to another project-relative path           | Candidate        | The receipt is bound to the original path.              |
+| Move the same file to another topic                           | Candidate        | The receipt is bound to the original path.              |
 | Reformat only YAML quoting without changing its parsed values | Skipped          | Presentation is not the agreement.                      |
 | Change only line endings or add/remove a UTF-8 BOM            | Skipped          | The hash normalizes those representations.              |
 | Rewrite only the receipt with the same value                  | Skipped          | The receipt is excluded from the hash.                  |
@@ -65,20 +65,22 @@ Body whitespace is still content: reformatting Markdown can change the hash. Do 
 
 Before, a selected convention mixes fixture independence with fixed clocks. The agent proposes complete replacements and waits for approval before changing their content or organization. The source remains pending while that proposal is unresolved; recording it now would make the next invocation ignore unfinished work.
 
-After approval, the agent writes and verifies `fixture-independence.md` and `fixed-test-clocks.md`, repairs the discovery entries, and removes the retired source. It runs `select` again, reviews each exact final replacement, and submits both path/hash pairs in one array on standard input. Set each `expectedHash` to the hash from selection for that exact path. A request with two reviewed targets has this shape (replace the illustrative hashes).
+After approval, the agent writes and verifies `fixture-independence.md` and `fixed-test-clocks.md` before removing the retired source. It runs `select` again, reviews each exact final replacement, and submits both path/hash pairs in one array on standard input. Set each `expectedHash` to the hash from selection for that exact path. A request with two reviewed targets has this shape (replace the illustrative hashes).
 
 ```json
 [
   {
-    "path": ".conventions/fixture-independence.md",
+    "path": "conventions/rules/testing/fixture-independence.md",
     "expectedHash": "<first-selected-hash>"
   },
   {
-    "path": ".conventions/fixed-test-clocks.md",
+    "path": "conventions/rules/testing/fixed-test-clocks.md",
     "expectedHash": "<second-selected-hash>"
   }
 ]
 ```
+
+After all authors finish, the coordinator synchronizes once for the approved split unless the user excluded it. Recording receipts alone never triggers synchronization.
 
 A stale path, content or policy blocks the entire request before writes. Review the changed inputs before selecting again. Do not substitute fresh expectations blindly. A late failure reports completed and pending effects. Recheck actual files before retrying.
 
@@ -98,13 +100,13 @@ Keep the full title/trigger inventory available, read the skipped token conventi
 
 ## Reopen an existing receipt explicitly
 
-This worked example uses project-relative path `.conventions/job-retries.md` and one final LF. Before, the convention has a valid current receipt:
+This worked example uses project-relative path `conventions/rules/jobs/job-retries.md` and one final LF. Before, the convention has a valid current receipt:
 
 ```markdown
 ---
 trigger:
   - Read when defining retry limits.
-reviewedHash: 'ed3fdf303d08b6aa4e5d7c72ca55c25a0442c1c7796fee21b88e0d433a25b2f8'
+reviewedHash: '681614d342b1c2078e40ad74baa5a479163d240bda0cf65f43de784029b5f778'
 ---
 
 # Job retries

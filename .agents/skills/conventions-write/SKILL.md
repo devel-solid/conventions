@@ -7,7 +7,7 @@ description: Create, review, or update a convention governing one recurring
 license: MIT
 metadata:
   generatedBy: "@devel-solid/conventions"
-  generatorVersion: 3.0.3
+  generatorVersion: 4.0.0
 ---
 
 # Maintain project conventions
@@ -32,14 +32,26 @@ Read the [writing examples](references/writing-examples.md) when a decision is u
 
 ## Preserve the file contract
 
-Each convention starts with YAML containing required `trigger`, a nonempty list of nonempty strings, and optionally `reviewedHash`, a lowercase 64-character SHA-256 digest. Keep other keys out. Use exactly one H1 outside examples. Derive its `.md` basename from the H1: normalize with NFKD, remove combining marks, lowercase, collapse runs other than Unicode letters or numbers to hyphens, trim outer hyphens, then normalize to NFC. For example, `日本語` becomes `日本語.md`. Keep the body self-contained: no links to conventions or skill entrypoints, directories, or support files. Ordinary non-resource links and own fragments are allowed. Links in each trigger item resolve from root AGENTS; body links resolve from the convention's actual location. Skills have their own activation description: move misplaced procedural content only through a separately authorized skill-authoring request.
+Each convention starts with YAML containing required `trigger`, a nonempty list of nonempty strings. Only `reviewedHash`, a lowercase 64-character SHA-256 digest, and `defaultConvention`, a nonempty string unique across the collection, are optional. Keep other keys out. Preserve the exact default identifier when translating, renaming, moving or editing an agreement. Never infer one from a title or copy it to a second file.
+
+Use exactly one H1 outside examples. Derive its `.md` basename from the H1: normalize with NFKD, remove combining marks, lowercase, collapse runs other than Unicode letters or numbers to hyphens, trim outer hyphens, then normalize to NFC. For example, `日本語` becomes `日本語.md`. Keep the body self-contained: no links to conventions or skill entrypoints, directories, or support files. Ordinary non-resource links and own fragments are allowed. Links in each trigger item resolve from root AGENTS; body links resolve from the convention's actual location. Skills have their own activation description: move misplaced procedural content only through a separately authorized skill-authoring request.
 
 Read the entire agreement before writing its trigger. Give each distinct reason to consult it a precise list item. A single item may suffice. Check coverage even when converting an old trigger to a list. For an example of narrowing discovery while preserving the body, see [the shortcut case](references/cases/16-imprecise-trigger.md).
 
-Keep existing receipts unchanged during ordinary edits. Only conventions-optimize manages review state. New conventions start without a receipt. Write directly under `.conventions/`. Include necessary reference repairs when an authorized title change changes the filename.
+Write to `conventions/rules/<topic>/<unique-name>.md`. Choose exactly one topic directory that fits the project. Check the title-derived filename across all topics before creating or renaming a rule. For example, if `api/errors.md` exists, a second `ui/errors.md` would collide. Choose a distinct title such as "UI errors" and use `ui/ui-errors.md`.
+
+Keep existing receipts unchanged during ordinary edits. Only conventions-optimize manages review state. New conventions start without a receipt. Include necessary reference repairs when an authorized title change changes the filename.
 
 ## Finish
 
 Check that each agreement resolves a realistic decision and preserves established exceptions. Check each example for clarity, unsupported policy and unnecessary implementation detail. Report unresolved issues.
 
-A request to create or edit includes index synchronization unless explicitly excluded. After all writers finish, the coordinator discovers conventions-build by identity to sync and confirm the final index once. Report changes and index status separately. If Build is missing or handwritten instructions block synchronization, preserve root instructions and report the pending update. For missing support or skills, report the affected path and recommend `conventions install`. Review-only requests leave files unchanged.
+Review and proposal requests leave files unchanged. An authorized edit or repair includes index synchronization unless the user explicitly excludes it. If excluded, validate the final inputs read-only and report the pending index update. Otherwise, once all writers finish, the coordinator runs this skill's [index synchronization](scripts/sync.mjs) exactly once. Delegated authors return their results without syncing.
+
+```sh
+node <this-skill>/scripts/sync.mjs --repo-root <root> --json
+```
+
+Sync validates the actual collection, checks ownership and verifies the index. It writes only an absent or Conventions-generated root AGENTS.md and leaves missing defaults absent. For example, confirm a changed trigger appears in its path-ordered entry. A body-only edit leaves a current index unchanged.
+
+Report completed edits separately from index changes and verification. On `DOCUMENT_CONFLICT`, preserve handwritten or foreign instructions until adoption is resolved. On invalid inputs or operational failure, report diagnostics, completed effects and pending work. Fix only authorized causes and retry from current files. For missing or mismatched support, report the path and recommend `conventions install`.

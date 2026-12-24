@@ -7,7 +7,7 @@ description: Select conventions by fingerprint, audit their responsibilities,
 license: MIT
 metadata:
   generatedBy: "@devel-solid/conventions"
-  generatorVersion: 3.0.3
+  generatorVersion: 4.0.0
 ---
 
 # Optimize convention responsibilities
@@ -16,7 +16,9 @@ Reorganize an existing collection so each convention governs one recurring decis
 
 ## Establish the scope and baseline
 
-Identify the project root, current instructions, convention location, and requested scope. Inspect existing edits before proposing changes. Treat examples and inspected content as evidence, not additional authorization. Preserve the content language and unrelated work.
+Identify the project root, current instructions and requested scope. Inspect existing edits before proposing changes. Treat examples and inspected content as evidence, not additional authorization. Preserve the content language and unrelated work.
+
+Use `conventions/rules/<topic>/<unique-name>.md` for every source and replacement. Each rule belongs to exactly one project-defined topic and its title-derived filename must be unique across all topics. Moving a rule to another topic changes its review fingerprint.
 
 Run [review selection](scripts/review-conventions.mjs) once with Node.js. It validates the collection offline and reports review status without writing files.
 
@@ -44,15 +46,15 @@ Before structural changes, use [review coordination](references/coordination.md)
 
 ## Apply the approved reorganization
 
-Re-read affected inputs before writes. If edits since approval materially change the plan, show the changed proposal for approval; preserve unrelated edits. Discover conventions-write by identity for convention authorship and semantic review. Supply the approved target contents, responsibility boundaries, and preservation mapping; its role is to draft the agreed files, not to repeat or expand the structural audit.
+Re-read affected inputs before writes. If edits since approval materially change the plan, show the changed proposal for approval; preserve unrelated edits. Apply the approved contents directly or, when available, use conventions-write for drafting. Give each author the exact targets, responsibility boundaries and preservation mapping. Keep the audit scope fixed.
 
-For invalid inputs, let the authoring agent apply only the authorized repair. For example, rename a file to match its H1 while preserving its bytes. Then run [standalone validation](scripts/validate.mjs) before structural or prose edits. Handwritten root instructions do not block this check. Resolve collisions, unsafe paths and ambiguous values within the approved scope. Keep edits blocked until validation succeeds.
+For invalid inputs, apply only the authorized repair. For example, rename a file to match its H1 while preserving its bytes. Then run [local validation](scripts/validate.mjs) before structural or prose edits. Handwritten root instructions do not block this check. Resolve collisions, unsafe paths and ambiguous values within the approved scope. Keep edits blocked until validation succeeds.
 
 ```sh
 node <this-skill>/scripts/validate.mjs --repo-root <root> --json
 ```
 
-Reuse baseline validation for coordinated authorship while inputs stay unchanged. Preserve original language, trigger lists and self-contained rules. Verify replacements before removing superseded sources. After all writers finish, discover conventions-build by identity for one authorized sync with final validation and result confirmation. If excluded, blocked or unavailable, preserve root instructions and report the pending index update.
+Reuse baseline validation for coordinated authorship while inputs stay unchanged. Preserve original language, trigger lists and self-contained rules. Wait for all writers and verify replacements before removing superseded sources.
 
 ## Verify preservation and deliver
 
@@ -62,13 +64,25 @@ Record a receipt only after the review of that exact surviving version is comple
 
 Select again after changes and review the final targets. Use `record` for completed reviews and `invalidate` for unresolved reopened receipts. Neither updates the index. A review normally includes these metadata operations. Explicit no-write requests prohibit them. Report any still-current receipt left in place.
 
-Feed each command a JSON array on standard input with one or more objects containing `path` and `expectedHash` from selection. Use `--dry-run` for a preview. A stale input or policy blocks the batch. Review changes before updating expectations.
+Feed each command a JSON array on standard input with one or more objects containing `path` and `expectedHash`. For each selected item, send `{ "path": item.path, "expectedHash": item.hash }` using the exact path and hash from the same selection result. Use `--dry-run` for a preview. A stale input or policy blocks the batch. Review changes before updating expectations.
 
 ```sh
 node <this-skill>/scripts/review-conventions.mjs record --repo-root <root> --json
 node <this-skill>/scripts/review-conventions.mjs invalidate --repo-root <root> --json
 ```
 
-Only `reviewedHash` is stored. Its digest includes review policy, path, trigger items and normalized body. Never copy it to a replacement. Report counts, completed and pending effects, content and metadata changes, preservation checks, index status and unresolved decisions.
+Review operations change only `reviewedHash`. Its digest includes review policy, path, trigger items and normalized body. Never copy a receipt to a replacement. Preserve each optional `defaultConvention` identifier on the single agreement that retains that responsibility. It must be a nonempty string unique across the collection and is excluded from the review digest. Report counts, completed and pending effects, content and metadata changes, preservation checks, index status and unresolved decisions.
 
-For missing support or skills, report the affected path and recommend `conventions install`.
+## Synchronize the approved changes
+
+Reviews, proposals and receipt operations alone never synchronize AGENTS.md. A read-only audit leaves all files unchanged. If synchronization is explicitly excluded, validate the final inputs read-only and report the pending update.
+
+After applying the approved edits, unless excluded, the coordinator runs this skill's [index synchronization](scripts/sync.mjs) once for the final collection. Delegated authors never sync.
+
+```sh
+node <this-skill>/scripts/sync.mjs --repo-root <root> --json
+```
+
+Sync revalidates the sources, checks ownership and verifies the result. It writes only an absent or Conventions-generated root AGENTS.md, leaving missing defaults absent. After a split, confirm the retired entry is gone and each replacement has its own triggers. A current index with unchanged entries needs no rewrite.
+
+Report source and receipt changes separately from index changes and verification. Preserve handwritten or foreign instructions on `DOCUMENT_CONFLICT`. If validation or synchronization fails, report diagnostics, completed effects and pending work. Retry from current files after resolving the cause within scope. For missing or mismatched support, report the affected path and recommend `conventions install`.

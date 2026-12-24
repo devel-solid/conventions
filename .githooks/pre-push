@@ -1,3 +1,3 @@
 #!/bin/sh
 export PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false
-exec pnpm --silent run git:pre-push "$@"
+exec pnpm --silent --filter @devel-solid/conventions-tooling --fail-if-no-match run git:pre-push "$@"

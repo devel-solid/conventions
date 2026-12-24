@@ -1,71 +1,20 @@
 {
-  "name": "@devel-solid/conventions",
-  "version": "3.0.3",
-  "description": "Install skills for authoring and refactoring conventions and generating a project AGENTS.md index.",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/devel-solid/conventions.git"
-  },
-  "homepage": "https://github.com/devel-solid/conventions#readme",
+  "name": "@devel-solid/conventions-workspace",
+  "private": true,
   "type": "module",
-  "bin": {
-    "conventions": "dist/cli.js"
-  },
-  "files": [
-    "dist/**/*.js",
-    "dist/assets/",
-    "LICENSE",
-    "README.md"
-  ],
-  "publishConfig": {
-    "access": "public"
-  },
-  "scripts": {
-    "dev:setup": "node scripts/run.mjs",
-    "dev:verify-tools": "node scripts/run.mjs",
-    "dev:build": "node scripts/run.mjs",
-    "dev:dogfood": "node scripts/run.mjs",
-    "dev:format": "node scripts/run.mjs",
-    "dev:format-check": "node scripts/run.mjs",
-    "dev:test": "node scripts/run.mjs",
-    "dev:check-resources": "node scripts/run.mjs",
-    "dev:check": "node scripts/run.mjs",
-    "git:pre-push": "node scripts/run.mjs",
-    "ci:version": "node scripts/run.mjs",
-    "ci:inspect": "node scripts/run.mjs",
-    "ci:plan": "node scripts/run.mjs",
-    "ci:prepare": "node scripts/run.mjs",
-    "ci:upload": "node scripts/run.mjs",
-    "ci:verify": "node scripts/run.mjs",
-    "ci:confirm": "node scripts/run.mjs",
-    "publish:start": "node scripts/run.mjs",
-    "publish:watch": "node scripts/run.mjs",
-    "publish:merge-check": "node scripts/run.mjs",
-    "publish:versions": "node scripts/run.mjs",
-    "publish:check-version": "node scripts/run.mjs",
-    "publish:prepare": "node scripts/run.mjs",
-    "publish:verify": "node scripts/run.mjs",
-    "publish:cleanup": "node scripts/run.mjs",
-    "publish:host": "node scripts/run.mjs",
-    "prepack": "pnpm run dev:build"
-  },
-  "os": [
-    "linux",
-    "darwin"
-  ],
   "engines": {
     "node": "^22.0.0 || ^24.0.0 || ^26.0.0",
     "pnpm": "12.23.0"
   },
-  "devDependencies": {
-    "esbuild": "0.28.2",
-    "prettier": "3.9.10",
-    "remark-parse": "11.0.0",
-    "unified": "11.0.5",
-    "yaml": "2.9.1"
+  "scripts": {
+    "build": "pnpm -r run build",
+    "test": "pnpm -r run test",
+    "check": "pnpm run format:check && pnpm -r run check && tooling repository check",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
-  "imports": {
-    "#engine": "./dist/assets/skills/conventions-build/scripts/lib/index.mjs"
+  "devDependencies": {
+    "@devel-solid/conventions-tooling": "workspace:*",
+    "prettier": "catalog:"
   }
 }

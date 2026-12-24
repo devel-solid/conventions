@@ -1,16 +1,18 @@
 # Conventions
 
-Keep team conventions in Markdown and give coding agents an `AGENTS.md` index that tells them when to read each one. Conventions installs skills to write, review, and organize those agreements and generate the index.
+Keep team conventions in Markdown and give coding agents an `AGENTS.md` index that tells them when to read each one. The installed skills keep the index current as they edit your conventions.
 
 [npm package](https://www.npmjs.com/package/@devel-solid/conventions) · Node.js 22, 24 or 26 · [MIT](https://github.com/devel-solid/conventions/blob/main/LICENSE)
 
-![Install the project skills, ask an agent to create a testing convention, then ask it to validate the conventions and generate an AGENTS.md index identifying that file.](https://raw.githubusercontent.com/devel-solid/conventions/main/docs/assets/conventions-flow.svg)
+![Install both skills and default conventions. Ask Write to create a testing rule and it updates AGENTS.md automatically. Run conventions doctor to check project health.](https://raw.githubusercontent.com/devel-solid/conventions/main/docs/assets/conventions-flow.svg)
 
 ## Create your first convention and index
 
 Use **Linux or macOS** with **Node.js 22, 24, or 26**, [pnpm](https://pnpm.io/installation), and a coding agent that can use project skills under `.agents/skills/`.
 
-**Already have an `AGENTS.md`?** Installation preserves it. Before generating an index, [move handwritten rules into conventions and preserve the original document separately](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#adopting-an-existing-project).
+**Already have an `AGENTS.md`?** Installation refreshes a Conventions-generated index. It preserves handwritten instructions and files owned by another generator. See [adopting an existing project](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#adopting-an-existing-project).
+
+**Upgrading from 3.x?** [Move your rules out of `.conventions/`](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#migrate-rules-from-3x) before running `conventions install`. The new index includes only rules under `conventions/rules/`.
 
 ### 1. Install the CLI
 
@@ -20,24 +22,29 @@ pnpm add --global @devel-solid/conventions
 
 Run the remaining commands from your project root.
 
-### 2. Install the project skills
+### 2. Install the skills and default conventions
 
-Preview setup, then install the skills:
+Preview setup before applying it.
 
 ```sh
 conventions install --dry-run
 conventions install
 ```
 
-`install` creates `.conventions/` when needed and installs three skills under `.agents/skills/`. It preserves existing conventions and `AGENTS.md`.
+`install` puts `conventions-write` and `conventions-optimize` in `.agents/skills/`. In a new project it creates two rules under `conventions/rules/conventions/` and adds their reading triggers to `AGENTS.md` in the same run.
+
+- `conventions-cli.md` requires the Conventions CLI to install, refresh and repair managed skills. Never edit them by hand, use skills.sh for them or register them in `skills-lock.json`.
+- `conventions-usage.md` explains when to use each skill, how the index stays current and how to check project health.
+
+Every installation preserves existing conventions, synchronizes the index when safe and reports project health. A successful installation can still report issues that need attention.
 
 ### 3. Create a convention
 
-Ask your agent:
+Ask your agent to add a rule.
 
-> Create a test-focus convention: one behavior per test.
+> Create a convention called Test focus in the testing topic. Require one behavior per test.
 
-The agent should create `.conventions/test-focus.md`, for example:
+The agent uses `conventions-write` to create `conventions/rules/testing/test-focus.md`.
 
 ```markdown
 ---
@@ -53,58 +60,62 @@ creation separate tests so either failure identifies the behavior that regressed
 Several assertions describing the same rejection can stay together.
 ```
 
-The heading names the agreement; `trigger` lists when the agent should read it. Use a list even for one condition. Read the whole agreement to identify its relevant tasks, and put distinct conditions in separate items when needed. The body holds the rules and decision examples.
+Every rule follows `conventions/rules/<topic>/<unique-name>.md`. Choose exactly one topic directory. The heading determines the filename, which must be unique across all topics.
+
+Each item in the `trigger` list tells agents when to read the rule. Use a list even for one condition. Put distinct reading conditions in separate items. The body holds the agreement and examples.
 
 ### 4. Check the index
 
-Creating or editing a convention through Write includes synchronizing the index. After a manual edit, ask your agent to regenerate `AGENTS.md`.
+Write automatically adds the new entry to the generated index. Never edit the index by hand. To check the whole project, including index freshness, run this read-only command.
 
-The build skill validates the conventions and generates the root `AGENTS.md`. Each convention has its own block:
+```sh
+conventions doctor
+```
+
+Each convention has its own block in the root `AGENTS.md`.
 
 ```markdown
 ### Test focus
 
-File: `.conventions/test-focus.md`
+File: `conventions/rules/testing/test-focus.md`
 
 - Read when defining test cases.
 - Read when grouping assertions about different behaviors in one test.
 ```
 
-Use the `File:` path to open the convention. The index carries its title, file path, and trigger items; the rules stay in the convention file.
+Use the `File:` path to open the convention. The index carries its title, file path and trigger items. The rules stay in the convention file.
 
 ## Use the installed skills
 
 | Skill                  | Use it to                                                    |
 | ---------------------- | ------------------------------------------------------------ |
 | `conventions-write`    | Create, review, or edit conventions                          |
-| `conventions-build`    | Validate conventions, generate the index, or check freshness |
-| `conventions-optimize` | Audit responsibilities and propose a reviewed reorganization |
+| `conventions-optimize` | Audit overlapping rules and apply an approved reorganization |
 
-As the project changes, ask your agent:
+Each skill validates conventions offline with Node.js and project files. After all approved edits, the coordinating skill synchronizes `AGENTS.md` once unless you ask it to skip that step.
 
-> Update our testing convention from the current tests, then regenerate AGENTS.md.
+> Update our testing convention to cover the new integration tests.
 
-For a check without edits:
+For a read-only review, ask the agent to leave all files untouched.
 
-> Check our conventions and AGENTS.md without changing files.
-
-Each installed skill runs its own checks offline with Node.js and project files. Only Build updates the index.
+> Identify overlapping testing rules without changing files.
 
 ## Project files and existing installations
 
-After upgrading the CLI, rerun `conventions install` to refresh all three skills. See `conventions --help` for options.
+After upgrading the CLI, preview with `conventions install --dry-run`, then run `conventions install`. Only installation removes a verified managed copy of the retired `conventions-build` skill. Existing conventions stay intact. If your usage rule still mentions Build, [ask Write to update it](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#migrate-from-conventions-build).
 
-- Edit your rules in `.conventions/**/*.md`, then regenerate `AGENTS.md`. Added conventions get new entries; deleted conventions disappear from the next index.
-- `install` replaces the complete contents of the three managed skill directories, including local edits, and removes obsolete files there. Keep custom rules in conventions.
-- Commit the conventions, generated index, and all three complete installed skills so the project carries its own resources.
-- Other skills, unrelated files, and Git state are preserved. The build skill protects handwritten `AGENTS.md` files and indexes owned by another generator.
+Reinstallation reports missing defaults and leaves them absent. Preview repairs with `conventions doctor --fix --dry-run` before applying them with `conventions doctor --fix`. Repairs can restore missing defaults, replace skills and update the index.
+
+- Use the installed skills for all convention changes. The next index includes added rules and drops deleted ones.
+- `install` replaces the complete contents of managed skill directories, including local edits, and removes obsolete files there. Keep custom rules in conventions.
+- Commit the conventions, generated index, and complete installed skills so the project carries its own resources.
+- Other skills, unrelated files, Git state and handwritten or foreign `AGENTS.md` files are preserved.
 
 If setup is incomplete, repeat `install`. For a damaged existing installation, see [updating and recovering skills](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#update-the-installed-skills).
 
 ## Documentation
 
-- [Usage guide](https://github.com/devel-solid/conventions/blob/main/docs/usage.md): convention format, authoring examples, installation recovery, and offline scripts.
-- [Refactor an existing collection](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#refactor-an-existing-collection): proposed reorganizations and review state.
+- [Check project health](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#check-project-health) covers diagnostics, CI exit codes and repairs.
+- [Usage guide](https://github.com/devel-solid/conventions/blob/main/docs/usage.md) covers convention format, authoring examples, installation recovery and offline editing.
+- [Refactor an existing collection](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#refactor-an-existing-collection) covers proposed reorganizations and review state.
 - [MIT License](https://github.com/devel-solid/conventions/blob/main/LICENSE).
-
-For the one-time switch from the previous package, follow the [migration guide](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#migrate-from-agentscli).

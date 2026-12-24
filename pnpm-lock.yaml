@@ -4,24 +4,87 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    esbuild:
+      specifier: 0.28.2
+      version: 0.28.2
+    prettier:
+      specifier: 3.9.10
+      version: 3.9.10
+    remark-parse:
+      specifier: 11.0.0
+      version: 11.0.0
+    unified:
+      specifier: 11.0.5
+      version: 11.0.5
+    yaml:
+      specifier: 2.9.1
+      version: 2.9.1
+
 importers:
 
   .:
     devDependencies:
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
+      '@devel-solid/conventions-tooling':
+        specifier: workspace:*
+        version: link:packages/tooling
       prettier:
-        specifier: 3.9.10
+        specifier: 'catalog:'
         version: 3.9.10
+
+  packages/cli:
+    devDependencies:
+      '@devel-solid/conventions-default-conventions':
+        specifier: workspace:*
+        version: link:../default-conventions
+      '@devel-solid/conventions-skills':
+        specifier: workspace:*
+        version: link:../skills
+      '@devel-solid/conventions-utils':
+        specifier: workspace:*
+        version: link:../utils
+      esbuild:
+        specifier: 'catalog:'
+        version: 0.28.2
+
+  packages/default-conventions:
+    dependencies:
+      '@devel-solid/conventions-utils':
+        specifier: workspace:*
+        version: link:../utils
+
+  packages/skills:
+    dependencies:
+      '@devel-solid/conventions-utils':
+        specifier: workspace:*
+        version: link:../utils
+      esbuild:
+        specifier: 'catalog:'
+        version: 0.28.2
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
+
+  packages/tooling:
+    dependencies:
+      prettier:
+        specifier: 'catalog:'
+        version: 3.9.10
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
+
+  packages/utils:
+    dependencies:
       remark-parse:
-        specifier: 11.0.0
+        specifier: 'catalog:'
         version: 11.0.0
       unified:
-        specifier: 11.0.5
+        specifier: 'catalog:'
         version: 11.0.5
       yaml:
-        specifier: 2.9.1
+        specifier: 'catalog:'
         version: 2.9.1
 
 packages:

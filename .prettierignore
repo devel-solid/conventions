@@ -1,0 +1,7 @@
+/AGENTS.md
+/pnpm-lock.yaml
+/openspec/
+/.aws/
+/.codex/
+/.agents/skills/*
+!/.agents/skills/conventions-publish/
