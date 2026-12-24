@@ -16,6 +16,14 @@ export const skill = (name, extra = '') =>
     `---\nname: ${name}\ndescription: A useful skill.\n${extra}---\n\n# Procedure\n`,
   );
 export const resources = {
+  conventions: {
+    'conventions-cli.md': bytes(
+      convention('Conventions CLI').replace(
+        'trigger:',
+        'defaultConvention: conventions-cli\ntrigger:',
+      ),
+    ),
+  },
   skills: Object.fromEntries(
     PRODUCT_SKILLS.map((id) => [
       id,
@@ -54,7 +62,8 @@ export async function run(
     command === 'validate' ||
     options.dryRun ||
     options.check ||
-    expected === 2
+    (command === 'doctor' && !options.fix) ||
+    (expected === 2 && !options.fix)
   )
     assert.equal(fs.writes.length, before);
   return result;

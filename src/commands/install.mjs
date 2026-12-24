@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path/posix';
 import {
   PACKAGE_NAME,
   CONVENTION_ROOT,
+  DEFAULT_CONVENTIONS,
   PRODUCT_SKILLS,
   DISTRIBUTED_SUPPORT,
   NOTICES,
@@ -14,12 +15,13 @@ import { validPackageVersion, validateSkill } from '../helpers/resources.mjs';
 import { validateResourceLinks } from '../helpers/links.mjs';
 import { disk, inspect, walk, read } from '../helpers/io.mjs';
 import { compare } from '../helpers/effects.mjs';
-function loadResources() {
+import { validateConventions } from './validate.mjs';
+export function loadResources() {
   // The CLI resolves its own installed asset engine, never a mutable project copy.
   const root = fileURLToPath(new URL('../../../../', import.meta.url));
   return readPackageResources(disk, root);
 }
-export function readPackageResources(io, root) {
+export function readPackageResources(io, root, { bundled = true } = {}) {
   function tree(directory) {
     if (!inspect(io, root, directory, 'directory'))
       throw new EngineError(
@@ -28,13 +30,35 @@ export function readPackageResources(io, root) {
         3,
       );
     return Object.fromEntries(
-      walk(io, root, directory, { bundled: true }).map((path) => [
+      walk(io, root, directory, { bundled }).map((path) => [
         path.slice(directory.length + 1),
         io.read(containedPath(root, path)),
       ]),
     );
   }
+  if (
+    !inspect(io, root, 'skills', 'directory') ||
+    io.names(join(root, 'skills')).sort().join('\n') !==
+      [...PRODUCT_SKILLS].sort().join('\n')
+  )
+    throw new EngineError(
+      'PACKAGE_RESOURCE',
+      'Expected exactly the declared product skill directories.',
+      3,
+      'skills',
+    );
+  const extra = io
+    .names(root)
+    .find((name) => name !== 'skills' && name !== 'conventions');
+  if (extra)
+    throw new EngineError(
+      'PACKAGE_RESOURCE',
+      'Unexpected package asset.',
+      3,
+      extra,
+    );
   return {
+    conventions: tree('conventions'),
     skills: Object.fromEntries(
       PRODUCT_SKILLS.map((name) => [name, tree(`skills/${name}`)]),
     ),
@@ -69,68 +93,98 @@ function replaceTree(io, root, directory, files, effects) {
     names: (absolute) =>
       io.names(absolute).filter((name) => !removed.has(join(absolute, name))),
   };
-  for (const [relative, content] of Object.entries(files).sort(([a], [b]) =>
-    a === 'SKILL.md' ? -1 : b === 'SKILL.md' ? 1 : a < b ? -1 : a > b ? 1 : 0,
-  )) {
+  // Establish ownership first for a new skill. On upgrade keep the old
+  // version visible until a retry no longer needs to replace support.
+  const entry = compare(
+    prospective,
+    root,
+    directory + '/SKILL.md',
+    files['SKILL.md'],
+  );
+  if (entry?.action === 'create') effects.push(entry);
+  for (const relative of Object.keys(files).sort()) {
+    if (relative === 'SKILL.md') continue;
     const change = compare(
       prospective,
       root,
       directory + '/' + relative,
-      content,
+      files[relative],
     );
     if (change) effects.push(change);
   }
+  if (entry?.action === 'update') effects.push(entry);
 }
-function installedIdentity(io, root, id) {
+function installedVersion(io, root, id) {
   const path = `.agents/skills/${id}/SKILL.md`;
   if (!inspect(io, root, path, 'file')) return undefined;
+  const bytes = read(io, root, path);
   try {
-    const fields = frontmatter(
-      decode(read(io, root, path), path),
-      path,
-    )?.fields;
-    return (
+    const fields = frontmatter(decode(bytes, path), path)?.fields;
+    if (
       fields?.name === id &&
       fields.metadata?.generatedBy === PACKAGE_NAME &&
-      validPackageVersion(fields.metadata?.generatorVersion)
+      validPackageVersion(fields.metadata.generatorVersion)
+    )
+      return fields.metadata.generatorVersion;
+  } catch (error) {
+    if (!(error instanceof EngineError)) throw error;
+  }
+  return null;
+}
+
+function missingSupport(io, root, id, path) {
+  try {
+    return DISTRIBUTED_SUPPORT[id].some(
+      (file) => !inspect(io, root, path + '/' + file, 'file'),
     );
-  } catch {
-    return false;
+  } catch (error) {
+    // The installer can replace obsolete file/directory layouts in owned trees.
+    if (error instanceof EngineError && error.code === 'PATH_TYPE') return true;
+    throw error;
   }
 }
-export function install(io, root, resources = loadResources()) {
-  validateProductResources(resources);
-  const installed = PRODUCT_SKILLS.map((id) => {
+
+export function inspectSkills(io, root, version) {
+  const skills = PRODUCT_SKILLS.map((id) => {
     const path = `.agents/skills/${id}`;
     const exists = inspect(io, root, path, 'directory');
     return {
       id,
       path,
       exists,
-      identity: exists ? installedIdentity(io, root, id) : undefined,
+      installed: exists && installedVersion(io, root, id),
     };
   });
-  const recognized = installed.some(({ identity }) => identity === true);
-  for (const { path, exists, identity } of installed)
+  const recognized = skills.some(({ installed }) => !!installed);
+  for (const skill of skills) {
+    const { id, path, exists, installed } = skill;
     if (
-      exists &&
-      (identity === false ||
-        (identity === undefined &&
-          !recognized &&
-          io.names(containedPath(root, path)).length))
+      installed === null ||
+      (exists &&
+        !installed &&
+        !recognized &&
+        io.names(containedPath(root, path)).length)
     )
-      throw new EngineError(
-        'SKILL_CONFLICT',
-        'Skill ownership is ambiguous. Preserve or move this tree before running conventions install.',
-        2,
-        path,
-      );
+      skill.issue = 'SKILL_CONFLICT';
+    else if (!installed) skill.issue = 'SKILL_MISSING';
+    else if (installed !== version) skill.issue = 'SKILL_OUTDATED';
+    else if (missingSupport(io, root, id, path))
+      skill.issue = 'SKILL_INCOMPLETE';
+  }
+  return { skills, recognized };
+}
+
+export function install(io, root, resources, state, repair) {
   const effects = [];
   if (!inspect(io, root, CONVENTION_ROOT, 'directory'))
     effects.push({ path: CONVENTION_ROOT, action: 'create', directory: true });
-  for (const { id, path } of installed)
-    replaceTree(io, root, path, resources.skills[id], effects);
-  return effects;
+  // Finish initialization before an entrypoint can mark this project as installed.
+  const defaults = !state.recognized || repair ? state.defaults : [];
+  effects.push(...defaults);
+  for (const { id, path, issue } of state.skills)
+    if (!repair || issue)
+      replaceTree(io, root, path, resources.skills[id], effects);
+  return { effects, defaults };
 }
 
 export function validateSkills(skills) {
@@ -162,6 +216,48 @@ export function validateSkills(skills) {
   });
 }
 
+export function validateDefaultTemplates(conventions) {
+  const files = Object.values(DEFAULT_CONVENTIONS);
+  uniquePaths(files);
+  if (
+    !conventions ||
+    typeof conventions !== 'object' ||
+    Array.isArray(conventions) ||
+    Object.keys(conventions).length !== files.length
+  )
+    throw new EngineError(
+      'PACKAGE_RESOURCE',
+      'Expected the complete default convention inventory.',
+      3,
+      'conventions',
+    );
+  const inputs = files.map((file) => {
+    const path = CONVENTION_ROOT + '/' + file;
+    if (
+      !Object.hasOwn(conventions, file) ||
+      !(conventions[file] instanceof Uint8Array)
+    )
+      throw new EngineError(
+        'PACKAGE_RESOURCE',
+        'Missing default convention template.',
+        3,
+        path,
+      );
+    return { path, text: decode(conventions[file], path) };
+  });
+  for (const { path, defaultConvention } of validateConventions(inputs))
+    if (
+      !Object.hasOwn(DEFAULT_CONVENTIONS, defaultConvention) ||
+      path !== CONVENTION_ROOT + '/' + DEFAULT_CONVENTIONS[defaultConvention]
+    )
+      throw new EngineError(
+        'PACKAGE_RESOURCE',
+        'Incorrect defaultConvention identity.',
+        3,
+        path,
+      );
+}
+
 export function validateProductResources(resources, { generated = true } = {}) {
   const fail = (message, path) => {
     throw new EngineError('PACKAGE_RESOURCE', message, 3, path);
@@ -175,6 +271,7 @@ export function validateProductResources(resources, { generated = true } = {}) {
   )
     fail('Expected the complete product skill inventory.');
   try {
+    validateDefaultTemplates(resources.conventions);
     const skills = PRODUCT_SKILLS.map((id) => {
       const files = resources.skills[id],
         path = `.agents/skills/${id}`;
@@ -213,6 +310,7 @@ export function validateProductResources(resources, { generated = true } = {}) {
     }
     if (versions.size !== 1)
       fail('Operational skill assets must share one generator version.');
+    return versions.values().next().value;
   } catch (error) {
     if (error instanceof EngineError) fail(error.message, error.path);
     throw error;

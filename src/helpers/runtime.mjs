@@ -1,7 +1,7 @@
 import { EngineError } from './paths.mjs';
 import { checkRoot, assertProjectTarget, disk } from './io.mjs';
 import { applyEffects } from './effects.mjs';
-import { install } from '../commands/install.mjs';
+import { projectOperation } from '../commands/doctor.mjs';
 import { sync } from '../commands/sync.mjs';
 import { validateInputs } from '../commands/validate.mjs';
 export async function execute(command, options, dependencies = {}) {
@@ -13,10 +13,10 @@ export async function execute(command, options, dependencies = {}) {
     diagnostics: [],
   };
   try {
-    if (!['install', 'validate', 'sync'].includes(command))
+    if (!['install', 'doctor', 'validate', 'sync'].includes(command))
       throw new EngineError(
         'USAGE',
-        'Expected install, or a private validate/sync mode.',
+        'Expected install, doctor, or a private validate/sync mode.',
       );
     const io = dependencies.io ?? disk,
       root = checkRoot(io, options.repoRoot);
@@ -25,15 +25,22 @@ export async function execute(command, options, dependencies = {}) {
       validateInputs(root, io);
       return { exitCode: 0, result };
     }
-    const effects =
-      command === 'install'
-        ? install(io, root, dependencies.resources)
-        : sync(io, root);
+    if (command !== 'sync')
+      return projectOperation(
+        io,
+        root,
+        command,
+        options,
+        result,
+        dependencies.resources,
+      );
+    const effects = sync(io, root);
     const { exitCode, ...applied } = applyEffects(io, root, effects, options);
     return { exitCode, result: { ...result, ...applied } };
   } catch (error) {
     result.ok = false;
     result.diagnostics.push({
+      severity: 'error',
       code: error instanceof EngineError ? error.code : 'IO_FAILURE',
       message: error instanceof Error ? error.message : 'Operation failed.',
       ...(error?.path ? { path: error.path } : {}),

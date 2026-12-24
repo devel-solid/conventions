@@ -5,13 +5,18 @@ import {
 } from '../../../src/helpers/product.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { packageAssets, prepareSkills } from '../../helpers/package-assets.mjs';
+import {
+  packageAssets,
+  prepareResources,
+} from '../../helpers/package-assets.mjs';
 import { frontmatter } from '../../../src/helpers/markdown.mjs';
 import { execute } from '../../../src/helpers/runtime.mjs';
 import { memory } from '../../../src/tests/helpers/memory.mjs';
+import { resources as fixtures } from '../../../src/tests/helpers/operations.mjs';
 import { validateProductResources } from '../../../src/commands/install.mjs';
 
 const pkg = { name: '@devel-solid/conventions', version: '0.6.0' };
+const template = 'src/templates/conventions/conventions-cli.md';
 const entry = 'src/templates/skills/conventions-write/SKILL.md';
 const invalid = { code: 'PACKAGE_RESOURCE', exitCode: 3 };
 const support = (id) =>
@@ -22,6 +27,7 @@ const source = (extra = '') =>
 function sources() {
   const state = memory();
   const { root, io, put } = state;
+  put(template, fixtures.conventions['conventions-cli.md']);
   for (const id of PRODUCT_SKILLS) {
     const path = 'src/templates/skills/' + id;
     put(path + '/SKILL.md', source().replace('conventions-write', id));
@@ -30,7 +36,7 @@ function sources() {
   }
   return {
     ...state,
-    prepare: (metadata = pkg) => prepareSkills(root, metadata, io),
+    prepare: (metadata = pkg) => prepareResources(root, metadata, io),
   };
 }
 
@@ -39,7 +45,8 @@ test('assembly includes all declared trees and stamps derived metadata without e
   const input = source('license: MIT\nmetadata:\n  category: authoring\n');
   put(entry, input);
   put('src/tests/skills/conventions-write/example.test.mjs', 'test');
-  const { skills } = prepare();
+  const { skills, conventions } = prepare();
+  assert.deepEqual(conventions, fixtures.conventions);
   assert.deepEqual(Object.keys(skills), PRODUCT_SKILLS);
   for (const id of PRODUCT_SKILLS)
     assert.deepEqual(
@@ -72,15 +79,22 @@ test('assembly includes all declared trees and stamps derived metadata without e
     const bad = sources();
     const path = 'src/templates/skills/conventions-write/scripts/' + file;
     bad.put(path, 'test');
-    assert.throws(bad.prepare, { message: 'Unexpected test support: ' + path });
+    assert.throws(bad.prepare, {
+      message: 'Unexpected test support: scripts/' + file,
+    });
   }
 });
 
-test('bundling rejects test modules and imports in production code', async () => {
+test('bundling rejects tests and imports from other templates in production code', async () => {
   const { root, prepare } = sources();
-  for (const [file, imports] of [
-    ['src/tests/data.mjs', []],
-    ['src/bad.mjs', [{ path: 'node:test' }]],
+  for (const [file, imports, reason] of [
+    ['src/tests/data.mjs', [], /Test-only bundle input/],
+    ['src/bad.mjs', [{ path: 'node:test' }], /Test-only bundle input/],
+    [
+      'src/templates/skills/conventions-optimize/scripts/validate.mjs',
+      [],
+      /Foreign template/,
+    ],
   ]) {
     const inputs = {
       'src/helpers/shared.mjs': { imports: [{ path: file }] },
@@ -88,8 +102,49 @@ test('bundling rejects test modules and imports in production code', async () =>
     };
     await assert.rejects(
       packageAssets(root, prepare(), root, () => ({ metafile: { inputs } })),
-      { message: 'Test-only bundle input: ' + file },
+      { message: reason },
     );
+  }
+});
+
+test('assembly rejects absent, extra and linked convention sources', () => {
+  for (const flags of [{ kind: 'link' }, { nlink: 2 }]) {
+    const { put, prepare } = sources();
+    put(template, '', flags);
+    assert.throws(prepare, /Unsafe/);
+  }
+  const { put, prepare, nodes, root } = sources();
+  nodes.delete(root + '/' + template);
+  assert.throws(prepare, invalid);
+  put(template, fixtures.conventions['conventions-cli.md']);
+  put('src/templates/conventions/extra.md', 'unmanaged');
+  assert.throws(prepare, invalid);
+  const misplaced = sources();
+  misplaced.put('src/templates/stray.md', 'unmanaged');
+  assert.throws(misplaced.prepare, { ...invalid, path: 'stray.md' });
+});
+
+test('invalid template inventories, contents or identities block installation before writes', async () => {
+  const expected = fixtures.conventions['conventions-cli.md'];
+  const changed = Buffer.from(
+    Buffer.from(expected).toString().replace('conventions-cli', 'other'),
+  );
+  for (const conventions of [
+    undefined,
+    {},
+    { ...fixtures.conventions, 'extra.md': expected },
+    { 'unexpected.md': expected },
+    { 'conventions-cli.md': Buffer.from('# No metadata') },
+    { 'conventions-cli.md': changed },
+  ]) {
+    const state = memory();
+    const response = await install(state, {
+      ...productResources(),
+      conventions,
+    });
+    assert.equal(response.exitCode, 3);
+    assert.equal(response.result.diagnostics[0].code, 'PACKAGE_RESOURCE');
+    assert.deepEqual(state.writes, []);
   }
 });
 
@@ -168,8 +223,8 @@ test('operational assets require complete nonempty support before installation',
 });
 
 test('derived assets validate inventory, identity, provenance and one release version', () => {
-  const { skills } = productResources();
-  const check = (skills) => validateProductResources({ skills });
+  const { skills, conventions } = productResources();
+  const check = (skills) => validateProductResources({ skills, conventions });
   for (const incomplete of [
     { ...skills, extra: {} },
     { ...skills, 'conventions-build': undefined },
@@ -256,7 +311,7 @@ test('installation requires the refactoring filter and preserves existing conven
   const response = await install(state, resources);
   assert.equal(response.exitCode, 0);
   assert.equal(state.text(path), authored);
-  // Installation preserves legacy authored bytes; only build validation rejects them.
+  // Installation reports invalid inputs while preserving their original bytes.
   assert.equal(state.text(legacyPath), legacy);
   const filter = 'scripts/review-conventions.mjs';
   const installed = '.agents/skills/conventions-optimize/' + filter;

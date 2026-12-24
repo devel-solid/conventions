@@ -23,13 +23,15 @@ function engineResult(exitCode = 0, changes = [change()]) {
 
 test('dispatch forwards root and read-only install preview', async () => {
   const calls = [];
+  const expected = engineResult();
+  expected.result.health = { exitCode: 0, projected: true };
   const response = await runCli(
     ['--repo-root', 'client', 'install', '--dry-run', '--json'],
     {
       cwd: resolve('workspace'),
       execute: async (...args) => {
         calls.push(args);
-        return engineResult();
+        return expected;
       },
     },
   );
@@ -46,19 +48,13 @@ test('dispatch forwards root and read-only install preview', async () => {
   assert.equal(response.stderr, '');
   const document = JSON.parse(response.stdout);
   assert.equal(document.changes[0].status, 'pending');
-  assert.deepEqual(Object.keys(document), [
-    'schemaVersion',
-    'command',
-    'ok',
-    'changes',
-    'diagnostics',
-  ]);
+  assert.deepEqual(document, expected.result);
   const preview = await runCli(['install', '--dry-run'], {
-    execute: async () => engineResult(),
+    execute: async () => expected,
   });
   assert.equal(
     preview.stdout,
-    'Planned changes; no files written.\npending update: .agents/skills/conventions-build/SKILL.md\n',
+    'Preview only. No files written.\npending update: .agents/skills/conventions-build/SKILL.md\nProjected health: healthy.\n',
   );
   assert.equal(preview.stderr, '');
 });
@@ -72,6 +68,14 @@ test('unknown, private, misplaced, duplicate, and incompatible options never dis
     ['validate'],
     ['sync'],
     ['install', '--unknown'],
+    ['install', '--fix'],
+    ['doctor', '--dry-run'],
+    ['doctor', '--fix', '--fix'],
+    ['doctor', '--fix=true'],
+    ['doctor', '--check'],
+    ['doctor', 'install'],
+    ['doctor', '--repo-root='],
+    ['--help', '--fix'],
     ['install', '--check'],
     ['install', '--dry-run=true'],
     ['install', '--repo-root='],
@@ -107,12 +111,18 @@ test('help and standalone version use no runtime or project writes', async () =>
     stdout: '0.1.0\n',
     stderr: '',
   });
-  for (const args of [['--help'], ['install', '--help']]) {
+  for (const args of [
+    ['--help'],
+    ['install', '--help'],
+    ['doctor', '--help'],
+  ]) {
     const response = await runCli(args, dependencies);
     assert.equal(response.exitCode, 0);
     assert.match(response.stdout, /conventions 0\.1\.0/);
     assert.match(response.stdout, /conventions install/);
-    assert.match(response.stdout, /three product skills/);
+    assert.match(response.stdout, /conventions doctor/);
+    assert.match(response.stdout, /--fix \[--dry-run\]/);
+    assert.match(response.stdout, /1 for warnings/);
     assert.match(response.stdout, /repeat the same/);
     assert.equal(response.stderr, '');
   }
@@ -123,17 +133,17 @@ test('help and standalone version use no runtime or project writes', async () =>
     helpText('0.1.0'),
     /conventions-write to create or edit conventions/,
   );
-  assert.match(helpText('0.1.0'), /AGENTS.md, local skills, Git state/);
+  assert.match(helpText('0.1.0'), /handwritten or foreign AGENTS.md/);
 });
 
-test('JSON preserves drift, validation, and operational exit codes in one document', async () => {
-  for (const exitCode of [0, 1, 2, 3]) {
+test('JSON preserves blocking installation failures in one document', async () => {
+  for (const exitCode of [2, 3]) {
     const expected = engineResult(exitCode);
-    if (exitCode > 1)
-      expected.result.diagnostics.push({
-        code: 'FAILURE',
-        message: 'Blocked.',
-      });
+    expected.result.diagnostics.push({
+      severity: 'error',
+      code: 'FAILURE',
+      message: 'Blocked.',
+    });
     const response = await runCli(['install', '--json'], {
       execute: async () => expected,
     });
@@ -167,12 +177,121 @@ test('unexpected boundary exceptions become operational results and usage remain
   assert.equal(response.exitCode, 3);
   assert.equal(response.stderr, '');
   assert.deepEqual(JSON.parse(response.stdout).diagnostics, [
-    { code: 'OPERATION_FAILED', message: 'Read failed.' },
+    { severity: 'error', code: 'OPERATION_FAILED', message: 'Read failed.' },
   ]);
   const usage = await runCli(['install', '--unknown', '--json']);
   assert.equal(usage.exitCode, 2);
   assert.equal(JSON.parse(usage.stdout).diagnostics[0].code, 'USAGE');
   assert.equal(usage.stderr, '');
+});
+
+test('doctor forwards the selected root and only requested repair options', async () => {
+  const cwd = resolve('workspace');
+  for (const [flags, options] of [
+    [[], {}],
+    [['--fix'], { fix: true }],
+    [['--fix', '--dry-run'], { fix: true, dryRun: true }],
+  ]) {
+    const calls = [];
+    const response = await runCli(
+      ['doctor', '--repo-root', 'client', ...flags],
+      {
+        cwd,
+        execute: async (...args) => {
+          calls.push(args);
+          return engineResult(0, []);
+        },
+      },
+    );
+    assert.equal(response.exitCode, 0);
+    assert.deepEqual(calls, [
+      ['doctor', { repoRoot: resolve(cwd, 'client'), ...options }],
+    ]);
+  }
+  const invalid = await runCli([
+    '--repo-root',
+    'install',
+    'doctor',
+    '--dry-run',
+    '--json',
+  ]);
+  assert.equal(invalid.exitCode, 2);
+  const usage = JSON.parse(invalid.stdout);
+  assert.equal(usage.command, 'doctor');
+  assert.match(usage.diagnostics[0].message, /doctor --fix/);
+});
+
+const missing = {
+  severity: 'warning',
+  code: 'DEFAULT_MISSING',
+  path: '.conventions/conventions-cli.md',
+  message: 'Run conventions doctor --fix.',
+};
+const invalid = {
+  severity: 'error',
+  code: 'SOURCE_TRIGGER',
+  path: '.conventions/custom.md',
+  message: 'Provide reading conditions.',
+};
+
+test('healthy and unhealthy reports distinguish operation success from findings', async () => {
+  for (const [command, status, diagnostics] of [
+    ['doctor', 0, []],
+    ['doctor', 1, [missing]],
+    ['doctor', 2, [missing, invalid]],
+    [
+      'doctor',
+      3,
+      [{ severity: 'error', code: 'IO_FAILURE', message: 'Cannot read.' }],
+    ],
+    ['install', 1, [missing]],
+    ['install', 2, [missing, invalid]],
+  ]) {
+    const exitCode = command === 'install' ? 0 : status;
+    const result = {
+      ...engineResult(exitCode, []).result,
+      command,
+      diagnostics,
+      health: { exitCode: status, projected: false },
+    };
+    const execute = async () => ({ exitCode, result });
+    const json = await runCli([command, '--json'], { execute });
+    assert.equal(json.exitCode, exitCode);
+    assert.equal(json.stderr, '');
+    assert.deepEqual(JSON.parse(json.stdout), result);
+    const response = await runCli([command], { execute });
+    assert.equal(response.exitCode, exitCode);
+    assert.match(response.stdout, /Project health/);
+    if (status) assert.doesNotMatch(response.stdout, /up to date|healthy/);
+    else assert.match(response.stdout, /healthy/);
+    for (const finding of diagnostics) {
+      for (const field of Object.values(finding))
+        assert.ok(response.stderr.includes(field));
+    }
+  }
+});
+
+test('repair preview distinguishes current and projected findings', async () => {
+  const expected = engineResult(2);
+  Object.assign(expected.result, {
+    command: 'doctor',
+    health: { exitCode: 2, projected: true },
+    initialDiagnostics: [missing, invalid],
+    diagnostics: [invalid],
+  });
+  const execute = async () => expected;
+  const args = ['doctor', '--fix', '--dry-run'];
+  const human = await runCli(args, { execute });
+  assert.match(human.stdout, /No files written/);
+  assert.match(human.stdout, /Projected health: errors/);
+  assert.match(
+    human.stderr,
+    /Current findings.*DEFAULT_MISSING.*Remaining findings.*SOURCE_TRIGGER/s,
+  );
+  assert.equal(human.stderr.match(/DEFAULT_MISSING/g).length, 1);
+  const json = await runCli([...args, '--json'], { execute });
+  assert.deepEqual(JSON.parse(json.stdout), expected.result);
+  assert.equal(json.stderr, '');
 });
 
 test('install uses the current root and accepts only common flags', () => {

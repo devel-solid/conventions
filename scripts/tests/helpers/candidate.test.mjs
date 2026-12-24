@@ -144,6 +144,28 @@ test('test support fails inspection even when prepared and packed bytes match', 
   assert.throws(() => inspect(), /source-only.*tests\/data.json/);
 });
 
+test('inspection requires the reviewed default convention bytes and identity', () => {
+  const { entries, inspect, put } = candidate();
+  const template = entries.find((e) => e.name.endsWith('conventions-cli.md'));
+  assert.throws(
+    () => inspect(entries.filter((e) => e !== template)),
+    /Missing delivery file/,
+  );
+  assert.throws(
+    () =>
+      inspect([
+        ...entries,
+        { name: 'package/dist/assets/conventions/extra.md' },
+      ]),
+    /outside/,
+  );
+  template.body += 'Changed text.\n';
+  assert.throws(() => inspect(), /bytes differ/);
+  template.body = template.body.replace('conventions-cli', 'other');
+  put(template.name.slice(8), template.body);
+  assert.throws(() => inspect(), /defaultConvention identity/);
+});
+
 test('the inspected archive must contain exactly the prepared files and complete stamped skills', () => {
   const { entries, inspect, put, pkg } = candidate();
   assert.equal(inspect().version, pkg.version);

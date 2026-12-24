@@ -1,5 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import { integrityOf } from './ci.mjs';
+import { validateDefaultTemplates } from '../../src/commands/install.mjs';
 import { basename, dirname, resolve } from 'node:path/posix';
 import {
   assertProjectTarget,
@@ -20,6 +21,7 @@ import {
 } from '../../src/helpers/resources.mjs';
 import {
   DISTRIBUTED_SUPPORT,
+  DEFAULT_CONVENTIONS,
   PRODUCT_SKILLS,
   PACKAGE_NAME,
   BINARY,
@@ -181,9 +183,21 @@ function inspectArchive(bytes, expected, root, io) {
       throw new Error(`Archive runtime/publication metadata differs: ${field}`);
   }
   const executable = `package/${pkg.bin[BINARY]}`;
-  const required = ['package/README.md', 'package/LICENSE', executable];
+  const templates = Object.values(DEFAULT_CONVENTIONS);
+  const templateRoot = 'package/dist/assets/conventions/';
+  const required = [
+    'package/README.md',
+    'package/LICENSE',
+    executable,
+    ...templates.map((name) => templateRoot + name),
+  ];
   for (const file of required)
     if (!files.has(file)) throw new Error(`Missing delivery file: ${file}`);
+  validateDefaultTemplates(
+    Object.fromEntries(
+      templates.map((name) => [name, files.get(templateRoot + name).bytes]),
+    ),
+  );
   const bin = files.get(executable);
   if (
     !bin.bytes.toString('utf8').startsWith('#!/usr/bin/env node\n') ||

@@ -69,6 +69,8 @@ test('Unix paths preserve literal components during discovery and rendering', as
 
 function bundledSkills(nlink = 1) {
   const source = memory();
+  for (const [file, content] of Object.entries(resources.conventions))
+    source.put('conventions/' + file, content, { nlink });
   for (const [id, files] of Object.entries(resources.skills))
     for (const [path, content] of Object.entries(files))
       source.put(`skills/${id}/${path}`, content, { nlink });
@@ -86,7 +88,7 @@ function installFrom(source, project, dryRun) {
     },
   );
 }
-test('bundled skills produce identical previews for copies and hard links', async () => {
+test('bundled assets produce identical previews for copies and hard links', async () => {
   const copies = bundledSkills();
   const linked = bundledSkills(2);
   const project = memory();
@@ -105,6 +107,11 @@ test('hard-linked package files install independently and only once', async () =
   const project = memory();
   const installed = await installFrom(source, project, false);
   assert.equal(installed.exitCode, 0);
+  for (const [file, content] of Object.entries(resources.conventions)) {
+    const target = join(project.root, '.conventions', file);
+    assert.deepEqual(project.io.read(target), content);
+    assert.equal(project.io.info(target).nlink, 1);
+  }
   for (const [id, files] of Object.entries(resources.skills))
     for (const [path, content] of Object.entries(files)) {
       const target = join(project.root, '.agents/skills', id, path);
@@ -130,21 +137,18 @@ async function assertInstallBlocked(source, project, code, path) {
     assert.deepEqual(source.writes, []);
   }
 }
-test('bundled skills reject unsafe ancestors, links and special files', async () => {
+test('bundled assets reject unsafe ancestors, links and special files', async () => {
   for (const [path, kind] of [
     ['skills', 'link'],
+    ['conventions/conventions-cli.md', 'link'],
+    ['conventions/conventions-cli.md', 'other'],
     ['skills/conventions-build/scripts/lib', 'link'],
     ['skills/conventions-write/SKILL.md', 'link'],
     ['skills/conventions-write/SKILL.md', 'other'],
   ]) {
     const source = bundledSkills(2);
     source.put(path, '', { kind });
-    await assertInstallBlocked(
-      source,
-      memory(),
-      'PATH_UNSAFE',
-      path === 'skills' ? 'skills/conventions-write' : path,
-    );
+    await assertInstallBlocked(source, memory(), 'PATH_UNSAFE', path);
   }
 });
 test('bundled skills reject portable aliases and incomplete support', async () => {
@@ -249,7 +253,11 @@ test('repeated operations preserve authored convention bytes including BOM, line
   const authored = bytes(
     '\ufeff---\r\ntrigger:\r\n  - "Leia ao revisar."\r\n---\r\n\r\n# Regras gerais\r\n\r\n日本語の本文。  \r\n\r\n',
   );
-  const fs = memory({ [path]: authored });
+  const fs = memory({
+    [path]: authored,
+    '.agents/skills/conventions-build/SKILL.md':
+      resources.skills['conventions-build']['SKILL.md'],
+  });
   for (let repeat = 0; repeat < 2; repeat++) {
     for (const [command, options] of allModes) {
       const before = fs.writes.length;
@@ -575,7 +583,7 @@ test('install replaces proven managed file and directory topologies without adop
   ]) {
     const skills = structuredClone(resources.skills);
     skills[id][path] = bytes(text);
-    await run(fs, 'install', {}, 0, { skills });
+    await run(fs, 'install', {}, 0, { ...resources, skills });
     assert.equal(fs.text(base + '/' + path), text);
   }
   fs.put('.agents/skills/unrelated/support', 'authored');
@@ -791,7 +799,7 @@ test('index sync reflects an authored split while preserving both replacement do
   await run(fs, 'sync', check);
 });
 
-test('install adopts empty target directories and preserves invalid authored content without reading it', async () => {
+test('install adopts empty targets, diagnoses invalid authored content and preserves its bytes', async () => {
   const fs = memory();
   const base = `.agents/skills/${PRODUCT_SKILLS[0]}`;
   fs.put(`${base}/placeholder`, '');
@@ -802,13 +810,22 @@ test('install adopts empty target directories and preserves invalid authored con
   fs.put('.agents/skills/local/SKILL.md', '# Draft');
   const read = fs.io.read;
   fs.io.read = (path) => {
-    assert.notEqual(path, join(fs.root, 'AGENTS.md'));
-    assert.ok(!path.startsWith(join(fs.root, '.conventions')));
     assert.ok(!path.startsWith(join(fs.root, '.agents/skills/local')));
     return read(path);
   };
-  await run(fs, 'install', preview);
-  await run(fs, 'install');
+  for (const options of [preview, {}]) {
+    const result = await run(fs, 'install', options);
+    assert.equal(result.health.exitCode, 2);
+    assert.deepEqual(
+      result.diagnostics.map((d) => d.code),
+      ['SOURCE_UTF8', 'DOCUMENT_CONFLICT'],
+    );
+    assert.deepEqual(result.changes, []);
+    assertFiles(fs, {
+      '.conventions/draft.md': new Uint8Array([255]),
+      'AGENTS.md': new Uint8Array([255]),
+    });
+  }
 });
 
 test('install validates complete package resources before any directory or file writes', async () => {

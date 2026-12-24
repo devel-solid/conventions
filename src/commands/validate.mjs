@@ -64,11 +64,13 @@ export function validateConventionFilename(title, path) {
     );
 }
 export function validateConvention(input, path) {
-  const { title, trigger, body } = parseConvention(input, path);
-  return { title, trigger, body };
+  const { title, trigger, body, defaultConvention } = parseConvention(
+    frontmatter(input, path),
+    path,
+  );
+  return { title, trigger, body, defaultConvention };
 }
-function parseConvention(input, path) {
-  const header = frontmatter(input, path);
+function parseConvention(header, path) {
   if (!header) {
     throw new EngineError(
       'SOURCE_TRIGGER',
@@ -77,7 +79,23 @@ function parseConvention(input, path) {
       path,
     );
   }
-  exactKeys(header.fields, ['trigger'], ['reviewedHash'], path);
+  exactKeys(
+    header.fields,
+    ['trigger'],
+    ['reviewedHash', 'defaultConvention'],
+    path,
+  );
+  const { defaultConvention } = header.fields;
+  if (
+    Object.hasOwn(header.fields, 'defaultConvention') &&
+    (typeof defaultConvention !== 'string' || !defaultConvention.trim())
+  )
+    throw new EngineError(
+      'SOURCE_DEFAULT_CONVENTION',
+      `${path}: defaultConvention must be a nonempty string.`,
+      2,
+      path,
+    );
   if (!Array.isArray(header.fields.trigger) || !header.fields.trigger.length)
     throw new EngineError(
       'SOURCE_TRIGGER',
@@ -141,6 +159,7 @@ function parseConvention(input, path) {
   return {
     ...structure(header.body, path),
     triggers,
+    defaultConvention,
     reviewedHash: header.fields.reviewedHash,
     trigger: header.fields.trigger,
     body: header.body,
@@ -158,12 +177,11 @@ function validateCollection(paths, load, collectErrors = false) {
     kind: 'convention',
     conventions: new Set(paths.map(portableKey)),
   };
-  return paths.map((path, index) => {
+  const entries = paths.map((path, index) => {
+    let header;
     try {
-      const { tree, triggers, ...parsed } = parseConvention(
-        load(path, index),
-        path,
-      );
+      header = frontmatter(load(path, index), path);
+      const { tree, triggers, ...parsed } = parseConvention(header, path);
       validateConventionFilename(parsed.title, path);
       validateResourceLinks(tree, path, opts);
       // Leading block markers can change active links in the rendered list.
@@ -174,9 +192,31 @@ function validateCollection(paths, load, collectErrors = false) {
       return { ...parsed, bullets, path };
     } catch (error) {
       if (!collectErrors) throw error;
-      return { path, error };
+      // An invalid agreement can still claim a default and prevent its recreation.
+      const id = header?.fields.defaultConvention;
+      return {
+        path,
+        error,
+        defaultConvention: typeof id === 'string' ? id : undefined,
+      };
     }
   });
+  const claims = Map.groupBy(entries, (entry) => entry.defaultConvention);
+  for (const [id, group] of claims) {
+    if (!id?.trim() || group.length === 1) continue;
+    const locations = group.map((entry) => entry.path).join(', ');
+    for (const entry of group) {
+      const error = new EngineError(
+        'DUPLICATE_DEFAULT_CONVENTION',
+        `Each defaultConvention must be unique. Check ${locations}.`,
+        2,
+        entry.path,
+      );
+      if (!collectErrors) throw error;
+      entry.error ??= error;
+    }
+  }
+  return entries;
 }
 function byPortablePath(a, b) {
   const left = portableKey(a),

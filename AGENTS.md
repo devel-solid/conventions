@@ -34,7 +34,7 @@ File: `.conventions/cli-surface.md`
 
 - Read when adding or changing public CLI commands, flags, help, or version output.
 - Read when deciding whether an agent operation belongs in the CLI or in a skill.
-- Read when changing what install creates, refreshes, or repairs.
+- Read when changing installation, project health diagnostics or explicit repairs.
 
 ### Convention examples
 
@@ -50,7 +50,7 @@ File: `.conventions/convention-examples.md`
 File: `.conventions/convention-format.md`
 
 - Read when creating or editing convention YAML, titles, filenames, or authored locations.
-- Read when defining a convention's trigger list or validating optional review metadata.
+- Read when defining triggers or validating default identities and review metadata.
 - Read when choosing the language of convention content or checking that its body is self-contained.
 
 ### Convention index
@@ -68,6 +68,14 @@ File: `.conventions/convention-responsibility.md`
 - Read when creating or reviewing the recurring decision governed by a convention.
 - Read when proposing a split, consolidation, or other reorganization of existing conventions.
 - Read when preserving obligations and exceptions or resolving conflicting agreements during refactoring.
+
+### Conventions CLI
+
+File: `.conventions/conventions-cli.md`
+
+- Read before updating `@devel-solid/conventions`.
+- Read before installing, refreshing or repairing skills distributed by Conventions.
+- Read before using skills.sh or changing `skills-lock.json` in this project.
 
 ### Delivery authorization
 
@@ -113,6 +121,7 @@ File: `.conventions/integrated-browser-preference.md`
 File: `.conventions/managed-installation.md`
 
 - Read when changing which resources installation may replace and which authored inputs it must preserve.
+- Read when creating or restoring default conventions from packaged templates.
 - Read when recognizing an installation, recovering missing product skills, or replacing managed drift.
 - Read when planning installation preflight, destination safety, or handling foreign and ambiguous collisions.
 
@@ -137,6 +146,7 @@ File: `.conventions/operation-application.md`
 File: `.conventions/operation-checks.md`
 
 - Read when assigning a check to a skill operation or defining when its failures block continuation.
+- Read when classifying project health findings or setting command exit codes.
 - Read when separating input validation, authorized input repair, and index-ownership checks.
 - Read when deciding which operation may select, record, or invalidate convention review state.
 

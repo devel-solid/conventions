@@ -45,9 +45,9 @@ export function render(conventions) {
   );
 }
 
-export function sync(io, root) {
+export function sync(io, root, inputs = validateInputs(root, io)) {
   const path = 'AGENTS.md';
-  const document = render(validateInputs(root, io));
+  const document = render(inputs);
   const change = compare(io, root, path, Buffer.from(document), (previous) => {
     if (!isGenerated(previous))
       throw new EngineError(

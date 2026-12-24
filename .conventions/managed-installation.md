@@ -1,6 +1,7 @@
 ---
 trigger:
   - Read when changing which resources installation may replace and which authored inputs it must preserve.
+  - Read when creating or restoring default conventions from packaged templates.
   - Read when recognizing an installation, recovering missing product skills, or replacing managed drift.
   - Read when planning installation preflight, destination safety, or handling foreign and ambiguous collisions.
 reviewedHash: '520c5d22ac8a2acaf9c93082a427ce58b37caac3f0039a940e46155ddbe423c2'
@@ -8,12 +9,14 @@ reviewedHash: '520c5d22ac8a2acaf9c93082a427ce58b37caac3f0039a940e46155ddbe423c2'
 
 # Managed installation
 
-- Install preserves every byte of authored conventions and root AGENTS.md, including handwritten instructions. It requires neither valid conventions nor index ownership. Protect local skills, unrelated files and Git state. Reinstall replaces managed skill trees, discarding local edits and obsolete files.
+- Preserve every byte of existing conventions, handwritten or foreign root instructions, local skills, lockfiles, unrelated files and Git state. Reinstall replaces managed skill trees, discarding local edits and obsolete files. Explicit repair targets missing or outdated managed skills. Both operations synchronize an absent or Conventions-owned index when the final inputs are valid. Protected instructions or invalid inputs block index changes while allowing independent skill repairs.
 
 - Recognize an installation by at least one product SKILL.md with the expected name, exact package identity in `generatedBy` and valid semantic version in `generatorVersion`. First installs accept missing or empty targets. Restore missing skills and entrypoints in recognized installations. A nonempty directory without an entrypoint requires a recognized sibling. Invalid entrypoint ownership always blocks installation. Never adopt foreign or ambiguous resources or add installation manifests, markers or configuration.
 
+- Determine installation state before writing. Only first installation and explicit repair create missing defaults. Copy each complete template from the running package to its free destination. Identify project copies by exact `defaultConvention` values across the collection. Never infer identity from a title or path, overwrite a convention, resolve duplicate claims or create a second copy at a different destination to bypass a conflict.
+
 - Run a read-only preflight before any writes. Verify roles, inputs, paths, destinations and the integrity of all canonical package resources. Reject symlinks, special files, path escapes, ambiguous collisions and filenames that collide after case and Unicode normalization.
 
-- Accept hard-linked regular files only when reading the running CLI's bundled product skills. Install independent copies. Reject hard links in project destinations even during preview. For example, a bundled script may share storage with a package manager's store. Linking the project copy would let local edits change the shared script.
+- Accept hard-linked regular files only when reading the running CLI's bundled skills and default templates. Install independent copies. Reject hard links in project destinations even during preview. For example, a bundled script may share storage with a package manager's store. Linking the project copy would let local edits change the shared script.
 
-For example, repair a missing refactoring skill in a recognized installation without touching conventions or root instructions. A handwritten SKILL.md with another identity at that destination blocks all writes even with a recognized sibling.
+For example, in a recognized installation with a missing skill and a deleted default, rerunning `install` restores the skill and reports the missing agreement. Only `doctor --fix` restores that agreement. A handwritten SKILL.md with another identity at the skill destination blocks all writes even with a recognized sibling.

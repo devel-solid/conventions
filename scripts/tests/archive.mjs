@@ -41,6 +41,10 @@ export function completeArchive() {
     { name: 'package/README.md', body: '# conventions' },
     { name: 'package/LICENSE', body: 'MIT' },
     { name: 'package/dist/cli.js', body: '#!/usr/bin/env node\n', mode: 0o755 },
+    {
+      name: 'package/dist/assets/conventions/conventions-cli.md',
+      body: '---\ndefaultConvention: conventions-cli\ntrigger: [Read before updating skills.]\n---\n# Conventions CLI\n\nRun conventions install.\n',
+    },
   ];
   for (const [id, paths] of Object.entries(DISTRIBUTED_SUPPORT)) {
     entries.push({

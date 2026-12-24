@@ -38,6 +38,41 @@ const single =
 const record = single('record');
 const invalidate = single('invalidate');
 
+test('default identity survives receipt edits without changing the digest', () => {
+  const original = source.replace(
+    'trigger:',
+    'defaultConvention: conventions-cli\ntrigger:',
+  );
+  const state = memory({ [path]: original });
+  assert.equal(reviewHash(original, path), hash);
+  assert.equal(record(state).exitCode, 0);
+  assert.equal(state.text(path), receipt(original));
+  assert.equal(invalidate(state).exitCode, 0);
+  assert.deepEqual(
+    frontmatter(state.text(path), path),
+    frontmatter(original, path),
+  );
+  assert.equal(reviewHash(state.text(path), path), hash);
+});
+
+test('matching review receipts cannot hide conflicting identities', () => {
+  const content = source.replace(
+    'trigger:',
+    'defaultConvention: conventions-cli\ntrigger:',
+  );
+  const state = memory({
+    [path]: receipt(content),
+    [second]: receipt(content, second),
+  });
+  const { exitCode, result } = select(state);
+  assert.equal(exitCode, 2);
+  assert.equal(result.skipped.length, 0);
+  assert.deepEqual(
+    result.candidates.map((entry) => entry.path),
+    [path, second],
+  );
+});
+
 test('review hashes cover semantic frontmatter, body, examples and project-relative path while excluding receipt presentation', () => {
   const stamped = receipt(source);
   for (const same of [

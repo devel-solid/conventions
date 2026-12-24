@@ -8,7 +8,7 @@ reviewedHash: 'b35dde0ab37ab32827eaf78a8283c0d454f5e480dd2ac60e8447128bd17b5648'
 
 # Convention index
 
-Each product skill validates its own inputs. Only the build skill generates or checks root `AGENTS.md`. Preserve authored convention bytes, edits and deletions during synchronization.
+Each product skill validates its own inputs. Build owns standalone generation and freshness checks for root `AGENTS.md`. Reuse its validation, ownership and rendering rules during install, diagnosis and explicit repair. Preserve authored convention bytes, edits and deletions during synchronization.
 
 This product generates leading YAML containing only `generatedBy: "@devel-solid/conventions"`, followed by `# AGENTS.md`. With no conventions, stop there. Otherwise generate one block per convention in file path order.
 
@@ -25,6 +25,6 @@ File: `.conventions/fixture-independence.md`
 
 A single linked bullet would flatten both conditions. After splitting Testing into `fixture-independence.md` and `fixed-test-clocks.md`, regenerate from the final sources to replace the retired entry with two full blocks.
 
-Validate the shape of `reviewedHash` and omit it from the index. Receipt-only changes leave the index unchanged. Generation and validation never run the review filter, record reviews or clear receipts.
+Validate `reviewedHash` and `defaultConvention` and omit both from the index. Metadata-only changes to these fields leave the index unchanged. Generation and validation never run the review filter, record reviews or clear receipts.
 
 With valid conventions, `validate` succeeds without reading or changing handwritten root instructions. Even after an approved split, `sync`, `sync --dry-run` and `sync --check` plan replacement and require the generator identity on any existing index. Report `DOCUMENT_CONFLICT` and preserve handwritten or foreign files until adoption is authorized.

@@ -63,6 +63,6 @@ node <this-skill>/scripts/review-conventions.mjs record --repo-root <root> --jso
 node <this-skill>/scripts/review-conventions.mjs invalidate --repo-root <root> --json
 ```
 
-Only `reviewedHash` is stored. Its digest includes review policy, path, trigger items and normalized body. Never copy it to a replacement. Report counts, completed and pending effects, content and metadata changes, preservation checks, index status and unresolved decisions.
+Review operations change only `reviewedHash`. Its digest includes review policy, path, trigger items and normalized body. Never copy a receipt to a replacement. Preserve each optional `defaultConvention` identifier on the single agreement that retains that responsibility. It must be a nonempty string unique across the collection and is excluded from the review digest. Report counts, completed and pending effects, content and metadata changes, preservation checks, index status and unresolved decisions.
 
 For missing support or skills, report the affected path and recommend `conventions install`.

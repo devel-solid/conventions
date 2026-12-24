@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto';
 export const BINARY = 'conventions';
 export const PACKAGE_NAME = '@devel-solid/conventions';
 export const CONVENTION_ROOT = '.conventions';
+export const DEFAULT_CONVENTIONS = {
+  'conventions-cli': 'conventions-cli.md',
+};
 export const RUNTIME = 'scripts/lib/index.mjs';
 export const NOTICES = 'scripts/THIRD-PARTY-NOTICES.txt';
 export const DISTRIBUTED_SUPPORT = {

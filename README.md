@@ -4,13 +4,13 @@ Keep team conventions in Markdown and give coding agents an `AGENTS.md` index th
 
 [npm package](https://www.npmjs.com/package/@devel-solid/conventions) · Node.js 22, 24 or 26 · [MIT](https://github.com/devel-solid/conventions/blob/main/LICENSE)
 
-![Install the project skills, ask an agent to create a testing convention, then ask it to validate the conventions and generate an AGENTS.md index identifying that file.](https://raw.githubusercontent.com/devel-solid/conventions/main/docs/assets/conventions-flow.svg)
+![Install the skills, default convention and index in a new project, ask an agent to create a testing convention, run conventions doctor and inspect its index entry.](https://raw.githubusercontent.com/devel-solid/conventions/main/docs/assets/conventions-flow.svg)
 
 ## Create your first convention and index
 
 Use **Linux or macOS** with **Node.js 22, 24, or 26**, [pnpm](https://pnpm.io/installation), and a coding agent that can use project skills under `.agents/skills/`.
 
-**Already have an `AGENTS.md`?** Installation preserves it. Before generating an index, [move handwritten rules into conventions and preserve the original document separately](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#adopting-an-existing-project).
+**Already have an `AGENTS.md`?** Installation refreshes a Conventions-generated index. It preserves handwritten instructions and files owned by another generator. See [adopting an existing project](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#adopting-an-existing-project).
 
 ### 1. Install the CLI
 
@@ -22,20 +22,22 @@ Run the remaining commands from your project root.
 
 ### 2. Install the project skills
 
-Preview setup, then install the skills:
+Preview setup before applying it.
 
 ```sh
 conventions install --dry-run
 conventions install
 ```
 
-`install` creates `.conventions/` when needed and installs three skills under `.agents/skills/`. It preserves existing conventions and `AGENTS.md`.
+`install` puts the package's skills in `.agents/skills/`. In a new project it also creates `.conventions/conventions-cli.md` and indexes it in `AGENTS.md`. The default agreement tells agents to use `conventions install` exclusively for these skills. Keep them out of skills.sh and `skills-lock.json`.
+
+Every installation preserves existing conventions, synchronizes the index when safe and reports project health. A successful installation can still report issues that need attention.
 
 ### 3. Create a convention
 
-Ask your agent:
+Ask your agent to add a rule.
 
-> Create a test-focus convention: one behavior per test.
+> Create a test-focus convention requiring one behavior per test.
 
 The agent should create `.conventions/test-focus.md`, for example:
 
@@ -57,7 +59,11 @@ The heading names the agreement; `trigger` lists when the agent should read it. 
 
 ### 4. Check the index
 
-Creating or editing a convention through Write includes synchronizing the index. After a manual edit, ask your agent to regenerate `AGENTS.md`.
+Creating or editing a convention through Write includes synchronizing the index. After a manual edit, ask your agent to regenerate `AGENTS.md`. Run a read-only project check at any time.
+
+```sh
+conventions doctor
+```
 
 The build skill validates the conventions and generates the root `AGENTS.md`. Each convention has its own block:
 
@@ -88,22 +94,23 @@ For a check without edits:
 
 > Check our conventions and AGENTS.md without changing files.
 
-Each installed skill runs its own checks offline with Node.js and project files. Only Build updates the index.
+Each installed skill runs its own checks offline with Node.js and project files. Use Build for standalone index updates.
 
 ## Project files and existing installations
 
-After upgrading the CLI, rerun `conventions install` to refresh all three skills. See `conventions --help` for options.
+After upgrading the CLI, rerun `conventions install` to refresh all managed skills. If a default is missing from an existing installation, the command reports it and leaves it absent. Preview explicit repairs with `conventions doctor --fix --dry-run`, then use `conventions doctor --fix` to apply them. A restored default contains the complete template from the installed CLI. Recover deleted customizations from your own backup.
 
 - Edit your rules in `.conventions/**/*.md`, then regenerate `AGENTS.md`. Added conventions get new entries; deleted conventions disappear from the next index.
-- `install` replaces the complete contents of the three managed skill directories, including local edits, and removes obsolete files there. Keep custom rules in conventions.
-- Commit the conventions, generated index, and all three complete installed skills so the project carries its own resources.
+- `install` replaces the complete contents of managed skill directories, including local edits, and removes obsolete files there. Keep custom rules in conventions.
+- Commit the conventions, generated index, and complete installed skills so the project carries its own resources.
 - Other skills, unrelated files, and Git state are preserved. The build skill protects handwritten `AGENTS.md` files and indexes owned by another generator.
 
 If setup is incomplete, repeat `install`. For a damaged existing installation, see [updating and recovering skills](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#update-the-installed-skills).
 
 ## Documentation
 
-- [Usage guide](https://github.com/devel-solid/conventions/blob/main/docs/usage.md): convention format, authoring examples, installation recovery, and offline scripts.
+- [Check project health](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#check-project-health) covers diagnostics, CI exit codes and repairs.
+- [Usage guide](https://github.com/devel-solid/conventions/blob/main/docs/usage.md) covers convention format, authoring examples, installation recovery and offline scripts.
 - [Refactor an existing collection](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#refactor-an-existing-collection): proposed reorganizations and review state.
 - [MIT License](https://github.com/devel-solid/conventions/blob/main/LICENSE).
 

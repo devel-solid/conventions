@@ -1,5 +1,4 @@
 import {
-  PRODUCT_SKILLS,
   PACKAGE_NAME,
   digest,
   RUNTIME,
@@ -8,41 +7,26 @@ import {
 } from '../../src/helpers/product.mjs';
 import * as fs from 'node:fs';
 import { dirname, resolve } from 'node:path/posix';
-import { disk, inspect, walk } from '../../src/helpers/io.mjs';
+import { disk, inspect } from '../../src/helpers/io.mjs';
 import { build } from 'esbuild';
 import { stringify } from 'yaml';
 import { validPackageVersion } from '../../src/helpers/resources.mjs';
-import { validateProductResources } from '../../src/commands/install.mjs';
+import {
+  readPackageResources,
+  validateProductResources,
+} from '../../src/commands/install.mjs';
 import { containedPath } from '../../src/helpers/paths.mjs';
 
-function readSkills(root, base, io = disk) {
-  if (
-    !inspect(io, root, base, 'directory') ||
-    io.names(resolve(root, base)).sort().join('\n') !==
-      [...PRODUCT_SKILLS].sort().join('\n')
-  )
-    throw new Error('Expected exactly the declared product skill directories.');
-  const skills = {};
-  for (const id of PRODUCT_SKILLS) {
-    const directory = base + '/' + id;
-    const files = (skills[id] = Object.create(null));
-    for (const path of walk(io, root, directory)) {
-      if (TEST_PATH.test(path))
-        throw new Error('Unexpected test support: ' + path);
-      files[path.slice(directory.length + 1)] = io.read(
-        containedPath(root, path),
-      );
-    }
-  }
-  return { skills };
-}
-
-export function prepareSkills(
+export function prepareResources(
   root,
   pkg = JSON.parse(fs.readFileSync(resolve(root, 'package.json'), 'utf8')),
   io = disk,
 ) {
-  const resources = readSkills(root, 'src/templates/skills', io);
+  if (!inspect(io, root, 'src/templates', 'directory'))
+    throw new Error('Missing src/templates');
+  const resources = readPackageResources(io, resolve(root, 'src/templates'), {
+    bundled: false,
+  });
   const headers = validateProductResources(resources, { generated: false });
   if (pkg.name !== PACKAGE_NAME || !validPackageVersion(pkg.version))
     throw new Error(
@@ -86,12 +70,13 @@ function licenseEntry(input) {
 
 export async function packageAssets(
   root,
-  { skills },
+  { skills, conventions },
   output = resolve(root, 'dist/assets'),
   bundleJS = build,
 ) {
   const licenses = new Map();
-  async function bundle(destination, define = {}) {
+  async function bundle(base, path, define = {}) {
+    const destination = base + path;
     const result = await bundleJS({
       absWorkingDir: root,
       entryPoints: [resolve(root, 'src/templates', destination)],
@@ -116,6 +101,11 @@ export async function packageAssets(
           imports.some(({ path }) => /^node:test(?:\/|$)/u.test(path))
         )
           throw new Error('Test-only bundle input: ' + input);
+        if (
+          input.startsWith('src/templates/') &&
+          !input.startsWith('src/templates/' + base)
+        )
+          throw new Error('Foreign template in ' + destination + ': ' + input);
         continue;
       }
       if (!destination.endsWith('/' + RUNTIME))
@@ -126,7 +116,7 @@ export async function packageAssets(
   for (const [caller, files] of Object.entries(skills)) {
     licenses.clear();
     const base = 'skills/' + caller + '/';
-    await bundle(base + RUNTIME);
+    await bundle(base, RUNTIME);
     const runtime = digest(
       fs.readFileSync(containedPath(output, base + RUNTIME)),
     );
@@ -134,7 +124,7 @@ export async function packageAssets(
       const destination = base + path;
       if (path === RUNTIME) continue;
       if (path.endsWith('.mjs')) {
-        await bundle(destination, {
+        await bundle(base, path, {
           __CONVENTIONS_RUNTIME__: JSON.stringify({
             caller,
             entry: digest(files['SKILL.md']),
@@ -169,7 +159,12 @@ export async function packageAssets(
       notices.join('\n\n'),
     );
   }
-  const result = readSkills(output, 'skills');
+  for (const [name, content] of Object.entries(conventions)) {
+    const file = containedPath(output, 'conventions/' + name);
+    fs.mkdirSync(dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
+  }
+  const result = readPackageResources(disk, output, { bundled: false });
   validateProductResources(result);
   return result;
 }

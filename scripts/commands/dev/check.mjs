@@ -5,7 +5,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parsers } from 'prettier/plugins/babel';
 import { disk, walk } from '../../../src/helpers/io.mjs';
 import { parseMarkdown } from '../../../src/helpers/markdown.mjs';
-import { PRODUCT_SKILLS, TEST_PATH } from '../../../src/helpers/product.mjs';
+import {
+  DEFAULT_CONVENTIONS,
+  PRODUCT_SKILLS,
+  TEST_PATH,
+} from '../../../src/helpers/product.mjs';
 import { parse } from 'yaml';
 import { commandPath, localSkills } from '../../helpers/catalog.mjs';
 import { run } from '../../helpers/run.mjs';
@@ -18,6 +22,7 @@ const bindingName = (id) => id.name ?? id.value;
 const commands = new Set([
     'src/cli.mjs',
     'src/commands/install.mjs',
+    'src/commands/doctor.mjs',
     'src/commands/sync.mjs',
     'src/commands/validate.mjs',
   ]),
@@ -95,11 +100,7 @@ function checkCall(node, file, at) {
   if (program?.value === 'node' || program?.property?.name === 'execPath') {
     const first = args?.elements?.[0]?.value;
     const dogfood =
-      file === 'scripts/commands/dev/dogfood.mjs' &&
-      [
-        'dist/cli.js',
-        '.agents/skills/conventions-build/scripts/build-agents.mjs',
-      ].includes(first);
+      file === 'scripts/commands/dev/dogfood.mjs' && first === 'dist/cli.js';
     assert(first === '--test' || dogfood, at + ' must call a package script');
   }
   if (/^exec(Sync)?$/.test(method) && typeof program?.value === 'string')
@@ -109,7 +110,13 @@ function checkCall(node, file, at) {
 const skills = PRODUCT_SKILLS.map(
   (name) => 'src/templates/skills/' + name + '/',
 );
+const templates = new Set(
+  Object.values(DEFAULT_CONVENTIONS).map(
+    (name) => 'src/templates/conventions/' + name,
+  ),
+);
 function inspectModule(file) {
+  if (templates.delete(file)) return;
   const script = file.startsWith('scripts/');
   const skill = skills.find((root) => file.startsWith(root));
   const test =
@@ -242,6 +249,7 @@ function inspectModule(file) {
 
 assert(!disk.info('skills'), 'Move skills/ to src/templates/skills/');
 for (const file of [...files('scripts'), ...files('src')]) inspectModule(file);
+assert(!templates.size, 'Missing templates ' + [...templates].join(', '));
 assert(!commands.size, 'Missing commands ' + [...commands].join(', '));
 // Follow named bindings through runtime and barrel exports. Count only the final caller.
 for (let [file, key] of uses) {

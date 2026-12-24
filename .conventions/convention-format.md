@@ -1,7 +1,7 @@
 ---
 trigger:
   - Read when creating or editing convention YAML, titles, filenames, or authored locations.
-  - Read when defining a convention's trigger list or validating optional review metadata.
+  - Read when defining triggers or validating default identities and review metadata.
   - Read when choosing the language of convention content or checking that its body is self-contained.
 reviewedHash: '939562b7eafd61b7a606b034c3c898c01810dc5a0f381883feaca6ab90ebe105'
 ---
@@ -22,4 +22,7 @@ trigger:
 
 One item suffices for a simple rule like lowercase `.snap`. Use `trigger: [Read when naming snapshot files.]`. The scalar `trigger: Read when naming snapshot files.` is invalid.
 
-The only optional field is `reviewedHash`, a SHA-256 digest of 64 lowercase hexadecimal characters. Reject unknown fields and invalid types or values. Preserve the last review hash during ordinary edits even when content, path or review policy changes make it stale. New conventions without a hash await their first review.
+Allow two optional fields. Reject all other keys and invalid types or values.
+
+- `defaultConvention` is a nonempty string unique across the project. Preserve it when moving, translating or editing a default. For example, a translated agreement with `defaultConvention: conventions-cli` keeps that identity even when its title and filename change. A similar title alone establishes no identity.
+- `reviewedHash` is a SHA-256 digest of 64 lowercase hexadecimal characters. Preserve the last review hash during ordinary edits even when content, path or review policy changes make it stale. New conventions without a hash await their first review.

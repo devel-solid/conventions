@@ -10,6 +10,8 @@ reviewedHash: '73a7a237d7724e1dfd8c808b998e92d66a6b96c8246c11b83f759fe146c1e248'
 
 Previews and checks are write-free and use the same prospective plan as application. Preserve unrelated changes and the requested scope.
 
+For installation and repair, plan index generation from the resulting convention collection. Label preview health as projected. A preview of `doctor --fix` distinguishes initial findings from those that would remain. After actual writes or a completed no-op, assess the project on disk. Keep completed and pending effects visible if the assessment fails.
+
 Replace files individually. After an operational failure, retry recomputes the same intent from current inputs and the actual completed effects.
 
 For example, a preview computes two replacements, a retired-source removal, and an index update without writing. If application completes the replacements but the removal fails, the retry inspects those actual files and recomputes the remaining intent. The earlier preview does not establish that any action completed.
