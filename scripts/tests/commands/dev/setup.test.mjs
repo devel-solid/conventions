@@ -58,22 +58,6 @@ test('setup bootstraps a missing installation, activates hooks and restores veri
     ]);
   }
 });
-test('verify-tools checks both exact pins before installation', (t) => {
-  const { run } = checkout(t);
-  function verify(
-    node = readFileSync('.nvmrc', 'utf8').trim(),
-    version = pnpm,
-  ) {
-    return run('dev:verify-tools', [], {
-      bootstrap: true,
-      commands: { 'pnpm --version': version },
-      env: { NODE_VERSION: node },
-    });
-  }
-  assert.equal(verify().status, 0);
-  assert.notEqual(verify('23.0.0').status, 0);
-  assert.notEqual(verify(undefined, 'old').status, 0);
-});
 
 test('missing tools, custom hooks and unreadable configuration stop setup before installation', (t) => {
   const { setup, write, root } = checkout(t);

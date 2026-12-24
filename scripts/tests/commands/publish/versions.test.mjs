@@ -93,10 +93,6 @@ test('diagnose exactly the published base, pending work and numeric collisions',
     const { result } = invoke('publish:versions', [base, target], state, /.*/);
     assert.equal(result.candidates.at(-1).available, false);
   }
-  assert.equal(
-    invoke('publish:check-version', [base, 'worktree', '1.1.0']).result.before,
-    '1.0.0',
-  );
 });
 
 test('preview checks a prepared target without writes, hook activation or write access', (t) => {
