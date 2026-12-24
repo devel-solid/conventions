@@ -157,6 +157,7 @@ test('resuming a prepared worktree verifies the same target without a second bum
       'private',
       'license',
       'bin',
+      'publishConfig',
       '--json',
     ]);
     return JSON.stringify({

@@ -28,7 +28,8 @@ export function createWorkflowData() {
   const pkg = {
     name,
     license: 'MIT',
-    bin: { conventions: 'executable.js' },
+    bin: { conventions: 'src/cli.mjs' },
+    publishConfig: { bin: { conventions: 'dist/cli.js' }, access: 'public' },
   };
 
   const integrity = integrityOf(archive);
@@ -103,7 +104,7 @@ export function workflow(t) {
         'git rev-parse HEAD': commit,
         ['pnpm --filter ' +
         name +
-        ' --fail-if-no-match pkg get name version private license bin --json']:
+        ' --fail-if-no-match pkg get name version private license bin publishConfig --json']:
           { [name]: { ...manifest, version: release } },
         ['git ls-tree -r --name-only -z ' + base + ' -- package.json packages']:
           'package.json\0',

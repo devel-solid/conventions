@@ -29,10 +29,12 @@ test('CI fixtures give each workflow its own manifest, PR and registry', async (
   const { createWorkflowData, prior } = await import('./ci/workflow.mjs');
   const first = createWorkflowData();
   first.pkg.bin.conventions = 'changed';
+  first.pkg.publishConfig.bin.conventions = 'changed';
   first.pr.head.repo.full_name = 'other';
   first.registry.versions[prior].dist.integrity = 'changed';
   const fresh = createWorkflowData();
-  assert.equal(fresh.pkg.bin.conventions, 'executable.js');
+  assert.equal(fresh.pkg.bin.conventions, 'src/cli.mjs');
+  assert.equal(fresh.pkg.publishConfig.bin.conventions, 'dist/cli.js');
   assert.equal(fresh.pr.head.repo.full_name, 'devel-solid/conventions');
   assert.equal(fresh.registry.versions[prior].dist.integrity, fresh.integrity);
 });

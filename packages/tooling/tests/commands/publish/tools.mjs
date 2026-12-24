@@ -39,7 +39,7 @@ export function publisher(t) {
     'git ls-tree': 'package.json\0',
     ['pnpm --filter ' +
     name +
-    ' --fail-if-no-match pkg get name version private license bin --json']: {
+    ' --fail-if-no-match pkg get name version private license bin publishConfig --json']: {
       [name]: { name, version: target, bin: { conventions: 'cli.js' } },
     },
     'pnpm --version': pkg.engines.pnpm,

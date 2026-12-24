@@ -111,7 +111,7 @@ test('preview checks a prepared target without writes, hook activation or write 
     ...state,
     ['pnpm --filter ' +
     name +
-    ' --fail-if-no-match pkg get name version private license bin --json']: {
+    ' --fail-if-no-match pkg get name version private license bin publishConfig --json']: {
       [name]: { name, version: '2.0.0', bin: { conventions: 'cli.js' } },
     },
     'git rev-parse --git-path hooks': null,

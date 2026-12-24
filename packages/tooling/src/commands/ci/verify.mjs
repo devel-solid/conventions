@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { appendFileSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
-import { integrityOf, registryState } from '../../utils/ci.mjs';
-import { livePackage, registryRead } from '../../utils/release.mjs';
+import { verifyRegistryPackage } from '../../utils/ci.mjs';
+import { livePackage } from '../../utils/release.mjs';
 
 export async function run() {
   const pkg = livePackage();
@@ -17,30 +17,7 @@ export async function run() {
   assert.match(integrity, /^sha512-[A-Za-z0-9+/]{86}==$/u);
   for (let attempt = 1; ; attempt++) {
     try {
-      const { versions } = await registryState();
-      if (!Object.hasOwn(versions, RELEASE_VERSION))
-        throw Object.assign(new Error('Version not visible in npm'), {
-          retryable: true,
-        });
-      const published = versions[RELEASE_VERSION];
-      for (const field of ['name', 'version', 'license'])
-        assert.equal(
-          published[field],
-          pkg[field],
-          `Registry differs: ${field}`,
-        );
-      assert.deepEqual(published.bin, pkg.bin, 'Registry executable differs');
-      assert.equal(
-        published.dist?.integrity,
-        integrity,
-        'Registry integrity differs',
-      );
-      const response = await registryRead(published.dist.tarball);
-      assert.equal(
-        integrityOf(Buffer.from(await response.arrayBuffer())),
-        integrity,
-        'Downloaded archive integrity differs',
-      );
+      await verifyRegistryPackage(pkg, integrity);
       break;
     } catch (error) {
       const transient =

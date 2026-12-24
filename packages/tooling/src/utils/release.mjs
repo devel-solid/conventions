@@ -84,6 +84,7 @@ export function livePackage(
       'private',
       'license',
       'bin',
+      'publishConfig',
       '--json',
     ]),
   );
