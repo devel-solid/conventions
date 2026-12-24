@@ -19,7 +19,8 @@ Usage:
 
 install replaces managed skill trees, including local edits. Never edit these
 skills by hand or use skills.sh for them. On first use, install adds any missing
-defaults under conventions/rules/conventions/ (conventions-cli.md).
+defaults under conventions/rules/conventions/ (conventions-cli.md and
+conventions-usage.md).
 Every install synchronizes AGENTS.md when safe and reports project health.
 
 doctor checks project health without writes. Use doctor --fix to repair skills,

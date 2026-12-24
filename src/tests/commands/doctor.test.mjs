@@ -9,10 +9,11 @@ import {
   preview,
   assertFiles,
 } from '../helpers/operations.mjs';
-import { INDEX_HEADER } from '../../commands/sync.mjs';
 
 const path = 'conventions/rules/conventions/conventions-cli.md';
 const template = resources.conventions['conventions-cli.md'];
+const usage = 'conventions/rules/conventions/conventions-usage.md';
+const usageTemplate = resources.conventions['conventions-usage.md'];
 const entry = '.agents/skills/conventions-build/SKILL.md';
 const lock = 'skills-lock.json';
 const fix = { fix: true };
@@ -31,13 +32,13 @@ async function installed(files = {}) {
   return fs;
 }
 
-test('first install previews its complete index, then exposes the default to agents without a second sync', async () => {
-  const fs = memory({ 'conventions/rules/testing/testing.md': convention() });
+test('first install previews both defaults and exposes their triggers without a second sync', async () => {
+  const fs = memory();
   const plan = await run(fs, 'install', preview);
   assert.deepEqual(plan.health, { exitCode: 0, projected: true });
   assert.deepEqual(plan.diagnostics, []);
   const paths = plan.changes.map((c) => c.path);
-  assert.ok(paths.includes(path) && paths.indexOf(path) < paths.indexOf(entry));
+  assert.deepEqual(paths.slice(0, 3), ['conventions/rules', path, usage]);
   assert.equal(paths.at(-1), 'AGENTS.md');
   const applied = await run(fs, 'install');
   assert.deepEqual(
@@ -45,13 +46,70 @@ test('first install previews its complete index, then exposes the default to age
     paths,
   );
   assert.deepEqual(applied.health, { exitCode: 0, projected: false });
-  assertFiles(fs, { [path]: template });
-  assert.match(
-    fs.text('AGENTS.md'),
-    /### Conventions CLI[\s\S]*conventions-cli\.md[\s\S]*### Testing/,
+  assertFiles(fs, { [path]: template, [usage]: usageTemplate });
+  const index = fs.text('AGENTS.md');
+  assert.ok(
+    index.includes(
+      `### Conventions CLI\n\nFile: \`${path}\`\n\n- Read before updating skills.`,
+    ),
   );
+  assert.ok(
+    index.includes(
+      `### Conventions usage\n\nFile: \`${usage}\`\n\n- Read before editing conventions.`,
+    ),
+  );
+  assert.deepEqual(fs.io.names(join(fs.root, 'conventions')), ['rules']);
+  assert.deepEqual(fs.io.names(join(fs.root, 'conventions/rules')), [
+    'conventions',
+  ]);
   assert.deepEqual((await run(fs, 'doctor')).diagnostics, []);
   assert.deepEqual((await run(fs, 'install')).changes, []);
+});
+
+test('first install preserves handwritten or foreign instructions while installing both defaults', async () => {
+  for (const source of ['# Handwritten', '---\ngeneratedBy: foreign\n---\n']) {
+    const fs = memory({ 'AGENTS.md': source });
+    assert.deepEqual(codes(await run(fs, 'install')), ['DOCUMENT_CONFLICT']);
+    assertFiles(fs, {
+      'AGENTS.md': source,
+      [path]: template,
+      [usage]: usageTemplate,
+    });
+  }
+});
+
+test('repair supplies missing usage guidance alongside a relocated customized CLI default', async () => {
+  const fs = await installed({ [moved]: translated });
+  remove(fs, usage);
+  assert.deepEqual(codes(await run(fs, 'install')), ['DEFAULT_MISSING']);
+  assert.equal(fs.nodes.has(join(fs.root, usage)), false);
+  const result = await run(fs, 'doctor', fix);
+  assert.deepEqual(
+    result.changes.map((c) => c.path),
+    [usage, 'AGENTS.md'],
+  );
+  assertFiles(fs, { [moved]: translated, [usage]: usageTemplate });
+  assert.equal(fs.nodes.has(join(fs.root, path)), false);
+  assert.match(fs.text('AGENTS.md'), /### Conventions usage/);
+});
+
+test('a default filename occupied under another topic blocks copying on install and repair', async () => {
+  const other = 'conventions/rules/team/conventions-usage.md';
+  const files = { [other]: convention('Conventions usage') };
+  const fs = memory(files);
+  for (const [command, options, status] of [
+    ['install', preview, 0],
+    ['install', {}, 0],
+    ['doctor', { ...fix, ...preview }, 2],
+    ['doctor', fix, 2],
+  ]) {
+    const result = await run(fs, command, options, status);
+    assert.deepEqual(codes(result), ['DEFAULT_CONFLICT']);
+    assert.equal(result.diagnostics[0].path, other);
+    assert.ok(!result.changes.some((c) => c.path === usage));
+    assert.equal(fs.nodes.has(join(fs.root, usage)), false);
+    assertFiles(fs, files);
+  }
 });
 
 test('doctor combines missing, outdated and incomplete skills and ignores unrelated trees', async () => {
@@ -124,7 +182,8 @@ test('only missing defaults are restored and previews never disguise current fin
   const refresh = await run(fs, 'install');
   assert.deepEqual(codes(refresh), ['DEFAULT_MISSING']);
   assert.match(refresh.diagnostics[0].message, /doctor --fix/);
-  assert.equal(fs.text('AGENTS.md'), INDEX_HEADER);
+  assert.doesNotMatch(fs.text('AGENTS.md'), /### Conventions CLI/);
+  assert.match(fs.text('AGENTS.md'), /### Conventions usage/);
   const newer = structuredClone(resources);
   const latest = Buffer.from(
     Buffer.from(template).toString() + '\nAdded in this package.\n',

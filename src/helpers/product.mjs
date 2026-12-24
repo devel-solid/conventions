@@ -5,6 +5,7 @@ export const CONVENTION_ROOT = 'conventions/rules';
 export const DEFAULT_CONVENTION_ROOT = CONVENTION_ROOT + '/conventions';
 export const DEFAULT_CONVENTIONS = {
   'conventions-cli': 'conventions-cli.md',
+  'conventions-usage': 'conventions-usage.md',
 };
 export const RUNTIME = 'scripts/lib/index.mjs';
 export const NOTICES = 'scripts/THIRD-PARTY-NOTICES.txt';

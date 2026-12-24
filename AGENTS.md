@@ -95,8 +95,16 @@ File: `conventions/rules/conventions/convention-responsibility.md`
 File: `conventions/rules/conventions/conventions-cli.md`
 
 - Read before updating `@devel-solid/conventions`.
-- Read before installing, refreshing or repairing skills distributed by Conventions.
+- Read before installing, updating, editing or repairing skills distributed by Conventions.
 - Read before using skills.sh or changing `skills-lock.json` in this project.
+
+### Conventions usage
+
+File: `conventions/rules/conventions/conventions-usage.md`
+
+- Read before creating, reviewing or editing a project convention.
+- Read before auditing or reorganizing the convention collection.
+- Read before validating conventions or generating, updating or checking the AGENTS.md index.
 
 ### Review receipts
 

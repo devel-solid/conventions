@@ -128,6 +128,7 @@ test('help and standalone version use no runtime or project writes', async () =>
     assert.match(response.stdout, /unique across all topics/);
     assert.ok(response.stdout.includes('conventions/rules/conventions/'));
     assert.ok(response.stdout.includes('conventions-cli.md'));
+    assert.ok(response.stdout.includes('conventions-usage.md'));
     assert.match(response.stdout, /1 for warnings/);
     assert.match(response.stdout, /repeat the same/);
     assert.equal(response.stderr, '');

@@ -18,10 +18,16 @@ export const skill = (name, extra = '') =>
 export const resources = {
   conventions: {
     'conventions-cli.md': bytes(
-      convention('Conventions CLI').replace(
+      convention('Conventions CLI', 'Read before updating skills.').replace(
         'trigger:',
         'defaultConvention: conventions-cli\ntrigger:',
       ),
+    ),
+    'conventions-usage.md': bytes(
+      convention(
+        'Conventions usage',
+        'Read before editing conventions.',
+      ).replace('trigger:', 'defaultConvention: conventions-usage\ntrigger:'),
     ),
   },
   skills: Object.fromEntries(

@@ -25,7 +25,10 @@ test('build keeps the canonical template bytes and generated skill destinations'
   const { root, run } = fixture(t);
   const result = run('dev:build');
   assert.equal(result.status, 0, result.stderr);
-  for (const template of ['conventions/conventions-cli.md'])
+  for (const template of [
+    'conventions/conventions-cli.md',
+    'conventions/conventions-usage.md',
+  ])
     assert.deepEqual(
       readFileSync(root + '/dist/assets/' + template),
       readFileSync(root + '/src/templates/' + template),

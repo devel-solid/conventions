@@ -4,7 +4,7 @@ Keep team conventions in Markdown and give coding agents an `AGENTS.md` index th
 
 [npm package](https://www.npmjs.com/package/@devel-solid/conventions) · Node.js 22, 24 or 26 · [MIT](https://github.com/devel-solid/conventions/blob/main/LICENSE)
 
-![Install skills and the default convention, ask an agent to create a testing rule, run conventions doctor and inspect the new entry in AGENTS.md.](https://raw.githubusercontent.com/devel-solid/conventions/main/docs/assets/conventions-flow.svg)
+![Install skills and two default conventions, ask an agent to create a testing rule, run conventions doctor and inspect the new entry in AGENTS.md.](https://raw.githubusercontent.com/devel-solid/conventions/main/docs/assets/conventions-flow.svg)
 
 ## Create your first convention and index
 
@@ -29,9 +29,10 @@ conventions install --dry-run
 conventions install
 ```
 
-`install` puts the three skills in `.agents/skills/`. In a new project it creates a rule under `conventions/rules/conventions/` and adds its reading triggers to `AGENTS.md` in the same run.
+`install` puts the three skills in `.agents/skills/`. In a new project it creates two rules under `conventions/rules/conventions/` and adds their reading triggers to `AGENTS.md` in the same run.
 
 - `conventions-cli.md` requires the Conventions CLI to install, refresh and repair managed skills. Never edit them by hand, use skills.sh for them or register them in `skills-lock.json`.
+- `conventions-usage.md` tells agents which skill to use for writing, reviewing and organizing conventions, validating them and generating the index.
 
 Every installation preserves existing conventions, synchronizes the index when safe and reports project health. A successful installation can still report issues that need attention.
 

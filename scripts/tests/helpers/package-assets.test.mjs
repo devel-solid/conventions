@@ -27,7 +27,8 @@ const source = (extra = '') =>
 function sources() {
   const state = memory();
   const { root, io, put } = state;
-  put(template, fixtures.conventions['conventions-cli.md']);
+  for (const [file, bytes] of Object.entries(fixtures.conventions))
+    put('src/templates/conventions/' + file, bytes);
   for (const id of PRODUCT_SKILLS) {
     const path = 'src/templates/skills/' + id;
     put(path + '/SKILL.md', source().replace('conventions-write', id));
@@ -134,8 +135,12 @@ test('invalid template inventories, contents or identities block installation be
     {},
     { ...fixtures.conventions, 'extra.md': expected },
     { 'unexpected.md': expected },
-    { 'conventions-cli.md': Buffer.from('# No metadata') },
-    { 'conventions-cli.md': changed },
+    {
+      ...fixtures.conventions,
+      'conventions-cli.md': Buffer.from('# No metadata'),
+    },
+    { ...fixtures.conventions, 'conventions-cli.md': changed },
+    { 'conventions-cli.md': expected },
   ]) {
     const state = memory();
     const response = await install(state, {

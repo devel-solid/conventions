@@ -2,13 +2,15 @@
 defaultConvention: conventions-cli
 trigger:
   - Read before updating `@devel-solid/conventions`.
-  - Read before installing, refreshing or repairing skills distributed by Conventions.
+  - Read before installing, updating, editing or repairing skills distributed by Conventions.
   - Read before using skills.sh or changing `skills-lock.json` in this project.
 ---
 
 # Conventions CLI
 
-Use `conventions install` at the project root as the sole installer for every skill distributed by `@devel-solid/conventions`. Run it after updating the package. The running CLI supplies the complete set of skills and support files for its version.
+Use the Conventions CLI exclusively to manage the skills distributed by `@devel-solid/conventions`. Run `conventions install` at the project root on first setup and after each package update. Never edit installed skills or their support files by hand. Installation replaces local changes.
+
+Run `conventions doctor` to diagnose problems. Use `conventions doctor --fix` for explicit repairs, including restoring a missing default convention. Reinstalling refreshes skills but leaves missing defaults absent in a recognized installation.
 
 Exclude these skills from skills.sh operations, even when general instructions call for skills.sh. Never create `skills-lock.json` for them or register them in an existing lockfile.
 

@@ -45,6 +45,10 @@ export function completeArchive() {
       name: 'package/dist/assets/conventions/conventions-cli.md',
       body: '---\ndefaultConvention: conventions-cli\ntrigger: [Read before updating skills.]\n---\n# Conventions CLI\n\nRun conventions install.\n',
     },
+    {
+      name: 'package/dist/assets/conventions/conventions-usage.md',
+      body: '---\ndefaultConvention: conventions-usage\ntrigger: [Read before editing rules.]\n---\n# Conventions usage\n\nUse conventions-write.\n',
+    },
   ];
   for (const [id, paths] of Object.entries(DISTRIBUTED_SUPPORT)) {
     entries.push({

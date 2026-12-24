@@ -145,12 +145,20 @@ test('test support fails inspection even when prepared and packed bytes match', 
 });
 
 test('inspection requires the reviewed default convention bytes and identity', () => {
-  const { entries, inspect, put } = candidate();
-  const template = entries.find((e) => e.name.endsWith('conventions-cli.md'));
-  assert.throws(
-    () => inspect(entries.filter((e) => e !== template)),
-    /Missing delivery file/,
-  );
+  for (const id of ['conventions-cli', 'conventions-usage']) {
+    const { entries, inspect, put } = candidate();
+    const template = entries.find((e) => e.name.endsWith(id + '.md'));
+    assert.throws(
+      () => inspect(entries.filter((e) => e !== template)),
+      /Missing delivery file/,
+    );
+    template.body += 'Changed text.\n';
+    assert.throws(() => inspect(), /bytes differ/);
+    template.body = template.body.replace(id, 'other');
+    put(template.name.slice(8), template.body);
+    assert.throws(() => inspect(), /defaultConvention identity/);
+  }
+  const { entries, inspect } = candidate();
   assert.throws(
     () =>
       inspect([
@@ -159,11 +167,6 @@ test('inspection requires the reviewed default convention bytes and identity', (
       ]),
     /outside/,
   );
-  template.body += 'Changed text.\n';
-  assert.throws(() => inspect(), /bytes differ/);
-  template.body = template.body.replace('conventions-cli', 'other');
-  put(template.name.slice(8), template.body);
-  assert.throws(() => inspect(), /defaultConvention identity/);
 });
 
 test('the inspected archive must contain exactly the prepared files and complete stamped skills', () => {
