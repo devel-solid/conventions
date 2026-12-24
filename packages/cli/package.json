@@ -1,6 +1,6 @@
 {
   "name": "@devel-solid/conventions",
-  "version": "3.0.3",
+  "version": "4.0.0",
   "description": "Install skills for authoring and refactoring conventions and generating a project AGENTS.md index.",
   "license": "MIT",
   "repository": {
@@ -37,8 +37,8 @@
     "node": "^22.0.0 || ^24.0.0 || ^26.0.0"
   },
   "devDependencies": {
-    "@devel-solid/conventions-skills": "workspace:*",
     "@devel-solid/conventions-default-conventions": "workspace:*",
+    "@devel-solid/conventions-skills": "workspace:*",
     "@devel-solid/conventions-utils": "workspace:*",
     "esbuild": "catalog:"
   }
