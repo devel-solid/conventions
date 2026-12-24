@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import { verifyAnnotation } from './tags.mjs';
-import { PUBLISH_JOB } from './workflow-labels.mjs';
 import assert from 'node:assert/strict';
 
 export const PACKAGE_NAME = '@devel-solid/conventions';
@@ -102,7 +101,7 @@ export function livePackage(
   return pkg;
 }
 
-export function versionAt(revision, git) {
+export function packageAt(revision, git) {
   assert.match(revision, sha, 'Expected a full commit SHA');
   // Resolve the same public identity on both sides of the workspace migration.
   const files = git([
@@ -124,7 +123,11 @@ export function versionAt(revision, git) {
     matches.length === 1 && !matches[0].private,
     'Expected exactly one public CLI at ' + revision,
   );
-  return matches[0].version;
+  return matches[0];
+}
+
+export function versionAt(revision, git) {
+  return packageAt(revision, git).version;
 }
 
 export function checkVersion(args, git, worktree) {
@@ -136,42 +139,6 @@ export function checkVersion(args, git, worktree) {
   assert.ok(increases(before, after), 'Release must advance main');
   assert.equal(after, target, `Expected release ${target}, found ${after}`);
   return { base, head, before, after };
-}
-
-// The tag exists before upload. Check the exact push attempt before reading npm.
-export function requirePublication(base, github) {
-  assert.match(base, sha);
-  const runs = github(
-    `actions/workflows/publish.yml/runs?branch=main&event=push&head_sha=${base}`,
-  );
-  const [run] = runs.workflow_runs;
-  assert.ok(
-    runs.total_count === 1 &&
-      runs.workflow_runs.length === 1 &&
-      run.path === '.github/workflows/publish.yml' &&
-      run.event === 'push' &&
-      run.head_branch === 'main' &&
-      run.head_sha === base &&
-      run.status === 'completed' &&
-      run.conclusion === 'success' &&
-      Number.isSafeInteger(run.id) &&
-      run.id > 0 &&
-      Number.isSafeInteger(run.run_attempt) &&
-      run.run_attempt > 0,
-    `Expected one successful publication workflow for main at ${base}. Resume delivery first.`,
-  );
-  const { jobs, total_count } = github(
-    `actions/runs/${run.id}/attempts/${run.run_attempt}/jobs`,
-  );
-  const publish = jobs.filter((job) => job.name === PUBLISH_JOB);
-  assert.ok(
-    jobs.length === total_count &&
-      publish.length === 1 &&
-      publish[0].head_sha === base &&
-      publish[0].status === 'completed' &&
-      publish[0].conclusion === 'success',
-    `Missing successful npm publication for main at ${base}. Resume delivery first.`,
-  );
 }
 
 export function verifyBase(base, main, oid, latest, integrity, github) {

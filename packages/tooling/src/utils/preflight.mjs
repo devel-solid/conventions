@@ -218,3 +218,34 @@ export function prArtifact(
     integrity,
   };
 }
+
+export function mergedArtifact(
+  github,
+  git,
+  { base, commit, version, repository },
+) {
+  const pulls = github(`commits/${commit}/pulls`).filter(
+    (pr) =>
+      pr.merged_at &&
+      pr.merge_commit_sha === commit &&
+      pr.base?.ref === 'main' &&
+      pr.base.repo?.full_name === repository,
+  );
+  assert.equal(
+    pulls.length,
+    1,
+    'Expected one merged PR for the integrated revision',
+  );
+  const [pr] = pulls;
+  assert.equal(pr.head.repo.full_name, repository);
+  git(['merge-base', '--is-ancestor', base, commit]);
+  return prArtifact(github, {
+    repository,
+    number: pr.number,
+    base,
+    head: pr.head.sha,
+    version,
+    tree: git(['rev-parse', commit + '^{tree}']),
+    mergedAt: pr.merged_at,
+  });
+}

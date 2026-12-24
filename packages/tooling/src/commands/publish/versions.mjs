@@ -1,7 +1,7 @@
+import { requirePublication } from '../../utils/publication.mjs';
 import assert from 'node:assert/strict';
 import { report, requireCheckout } from '../../utils/publisher.mjs';
 import {
-  requirePublication,
   verifyBase,
   components,
   increases,
@@ -43,7 +43,7 @@ function choices(main, data, tags, explicit) {
   });
 }
 
-function versions(args, io) {
+async function versions(args, io) {
   const { sha, github, git } = io;
   assert.ok([1, 2].includes(args.length), 'Expected BASE [VERSION]');
   const [base, explicit] = args;
@@ -57,7 +57,7 @@ function versions(args, io) {
   const { name } = candidate;
   const tags = remoteTags(git, base);
   const main = versionAt(base, git);
-  requirePublication(base, github);
+  const recovery = await requirePublication(base, github, git);
   const data = JSON.parse(
     io.pnpm([
       'view',
@@ -103,6 +103,7 @@ function versions(args, io) {
     versions: data.versions,
     tags: [...tags.keys()],
     release,
+    recovery,
     branch: changes(git, fork, head),
     worktreeVersion: candidate.version,
     worktreeMatchesTarget:

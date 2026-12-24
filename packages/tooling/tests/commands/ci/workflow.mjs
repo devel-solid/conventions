@@ -114,6 +114,7 @@ export function workflow(t) {
           'package.json\0packages/product/package.json\0',
         ['git show ' + commit + ':package.json']: { private: true },
         'git rev-parse HEAD^{tree}': tree,
+        ['git rev-parse ' + commit + '^{tree}']: tree,
         ['git show ' + commit + ':packages/product/package.json']: {
           name,
           version: release,
