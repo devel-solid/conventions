@@ -14,5 +14,6 @@ export {
   validConventionPath,
   validateConventions,
   validate,
+  sync,
   validateInputs,
 } from '@devel-solid/conventions-utils';

@@ -13,7 +13,7 @@ import {
   codes,
 } from '../utils/operations.mjs';
 
-const entry = '.agents/skills/conventions-build/SKILL.md';
+const entry = '.agents/skills/conventions-optimize/SKILL.md';
 const lock = 'skills-lock.json';
 const translated = convention('Manutenção', 'Leia antes de atualizar.').replace(
   'trigger:',
@@ -65,13 +65,28 @@ test('a default filename occupied under another topic blocks copying on install 
   }
 });
 
-test('doctor combines missing, outdated and incomplete skills and ignores unrelated trees', async () => {
+test('doctor diagnoses and repairs missing active skills without inspecting retired Build', async () => {
+  const fs = await installed();
+  const legacy = '.agents/skills/conventions-build';
+  fs.put(legacy, '', { kind: 'link' });
+  remove(fs, entry);
+  const sync = '.agents/skills/conventions-write/scripts/sync.mjs';
+  remove(fs, sync);
+  const result = await run(fs, 'doctor', {}, 2);
+  assert.deepEqual(codes(result), ['SKILL_INCOMPLETE', 'SKILL_MISSING']);
+  assert.deepEqual(
+    (await run(fs, 'doctor', { fix: true })).changes.map((c) => c.path),
+    [sync, entry],
+  );
+  assert.equal(fs.io.info(join(fs.root, legacy)).kind, 'link');
+});
+
+test('doctor combines outdated and incomplete skills and ignores unrelated trees', async () => {
   const fs = await installed({
     '.agents/skills/unrelated/SKILL.md': 'foreign',
   });
   const other = '.agents/skills/conventions-write/SKILL.md';
   fs.put(other, fs.text(other).replace('2.1.0', '1.0.0'));
-  remove(fs, entry);
   remove(fs, '.agents/skills/conventions-optimize/scripts/validate.mjs');
   for (const method of ['names', 'info', 'read']) {
     const original = fs.io[method];
@@ -81,14 +96,10 @@ test('doctor combines missing, outdated and incomplete skills and ignores unrela
     };
   }
   const result = await run(fs, 'doctor', {}, 2);
-  assert.deepEqual(codes(result), [
-    'SKILL_OUTDATED',
-    'SKILL_MISSING',
-    'SKILL_INCOMPLETE',
-  ]);
+  assert.deepEqual(codes(result), ['SKILL_OUTDATED', 'SKILL_INCOMPLETE']);
   assert.deepEqual(
     result.diagnostics.map((d) => d.severity),
-    ['warning', 'error', 'error'],
+    ['warning', 'error'],
   );
   assert.deepEqual(result.changes, []);
   assert.deepEqual(fs.writes, []);
@@ -100,11 +111,11 @@ test('doctor reports only exact product registrations and never discloses or cha
   const fs = await installed();
   for (const [text, expected, code] of [
     [
-      '{"skills":{"conventions-build-extra":{},"other":{"name":"conventions-build"}}}',
+      '{"skills":{"conventions-build":{},"conventions-optimize-extra":{},"other":{"name":"conventions-optimize"}}}',
       0,
     ],
     [
-      '{"skills":{"other":{},"conventions-build":{"source":"private-fixture"}}}',
+      '{"skills":{"other":{},"conventions-optimize":{"source":"private-fixture"}}}',
       1,
       'SKILL_LOCKED',
     ],
@@ -134,6 +145,12 @@ test('only missing defaults are restored and previews never disguise current fin
   remove(fs, path);
   const missing = await run(fs, 'doctor', {}, 1);
   assert.deepEqual(codes(missing), ['DEFAULT_MISSING', 'INDEX_STALE']);
+  // Restoring this rule alone would make the existing index current again.
+  const repair = await run(fs, 'doctor', { fix: true, dryRun: true });
+  assert.deepEqual(
+    repair.changes.map((c) => c.path),
+    [path],
+  );
   const refresh = await run(fs, 'install');
   assert.deepEqual(codes(refresh), ['DEFAULT_MISSING']);
   assert.match(refresh.diagnostics[0].message, /doctor --fix/);
@@ -267,7 +284,7 @@ test('repair refreshes only affected skills and reports unresolved findings afte
   assertFiles(fs, {
     ...protectedFiles,
     [path]: template,
-    [entry]: resources.skills['conventions-build']['SKILL.md'],
+    [entry]: resources.skills['conventions-optimize']['SKILL.md'],
   });
   assert.deepEqual((await run(fs, 'doctor', { fix: true }, 2)).changes, []);
 });
@@ -319,7 +336,7 @@ test('an outdated skill on its own is a warning until explicitly repaired', asyn
 test('interrupted upgrades keep the old skill version visible until all support is current', async () => {
   const resources = createResources();
   const fs = await installed();
-  const support = '.agents/skills/conventions-build/scripts/lib/index.mjs';
+  const support = '.agents/skills/conventions-optimize/scripts/lib/index.mjs';
   fs.put(entry, fs.text(entry).replace('2.1.0', '1.0.0'));
   fs.put(support, 'previous runtime');
   const rename = fs.io.rename;
@@ -331,7 +348,7 @@ test('interrupted upgrades keep the old skill version visible until all support 
   fs.io.rename = rename;
   assert.deepEqual(codes(await run(fs, 'doctor', {}, 1)), ['SKILL_OUTDATED']);
   await run(fs, 'doctor', { fix: true });
-  const files = resources.skills['conventions-build'];
+  const files = resources.skills['conventions-optimize'];
   assertFiles(fs, {
     [entry]: files['SKILL.md'],
     [support]: files['scripts/lib/index.mjs'],
@@ -340,7 +357,7 @@ test('interrupted upgrades keep the old skill version visible until all support 
 
 test('repair replaces obsolete managed file layouts blocking a support directory', async () => {
   const fs = await installed();
-  const directory = '.agents/skills/conventions-build/scripts/lib';
+  const directory = '.agents/skills/conventions-optimize/scripts/lib';
   remove(fs, directory + '/index.mjs');
   fs.put(directory, 'obsolete');
   assert.deepEqual(codes(await run(fs, 'doctor', {}, 2)), ['SKILL_INCOMPLETE']);

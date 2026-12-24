@@ -90,7 +90,7 @@ test('tar parsing rejects unsafe names, links, aliases, corruption and missing f
 
 test('UTF-8 PAX lengths and prepared bytes agree, even for a readable non-executable bin', () => {
   const { put, entries, inspect, canonical } = candidate();
-  const file = 'dist/assets/skills/conventions-build/café.md';
+  const file = 'dist/assets/skills/conventions-write/café.md';
   put(file, 'Olá');
   canonical.set(file, Buffer.from('Olá'));
   const record = 'path=package/' + file + '\n';
@@ -143,7 +143,7 @@ test('only pnpm publication hooks and development metadata may disappear', () =>
 
 test('test support fails inspection even when prepared and packed bytes match', () => {
   const { entries, inspect, put } = candidate();
-  const file = 'dist/assets/skills/conventions-build/scripts/tests/data.json';
+  const file = 'dist/assets/skills/conventions-write/scripts/tests/data.json';
   put(file, '{}');
   entries.push({ name: 'package/' + file, body: '{}' });
   assert.throws(() => inspect(), /source-only.*tests\/data.json/);
@@ -179,6 +179,11 @@ test('the inspected archive must contain exactly the prepared files and complete
   assert.equal(inspect().version, pkg.version);
   for (const path of [
     'conventions-optimize/SKILL.md',
+    'conventions-write/SKILL.md',
+    'conventions-optimize/scripts/validate.mjs',
+    'conventions-optimize/scripts/sync.mjs',
+    'conventions-write/scripts/validate.mjs',
+    'conventions-write/scripts/sync.mjs',
     'review-conventions.mjs',
     'scripts/THIRD-PARTY-NOTICES.txt',
     'refactoring-examples.md',
@@ -190,10 +195,11 @@ test('the inspected archive must contain exactly the prepared files and complete
     );
   for (const file of [
     'unknown-skill/SKILL.md',
+    'conventions-build/SKILL.md',
     'unknown-skill/scripts/check.mjs',
     'unowned.mjs',
-    'conventions-build/scripts/extra.mjs',
-    'conventions-build/index.map',
+    'conventions-write/scripts/extra.mjs',
+    'conventions-write/index.map',
     'conventions-write/scripts/extra.test.mjs',
   ])
     assert.throws(

@@ -4,7 +4,7 @@
 
 When subagents are available and permitted, use them for a substantial batch of independent conventions or an independent semantic review whose ambiguity warrants another reader. Handle a small local edit directly. Complete the input check before delegation. Give each worker this skill, exact target paths, verified agreements and exceptions, relevant project context, and any approved refactoring contents and preservation mapping. Assign disjoint write targets; review-only workers return findings without edits. Workers report changed files, unresolved choices, and actual checks without expanding into neighboring responsibilities, receipt management, or index synchronization.
 
-The main agent reviews the combined text for consistency, contradictions, and useful examples, then runs the final checker and completes index synchronization after all writers finish, as described below. For example, fixture independence and fixed test clocks can be drafted separately once their boundaries are settled; competing edits to the same alias rule and exception should stay with one writer.
+The main agent reviews the combined text for consistency, contradictions, and useful examples, then follows the completion steps in SKILL.md once for the whole batch. For example, fixture independence and fixed test clocks can be drafted separately once their boundaries are settled; competing edits to the same alias rule and exception should stay with one writer.
 
 ## Write applicable agreements
 

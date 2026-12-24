@@ -21,7 +21,7 @@ Use descriptive names for resource tests such as Markdown examples and workflow 
 
 Keep fixture setup explicit in each test. Use fresh literals for simple options such as `{ dryRun: true }` or `{ check: true }` and factories for reusable data. To test isolation, change a nested argument list and overwrite a byte in one result. Check that a second result and a subsequent call both retain the original arguments and bytes. A shallow copy would still share the list and buffer.
 
-In the skills package, require at least one `*.test.mjs` under `tests/skills/<name>/` for each product skill. For example, test `src/skills/conventions-build/scripts/build-agents.mjs` in `tests/skills/conventions-build/scripts/build-agents.test.mjs`. A passing suite in `tests/utils/` cannot establish coverage for Build.
+In the skills package, require at least one `*.test.mjs` under `tests/skills/<name>/` for each product skill. For example, test `src/skills/conventions-write/scripts/lib/index.mjs` in `tests/skills/conventions-write/scripts/lib/index.test.mjs`. A passing suite in `tests/utils/` cannot establish coverage for Write.
 
 Run each authored suite once from source with `pnpm test`. Limit discovery to the package's own tests. Use small inputs and injected adapters, such as supplying bytes to an archive parser.
 

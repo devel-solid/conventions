@@ -13,11 +13,9 @@ export { assertFiles } from '@devel-solid/conventions-utils/testing';
 
 const support = {
   'conventions-write': ['references/writing-examples.md'],
-  'conventions-build': ['scripts/build-agents.mjs'],
   'conventions-optimize': [
     'references/refactoring-examples.md',
     'scripts/review-conventions.mjs',
-    'scripts/validate.mjs',
   ],
 };
 
@@ -59,10 +57,12 @@ export function createResources() {
           ),
           'references/note.md': bytes('Own support.\n'),
           ...Object.fromEntries(
-            ['scripts/lib/index.mjs', ...paths].map((file) => [
-              file,
-              bytes('Operational support.\n'),
-            ]),
+            [
+              'scripts/lib/index.mjs',
+              'scripts/validate.mjs',
+              'scripts/sync.mjs',
+              ...paths,
+            ].map((file) => [file, bytes('Operational support.\n')]),
           ),
         },
       ]),

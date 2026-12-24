@@ -65,4 +65,4 @@ Validate again before expanding or reorganizing the convention. If the reading c
 
 ## Root ownership belongs to synchronization
 
-An otherwise valid collection with a handwritten root AGENTS.md passes input validation. Writing or repairing its conventions does not require replacing those root instructions. A subsequent `sync --dry-run`, `sync --check`, or actual sync rejects that handwritten index with DOCUMENT_CONFLICT. Preserve it and report pending synchronization until adoption is explicitly resolved. Changing its generator stamp to make the checker pass would falsely claim ownership.
+An otherwise valid collection with a handwritten root AGENTS.md passes input validation. Writing or repairing its conventions does not require replacing those root instructions. The final sync rejects that handwritten index with `DOCUMENT_CONFLICT`. Only an absent file or a YAML header containing exactly `generatedBy: "@devel-solid/conventions"` allows generation. Preserve it and report pending synchronization until adoption is explicitly resolved. Changing its generator stamp to make the checker pass would falsely claim ownership.

@@ -1,2 +1,2 @@
-import { runValidation } from '../../../utils/validation.mjs';
-await runValidation(import.meta.url);
+import { runProjectOperation } from '../../../utils/project-operation.mjs';
+await runProjectOperation(import.meta.url, 'validate');

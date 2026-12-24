@@ -20,10 +20,13 @@ Keep local assembly utilities in `src/utils/` and their tests in
 `tests/utils/`. For example, `src/index.mjs` imports `prepareSkills` from
 `./utils/assemble.mjs` and shared I/O from `@devel-solid/conventions-utils`.
 
-Build bundles named validation and synchronization operations. Write and
-Optimize share the input-check argument parser and each carries its own validator.
-The runtime loader verifies local support before loading it. Input checks work
-with handwritten root instructions. Use Build for standalone index work.
+The two trees, `conventions-write` and `conventions-optimize`, each bundle
+`validate` and `sync` from `@devel-solid/conventions-utils`. Their private
+`scripts/validate.mjs` and `scripts/sync.mjs` entry points share argument
+handling and verify the local skill and runtime before loading it.
+Input checks work with handwritten root instructions. After authorized edits
+the coordinator synchronizes the final collection once unless explicitly
+excluded. Reviews and proposals leave the index untouched.
 
 Run `pnpm --filter conventions-skills test` for the source suites or
 `pnpm --filter conventions-skills run check` to check the canonical sources and

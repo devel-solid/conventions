@@ -7,8 +7,8 @@ import { digest } from '@devel-solid/conventions-utils';
 import { loadRuntime } from '../../src/utils/load-runtime.mjs';
 
 const entry =
-  '---\nname: conventions-build\ndescription: Build requested instructions.\nlicense: MIT\nmetadata:\n  generatedBy: "@devel-solid/conventions"\n  generatorVersion: "0.4.0"\n---\n# Build\n';
-const base = '.agents/skills/conventions-build';
+  '---\nname: conventions-write\ndescription: Write project conventions.\nlicense: MIT\nmetadata:\n  generatedBy: "@devel-solid/conventions"\n  generatorVersion: "0.4.0"\n---\n# Write\n';
+const base = '.agents/skills/conventions-write';
 
 function fixture(files = {}) {
   return memory({
@@ -19,14 +19,14 @@ function fixture(files = {}) {
 }
 
 const expected = {
-  caller: 'conventions-build',
+  caller: 'conventions-write',
   entry: digest(entry),
   runtime: digest('export const local = true;\n'),
 };
 
 function discover(state, load, caller = expected.caller) {
   return loadRuntime(
-    pathToFileURL(join(state.root, base, 'scripts/build-agents.mjs')).href,
+    pathToFileURL(join(state.root, base, 'scripts/sync.mjs')).href,
     { expected: { ...expected, caller }, io: state.io, load },
   );
 }
@@ -78,12 +78,12 @@ test('reject missing, altered, mismatched, linked and aliased resources before i
     (s) => s.nodes.delete(join(s.root, runtime)),
     (s) => s.put(runtime, 'other'),
     (s) => s.put(stamp, entry.replace('0.4.0', '1.0.0')),
-    (s) => s.put(stamp, entry.replace('conventions-build', 'foreign')),
+    (s) => s.put(stamp, entry.replace('conventions-write', 'foreign')),
     (s) => s.put(stamp, entry, { kind: 'link' }),
     (s) => s.put(runtime, 'export const local = true;\n', { nlink: 2 }),
     (s) => s.put(base + '/scripts', '', { kind: 'link' }),
     (s) => s.put('.AGENTS/extra', 'alias'),
-    (s) => s.put('.agents/skills/CONVENTIONS-BUILD/extra', 'alias'),
+    (s) => s.put('.agents/skills/CONVENTIONS-WRITE/extra', 'alias'),
   ]) {
     const state = fixture();
     alter(state);

@@ -52,6 +52,17 @@ test('the shipped defaults retain their identities and original bytes', () => {
   }
 });
 
+test('the usage template names the two editing skills and CLI health checks', () => {
+  const usage = getDefaultConventions()
+    .find(({ id }) => id === 'conventions-usage')
+    .bytes.toString('utf8');
+  assert.match(usage, /`conventions-write`/);
+  assert.match(usage, /`conventions-optimize`/);
+  assert.match(usage, /`conventions doctor`/);
+  assert.match(usage, /`conventions doctor --fix`/);
+  assert.doesNotMatch(usage, /conventions-build/);
+});
+
 test('a new topic and rule are discovered without registration', () => {
   const { read, files } = fixture();
   const bytes = rule('second');

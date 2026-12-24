@@ -54,8 +54,8 @@ test('resource verification reports missing skills and index independently, with
 
 test('verification reports project findings without restoring deleted defaults', async () => {
   const fs = memory({
-    '.agents/skills/conventions-build/SKILL.md':
-      createResources().skills['conventions-build']['SKILL.md'],
+    '.agents/skills/conventions-write/SKILL.md':
+      createResources().skills['conventions-write']['SKILL.md'],
   });
   const {
     status,

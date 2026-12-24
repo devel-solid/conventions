@@ -10,16 +10,22 @@ Give the file one H1 and a YAML `trigger` list with at least one reading conditi
 
 Keep one decision per file. A fix for shared test fixtures can ignore clock settings, so give those rules separate files. Keep a temporary alias with the naming rule it qualifies so a rename preserves compatibility.
 
-Keep conventions self-contained. Avoid links to other conventions or skills. Use a `text` fence to show an invalid command literally. Use `conventions-build` to validate rules and generate or check `AGENTS.md`. Never bypass the skills by editing rules or the generated index by hand.
+Keep conventions self-contained. Avoid links to other conventions or skills. Use a `text` fence to show an invalid command literally. Never bypass the skills by editing rules or the generated index by hand.
+
+## Offline agent workflow
+
+Write and Optimize each work offline with Node.js, their own installed files and the project rules. They validate the collection before editing. After all approved edits, the coordinating skill validates the final collection and synchronizes `AGENTS.md` once. A read-only review leaves all files untouched. You can also explicitly skip synchronization.
+
+For example, changing a trigger through Write updates the corresponding index entry. Changing only the rule body leaves a current index untouched. If invalid inputs or protected root instructions block synchronization, the agent reports the saved edits and the pending index update separately.
 
 ## Default conventions
 
 Preview with `conventions install --dry-run`. The first `conventions install` adds missing defaults without prompting. In a new project it creates both files and indexes their reading triggers in the root `AGENTS.md` immediately.
 
-| File                                                 | What the agent learns                                                                                    |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `conventions/rules/conventions/conventions-cli.md`   | Use the CLI to install, refresh and repair the product's skills.                                         |
-| `conventions/rules/conventions/conventions-usage.md` | Use Write for individual rules, Optimize for structural reviews and Build for validation and index work. |
+| File                                                 | What the agent learns                                                                                   |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `conventions/rules/conventions/conventions-cli.md`   | Use the CLI to install, refresh and repair the product's skills.                                        |
+| `conventions/rules/conventions/conventions-usage.md` | Use Write for individual rules and Optimize for reorganizations. Both maintain the index automatically. |
 
 When editing or moving a default, preserve its `defaultConvention` value (`conventions-cli` or `conventions-usage`). The CLI recognizes that identity in any topic. Each identifier must be a unique nonempty string. Ordinary conventions need no identifier. The index omits this metadata.
 
@@ -33,7 +39,7 @@ When editing or moving a default, preserve its `defaultConvention` value (`conve
 
 Every `conventions install` checks the final convention collection. With valid inputs it creates a missing `AGENTS.md` or refreshes an existing index whose YAML header contains only `generatedBy: "@devel-solid/conventions"`. Store project rules in conventions because regeneration replaces the entire managed index.
 
-If the project has a handwritten or foreign `AGENTS.md`, the first installation still adds the skills and missing defaults. It preserves the existing file and reports a warning. To adopt a generated index, preserve the original separately and ask your agent to capture its rules using `conventions-write`. Once the root path is free and conventions are valid, use `conventions-build` to generate the index.
+If the project has a handwritten or foreign `AGENTS.md`, the first installation still adds the skills and missing defaults. It preserves the existing file and reports a warning. To adopt a generated index, move the original to a safe location and ask `conventions-write` to capture its rules as conventions. With the root path free, Write generates the index after those edits.
 
 ## Update the installed skills
 
@@ -41,9 +47,19 @@ After updating `@devel-solid/conventions`, preview with `conventions install --d
 
 One recognized product skill is enough to identify an existing installation. Reinstallation restores missing skills, preserves edited conventions and reports missing defaults without recreating them. If all product entrypoints are gone and their directories are absent or empty, the CLI treats the project as a first installation. A foreign skill at a managed destination blocks writes.
 
+### Migrate from conventions-build
+
+Only `conventions install` removes the retired `.agents/skills/conventions-build` tree. Review the planned deletions with `conventions install --dry-run` and save any local edits before applying them. Installation verifies ownership and path safety before removal. Even if Build is the only recognized skill left, installation treats this as an upgrade. Doctor neither requires nor restores Build.
+
+Installation preserves existing conventions, including older usage instructions. After upgrading, ask your agent to update the rule in place.
+
+> Use `conventions-write` to update the rule with `defaultConvention: conventions-usage`. Preserve its identifier and our custom guidance. Remove the Build steps. Explain that Write and Optimize automatically update the index after edits and that `conventions doctor` checks project health.
+
+Remove standalone Build steps from automation. There is no index-only CLI command. For CI, use the project check below and account for findings beyond index freshness. Avoid substituting `doctor --fix` for an index update because it can also restore deleted defaults and replace skills.
+
 ## Check project health
 
-Run `conventions doctor` from the project root for a read-only check. For CI, point the CLI at the checkout and use the exit code to detect outstanding findings.
+Run `conventions doctor` from the project root for a read-only check of managed skills, conventions, defaults, index ownership and freshness, and lockfile registrations. For CI, point the CLI at the checkout and use the exit code to detect outstanding findings.
 
 ```sh
 conventions doctor --repo-root . --json
@@ -74,12 +90,3 @@ The preview shows current findings, pending effects and projected health without
 For example, if only the usage rule is missing, repair restores the CLI package's complete template at `conventions/rules/conventions/conventions-usage.md` and preserves the CLI rule, even if customized or moved. If the destination is occupied or any topic already uses the filename for another rule, repair reports the conflict and leaves that file intact. Recover deleted customizations from version control or a backup.
 
 Resolve invalid conventions, duplicate identifiers, occupied destinations, protected root instructions and product lockfile registrations separately. The CLI never edits the lockfile. If an operation stops, check completed and pending changes, fix the cause and repeat the command.
-
-## Offline agent workflow
-
-Ask your agent to use `conventions-build` offline with Node.js and the project files. Choose the check that matches your goal.
-
-- **Validate conventions only.** This works even with a handwritten or foreign `AGENTS.md`.
-- **Check index freshness.** This also validates the conventions. Exit code `1` indicates drift. A protected index prevents synchronization and returns `2`.
-
-Both checks leave files unchanged. Ask for a preview to see pending changes or request synchronization to apply them. Build never restores missing defaults.

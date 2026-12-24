@@ -1,1 +1,1 @@
-export { validate } from '@devel-solid/conventions-utils';
+export { validate, sync } from '@devel-solid/conventions-utils';

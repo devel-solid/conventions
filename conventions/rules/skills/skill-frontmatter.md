@@ -7,7 +7,7 @@ reviewedHash: '144ae2fd1f5988a382845484386ea2a0a67120c6aba760f14baa664b87169123'
 
 # Skill frontmatter
 
-For skills maintained by this project, use standard leading YAML skill frontmatter with a nonempty `name` matching its directory and a nonempty activation `description`. Metadata values are strings. The three distributed operational skills declare MIT.
+For skills maintained by this project, use standard leading YAML skill frontmatter with a nonempty `name` matching its directory and a nonempty activation `description`. Metadata values are strings. All distributed operational skills declare MIT.
 
 Before, an entrypoint in `review-schema` declares a different identity and numeric metadata:
 

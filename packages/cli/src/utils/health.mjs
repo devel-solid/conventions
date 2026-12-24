@@ -67,7 +67,7 @@ export function conventionInputs(io, root, report) {
   return inputs;
 }
 
-function installedVersion(io, root, id) {
+function installedEntry(io, root, id) {
   const path = `.agents/skills/${id}/SKILL.md`;
   if (!inspect(io, root, path, 'file')) return undefined;
   const bytes = io.read(containedPath(root, path));
@@ -78,7 +78,7 @@ function installedVersion(io, root, id) {
       fields.metadata?.generatedBy === PACKAGE_NAME &&
       validPackageVersion(fields.metadata.generatorVersion)
     )
-      return fields.metadata.generatorVersion;
+      return { path, bytes, version: fields.metadata.generatorVersion };
   } catch (error) {
     if (!(error instanceof EngineError)) throw error;
   }
@@ -97,7 +97,10 @@ function missingSupport(io, root, files, path) {
   }
 }
 
-function inspectSkills(io, root, { version, skills: support }) {
+function inspectSkills(io, root, { version, skills: support }, install) {
+  const retired = install
+    ? installedEntry(io, root, 'conventions-build')
+    : undefined;
   const skills = Object.keys(support).map((id) => {
     const path = `.agents/skills/${id}`;
     const exists = inspect(io, root, path, 'directory');
@@ -105,10 +108,10 @@ function inspectSkills(io, root, { version, skills: support }) {
       id,
       path,
       exists,
-      installed: exists && installedVersion(io, root, id),
+      installed: exists && installedEntry(io, root, id),
     };
   });
-  const recognized = skills.some(({ installed }) => !!installed);
+  const recognized = !!retired || skills.some(({ installed }) => !!installed);
   for (const skill of skills) {
     const { id, path, exists, installed } = skill;
     if (
@@ -120,26 +123,26 @@ function inspectSkills(io, root, { version, skills: support }) {
     )
       skill.issue = 'SKILL_CONFLICT';
     else if (!installed) skill.issue = 'SKILL_MISSING';
-    else if (installed !== version) skill.issue = 'SKILL_OUTDATED';
+    else if (installed.version !== version) skill.issue = 'SKILL_OUTDATED';
     else if (missingSupport(io, root, support[id], path))
       skill.issue = 'SKILL_INCOMPLETE';
   }
-  return { skills, recognized };
+  return { skills, recognized, retired };
 }
 
-export function inspectProject(repoRoot, dependencies) {
+export function inspectProject(repoRoot, dependencies, options) {
   const { io, root } = prepareProject(repoRoot, dependencies.io);
   const { resources } = dependencies;
   validateProductResources(resources);
-  return { io, root, resources, initial: assess(io, root, resources) };
+  return { io, root, resources, initial: assess(io, root, resources, options) };
 }
 
-export function assess(adapter, root, resources) {
+export function assess(adapter, root, resources, { install = false } = {}) {
   const io = createReadView(adapter);
   const diagnostics = [];
   const report = (code, path, message, severity = 'error') =>
     diagnostics.push({ code, path, message, severity });
-  const state = inspectSkills(io, root, resources.inventory);
+  const state = inspectSkills(io, root, resources.inventory, install);
   for (const { issue, path } of state.skills.toSorted(
     (a, b) =>
       Number(b.issue === 'SKILL_CONFLICT') -

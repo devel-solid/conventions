@@ -12,6 +12,22 @@ import {
 } from '@devel-solid/conventions-utils';
 import { assess, conventionInputs, healthResult } from './health.mjs';
 
+function retireTree(io, root, entry, effects) {
+  const directory = dirname(entry.path);
+  const directories = [];
+  for (const path of walk(io, root, directory, { directories }))
+    if (path !== entry.path)
+      effects.push({ path, action: 'delete', previous: read(io, root, path) });
+  for (const path of directories)
+    if (path !== directory)
+      effects.push({ path, action: 'delete', directory: true });
+  // Keep the verified entry until all support is gone so a retry can prove ownership.
+  effects.push(
+    { path: entry.path, action: 'delete', previous: entry.bytes },
+    { path: directory, action: 'delete', directory: true },
+  );
+}
+
 function replaceTree(io, root, directory, files, effects) {
   const directories = [];
   const keep = new Set([directory]);
@@ -132,6 +148,8 @@ export function applyInstallation(
   for (const { id, path, issue } of initial.skills)
     if (!repair || issue)
       replaceTree(current, root, path, resources.skills[id], effects);
+  if (!repair && initial.retired)
+    retireTree(current, root, initial.retired, effects);
   if (defaults.length) {
     const view = projected(io, root, defaults);
     const inputs = conventionInputs(view, root);

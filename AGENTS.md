@@ -119,7 +119,8 @@ File: `conventions/rules/conventions/conventions-usage.md`
 
 - Read before creating, reviewing or editing a project convention.
 - Read before auditing or reorganizing the convention collection.
-- Read before validating conventions or generating, updating or checking the AGENTS.md index.
+- Read before validating conventions or checking the freshness of AGENTS.md.
+- Read before synchronizing the AGENTS.md index after convention edits.
 
 ### Review receipts
 
@@ -252,6 +253,7 @@ File: `conventions/rules/product/managed-installation.md`
 - Read when changing which resources installation may replace and which authored inputs it must preserve.
 - Read when creating or restoring default conventions from packaged templates.
 - Read when recognizing an installation, recovering missing or incomplete product skills, or replacing managed drift.
+- Read when retiring a managed skill during an upgrade.
 - Read when planning installation preflight, destination safety, or handling foreign and ambiguous collisions.
 
 ### Mechanical validation

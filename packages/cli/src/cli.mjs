@@ -39,8 +39,9 @@ unrelated skills, skills-lock.json and Git state. --dry-run previews without wri
 
 Rules live at conventions/rules/<topic>/<unique-name>.md. Use one topic level.
 The title determines the filename, which must be unique across all topics.
-Use conventions-write to create or edit conventions, conventions-build to validate
-and synchronize AGENTS.md, and conventions-optimize to audit and reorganize rules.
+Use conventions-write to create or edit conventions and conventions-optimize to
+audit and reorganize rules. Each skill validates locally and synchronizes
+AGENTS.md once after authorized edits unless you exclude synchronization.
 Never edit the generated index by hand.
 After partial failure fix the cause and repeat the same operation.
 

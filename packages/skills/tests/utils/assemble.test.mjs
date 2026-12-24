@@ -46,7 +46,10 @@ test('assembly includes all declared trees and stamps derived metadata without e
   put('src/utils/support.mjs', 'Utility code');
   put('tests/skills/conventions-write/example.test.mjs', 'test');
   const skills = prepare();
-  assert.deepEqual(Object.keys(skills), getProductSkills());
+  assert.deepEqual(Object.keys(skills).sort(), [
+    'conventions-optimize',
+    'conventions-write',
+  ]);
   for (const id of getProductSkills())
     assert.deepEqual(
       Object.keys(skills[id]).sort(),
@@ -174,14 +177,15 @@ test('reject incorrect skill identities, missing metadata and maintained stamps'
 
 test('discovery requires exactly the declared directories under src/skills', () => {
   assert.throws(
-    sources('conventions-build').prepare,
-    /src\/skills\/conventions-build/,
+    sources('conventions-optimize').prepare,
+    /src\/skills\/conventions-optimize/,
   );
   for (const file of [
     'index.mjs',
     'check.mjs',
     'utils/module.mjs',
     'other/SKILL.md',
+    'conventions-build/SKILL.md',
   ]) {
     const { prepare, put } = sources();
     put('src/skills/' + file, 'Unexpected file');
@@ -192,10 +196,10 @@ test('discovery requires exactly the declared directories under src/skills', () 
     });
   }
   const { prepare, put } = sources();
-  put('src/skills/conventions-build', 'File in place of a directory');
+  put('src/skills/conventions-optimize', 'File in place of a directory');
   assert.throws(prepare, {
     code: 'PATH_TYPE',
-    path: 'src/skills/conventions-build',
+    path: 'src/skills/conventions-optimize',
   });
 });
 
@@ -206,13 +210,17 @@ test('discovery identifies unsafe paths and missing support in the source tree',
     assert.throws(prepare, { code: 'PATH_UNSAFE', path: entry });
   }
   const alias = sources();
-  const duplicate = 'src/skills/conventions-build/references/EXAMPLE.md';
+  const duplicate = 'src/skills/conventions-optimize/references/EXAMPLE.md';
   alias.put(duplicate, 'Unexpected file');
   assert.throws(alias.prepare, { code: 'PATH_ALIAS', path: duplicate });
-  const { prepare, nodes, root } = sources();
-  const path = 'src/skills/conventions-build/scripts/build-agents.mjs';
-  nodes.delete(root + '/' + path);
-  assert.throws(prepare, { ...invalid, path });
+  for (const id of getProductSkills()) {
+    for (const script of ['validate', 'sync']) {
+      const { prepare, nodes, root } = sources();
+      const path = `src/skills/${id}/scripts/${script}.mjs`;
+      assert.ok(nodes.delete(root + '/' + path));
+      assert.throws(prepare, { ...invalid, path });
+    }
+  }
 });
 
 function bundledSkills(prepare = sources().prepare) {
@@ -248,8 +256,8 @@ test('operational assets require complete nonempty support before installation',
 test('derived assets validate inventory, identity, provenance and one release version', () => {
   const skills = bundledSkills();
   for (const incomplete of [
-    { ...skills, extra: {} },
-    { ...skills, 'conventions-build': undefined },
+    { ...skills, 'conventions-build': {} },
+    { ...skills, 'conventions-optimize': undefined },
   ])
     assert.throws(() => validateBundle(incomplete), invalid);
 
@@ -310,6 +318,6 @@ test('moving linked support requires changes only inside the skill', () => {
 
 test('assembly rejects skill links to other product skills', () => {
   const { put, prepare } = sources();
-  put(entry, source() + '[Foreign](../conventions-build/SKILL.md)\n');
+  put(entry, source() + '[Foreign](../conventions-optimize/SKILL.md)\n');
   assert.throws(prepare, invalid);
 });

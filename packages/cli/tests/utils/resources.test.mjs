@@ -98,7 +98,7 @@ test('bundled assets reject unsafe ancestors, links and special files', async ()
     ['skills', 'link'],
     ['conventions/conventions-cli.md', 'link'],
     ['conventions/conventions-cli.md', 'other'],
-    ['skills/conventions-build/scripts/lib', 'link'],
+    ['skills/conventions-optimize/scripts/lib', 'link'],
     ['skills/conventions-write/SKILL.md', 'link'],
     ['skills/conventions-write/SKILL.md', 'other'],
   ]) {
@@ -120,7 +120,7 @@ test('bundled skills reject portable aliases and incomplete support', async () =
   );
 
   const incomplete = bundledSkills(2);
-  const missing = 'skills/conventions-build/scripts/lib/index.mjs';
+  const missing = 'skills/conventions-optimize/scripts/lib/index.mjs';
   incomplete.nodes.delete(join(incomplete.root, missing));
   await assertInstallBlocked(
     incomplete,
@@ -132,7 +132,7 @@ test('bundled skills reject portable aliases and incomplete support', async () =
 
 test('installation rejects bundled test fixtures before writing', async () => {
   const source = bundledSkills(2);
-  const file = 'skills/conventions-build/scripts/tests/fixture.mjs';
+  const file = 'skills/conventions-optimize/scripts/tests/fixture.mjs';
   source.put(file, 'fixture');
   await assertInstallBlocked(
     source,
@@ -147,7 +147,7 @@ test('a hard-linked project file blocks repairs to other managed skills', async 
   const project = memory();
   assert.equal((await installFrom(source, project, false)).exitCode, 0);
   const drift = '.agents/skills/conventions-write/references/note.md';
-  const shared = '.agents/skills/conventions-build/scripts/lib/index.mjs';
+  const shared = '.agents/skills/conventions-optimize/scripts/lib/index.mjs';
   project.put(drift, 'pending repair');
   project.nodes.get(join(project.root, shared)).nlink = 2;
   project.writes.length = 0;

@@ -50,16 +50,19 @@ export function completeArchive() {
       'scripts/review-conventions.mjs',
       'references/refactoring-examples.md',
     ],
-    'conventions-build': [
-      'scripts/lib/index.mjs',
-      'scripts/THIRD-PARTY-NOTICES.txt',
-    ],
+    'conventions-write': ['references/writing-examples.md'],
   })) {
     entries.push({
       name: `package/dist/assets/skills/${id}/SKILL.md`,
       body: `---\nname: ${id}\ndescription: Perform the operation.\nlicense: MIT\nmetadata:\n  generatedBy: "${pkg.name}"\n  generatorVersion: ${pkg.version}\n---\n# Operation\n`,
     });
-    for (const path of paths)
+    for (const path of [
+      'scripts/validate.mjs',
+      'scripts/sync.mjs',
+      'scripts/lib/index.mjs',
+      'scripts/THIRD-PARTY-NOTICES.txt',
+      ...paths,
+    ])
       entries.push({
         name: `package/dist/assets/skills/${id}/${path}`,
         body: 'Test support.\n',

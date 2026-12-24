@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 import { loadRuntime } from './load-runtime.mjs';
 
-export function checkInputs(validate, args, dependencies) {
+export function executeOperation(command, operation, args, dependencies) {
   let repoRoot;
   try {
     const { values, tokens } = parseArgs({
@@ -20,26 +20,31 @@ export function checkInputs(validate, args, dependencies) {
       exitCode: 2,
       result: {
         schemaVersion: 1,
-        command: 'validate',
+        command,
         ok: false,
         changes: [],
         diagnostics: [{ code: 'USAGE', message: error.message }],
       },
     };
   }
-  const { exitCode, result } = validate({ repoRoot }, dependencies);
-  // These standalone entry points expose only code, path and message.
-  result.diagnostics = result.diagnostics.map(({ code, path, message }) => ({
-    code,
-    path,
-    message,
-  }));
+  const { exitCode, result } = operation({ repoRoot }, dependencies);
+  // Preserve the input checker’s diagnostic shape and the full sync result.
+  if (command === 'validate')
+    result.diagnostics = result.diagnostics.map(({ code, path, message }) => ({
+      code,
+      path,
+      message,
+    }));
   return { exitCode, result };
 }
 
-export async function runValidation(url) {
-  const { validate } = await loadRuntime(url);
-  const { exitCode, result } = checkInputs(validate, process.argv.slice(2));
+export async function runProjectOperation(url, command) {
+  const runtime = await loadRuntime(url, { command });
+  const { exitCode, result } = executeOperation(
+    command,
+    runtime[command],
+    process.argv.slice(2),
+  );
   process.exitCode = exitCode;
   process.stdout.write(JSON.stringify(result) + '\n');
 }

@@ -43,6 +43,7 @@ export async function loadRuntime(
     expected = typeof __CONVENTIONS_RUNTIME__ === 'undefined'
       ? undefined
       : __CONVENTIONS_RUNTIME__,
+    command = process.argv[2] ?? 'unknown',
     ...dependencies
   } = {},
 ) {
@@ -60,9 +61,7 @@ export async function loadRuntime(
       1,
       JSON.stringify({
         schemaVersion: 1,
-        command: url.endsWith('/validate.mjs')
-          ? 'validate'
-          : (process.argv[2] ?? 'unknown'),
+        command,
         ok: false,
         changes: [],
         diagnostics: [{ code: 'RUNTIME_UNAVAILABLE', message: error.message }],

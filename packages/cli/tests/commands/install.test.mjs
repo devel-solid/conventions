@@ -18,6 +18,15 @@ import { compose } from '../../src/utils/inventory.mjs';
 import { install } from '../../src/commands/install.mjs';
 
 const optimize = '.agents/skills/conventions-optimize';
+const build = '.agents/skills/conventions-build';
+const buildEntry = build + '/SKILL.md';
+
+function legacyBuild() {
+  return skill(
+    'conventions-build',
+    'metadata:\n  generatedBy: "@devel-solid/conventions"\n  generatorVersion: "1.2.3-beta.1"\n',
+  );
+}
 
 async function refresh(fs, protectedFiles = {}) {
   const { changes } = await run(fs, 'install', { dryRun: true });
@@ -46,6 +55,10 @@ test('first install previews both defaults and exposes their triggers without a 
     paths,
   );
   assert.deepEqual(applied.health, { exitCode: 0, projected: false });
+  assert.deepEqual(fs.io.names(join(fs.root, '.agents/skills')).sort(), [
+    'conventions-optimize',
+    'conventions-write',
+  ]);
   assertFiles(fs, { [path]: template, [usage]: usageTemplate });
   const index = fs.text('AGENTS.md');
   assert.ok(
@@ -76,6 +89,141 @@ test('first install preserves handwritten or foreign instructions while installi
       [path]: template,
       [usage]: usageTemplate,
     });
+  }
+});
+
+test('upgrade previews and retires verified Build after refreshing both skills without changing project inputs', async () => {
+  const fs = memory();
+  await run(fs, 'install');
+  const { usage, usageTemplate } = defaultRules();
+  const protectedFiles = {
+    [usage]:
+      Buffer.from(usageTemplate).toString('utf8') +
+      '\nUse conventions-build here.\r\n',
+    'skills-lock.json': '{"skills":{"conventions-build":{},"other":{}}}\r\n',
+    '.agents/skills/other/SKILL.md': 'Local procedure',
+  };
+  for (const [path, data] of Object.entries(protectedFiles)) fs.put(path, data);
+  fs.put(buildEntry, legacyBuild());
+  fs.put(build + '/scripts/build-agents.mjs', 'local edits');
+  const support = [optimize, '.agents/skills/conventions-write'].map(
+    (path) => path + '/scripts/sync.mjs',
+  );
+  for (const file of support) fs.nodes.delete(join(fs.root, file));
+  const changes = await refresh(fs, protectedFiles);
+  assert.deepEqual(
+    changes
+      .slice(0, 2)
+      .map((c) => c.path)
+      .sort(),
+    support,
+  );
+  assert.deepEqual(
+    changes.slice(2).map((c) => [c.action, c.path]),
+    [
+      ['delete', build + '/scripts/build-agents.mjs'],
+      ['delete', build + '/scripts'],
+      ['delete', buildEntry],
+      ['delete', build],
+    ],
+  );
+  assert.equal(fs.io.info(join(fs.root, build)), undefined);
+  assert.deepEqual(codes(await run(fs, 'doctor')), []);
+});
+
+test('only install recognizes a Build-only upgrade and preserves deleted defaults', async () => {
+  const { path, usage, usageTemplate } = defaultRules();
+  const fs = memory({ [buildEntry]: legacyBuild(), [usage]: usageTemplate });
+  const plan = await run(fs, 'install', { dryRun: true });
+  assert.deepEqual(codes(plan), ['DEFAULT_MISSING']);
+  assert.equal(plan.diagnostics[0].path, path);
+  const applied = await run(fs, 'install');
+  assert.deepEqual(applied.diagnostics, plan.diagnostics);
+  assert.equal(fs.io.info(join(fs.root, path)), undefined);
+  assert.match(fs.text('AGENTS.md'), /### Conventions usage/);
+  assert.doesNotMatch(fs.text('AGENTS.md'), /### Conventions CLI/);
+  assert.deepEqual(fs.io.names(join(fs.root, '.agents/skills')).sort(), [
+    'conventions-optimize',
+    'conventions-write',
+  ]);
+  assert.deepEqual((await run(fs, 'install')).changes, []);
+});
+
+test('interrupted cleanup preserves Build ownership until a retry removes all support', async () => {
+  const fs = memory({
+    [buildEntry]: legacyBuild(),
+    [build + '/scripts/old.mjs']: 'obsolete',
+    [optimize + '/old.mjs']: 'incomplete sibling',
+  });
+  const { rmdir } = fs.io;
+  fs.io.rmdir = (path) => {
+    if (path === join(fs.root, build, 'scripts'))
+      throw new Error('interrupted');
+    rmdir(path);
+  };
+  const failed = await run(fs, 'install', {}, 3);
+  assert.deepEqual(codes(failed), ['IO_FAILURE', 'RETRY_OPERATION']);
+  assert.equal(
+    failed.changes.find((c) => c.path === build + '/scripts/old.mjs').status,
+    'completed',
+  );
+  assert.equal(
+    failed.changes.find((c) => c.path === buildEntry).status,
+    'pending',
+  );
+  assertFiles(fs, { [buildEntry]: legacyBuild() });
+  fs.io.rmdir = rmdir;
+  const retried = await refresh(fs);
+  assert.deepEqual(
+    retried.map((c) => c.path),
+    [build + '/scripts', buildEntry, build, 'AGENTS.md'],
+  );
+});
+
+test('unverified Build trees stay opaque and do not suppress first-install defaults', async () => {
+  const valid = Buffer.from(legacyBuild()).toString('utf8');
+  const { path, template, usage, usageTemplate } = defaultRules();
+  for (const entry of [
+    undefined,
+    '# Authored procedure',
+    valid.replace('name: conventions-build', 'name: other'),
+    valid.replace('@devel-solid/conventions', '@other/conventions'),
+    valid.replace('1.2.3-beta.1', '1.2.3-beta.01'),
+  ]) {
+    const files = {
+      ...(entry && { [buildEntry]: entry }),
+      [build + '/private']: 'Authored',
+    };
+    const fs = memory(files);
+    const { read } = fs.io;
+    fs.io.read = (path) => {
+      assert.notEqual(path, join(fs.root, build, 'private'));
+      return read(path);
+    };
+    const changes = await refresh(fs);
+    assert.ok(changes.every((c) => !c.path.startsWith(build)));
+    fs.io.read = read;
+    assertFiles(fs, { ...files, [path]: template, [usage]: usageTemplate });
+  }
+});
+
+test('unsafe legacy paths and aliases block all installation effects before writes', async () => {
+  for (const [path, node, code] of [
+    [build, { kind: 'link' }, 'PATH_UNSAFE'],
+    [buildEntry, { nlink: 2 }, 'PATH_UNSAFE'],
+    [build + '/scripts/link', { kind: 'link' }, 'PATH_UNSAFE'],
+    [build + '/scripts/shared', { nlink: 2 }, 'PATH_UNSAFE'],
+    [build + '/scripts/special', { kind: 'other' }, 'PATH_UNSAFE'],
+    [build + '/skill.md', {}, 'PATH_ALIAS'],
+    [build + '/scripts/OLD', {}, 'PATH_ALIAS'],
+  ]) {
+    const fs = memory({
+      [buildEntry]: legacyBuild(),
+      [build + '/scripts/old']: 'obsolete',
+    });
+    fs.put(path, 'unsafe', node);
+    for (const mode of [{ dryRun: true }, {}])
+      await blocked(fs, 'install', code, mode);
   }
 });
 
@@ -111,14 +259,13 @@ test('install previews creation and removes managed 2.1.0 tests while preserving
     '.agents/skills/unrelated/SKILL.md': '# Authored draft.',
     '.agents/skills/unrelated/scripts/tests/own.test.mjs': 'local',
     'src/local/SKILL.md': 'source',
-    'tests/local/build-agents.test.mjs': 'test',
+    'tests/local/validate.test.mjs': 'test',
     'AGENTS.md': '# Handwritten instructions.',
     '.git/HEAD': 'ref: refs/heads/main\n',
   };
   for (const [path, source] of Object.entries(authored)) fs.put(path, source);
   const obsolete = [
-    'build/unwanted.txt',
-    'build/scripts/tests/build-agents.test.mjs',
+    'write/unwanted.txt',
     'write/scripts/tests/examples.test.mjs',
     'write/references/cases/old/corrected/example.md',
     'optimize/scripts/tests/examples.test.mjs',
@@ -167,7 +314,7 @@ test('regular files cannot occupy packaged skill directories', async () => {
 test('install replaces proven managed file and directory topologies without adopting unrelated paths', async () => {
   const fs = memory();
   await run(fs, 'install');
-  const id = 'conventions-build',
+  const id = 'conventions-write',
     base = `.agents/skills/${id}`;
   fs.put(`${base}/support/item.mjs`, 'obsolete support');
 
@@ -195,7 +342,7 @@ test('installation repairs missing skill resources and ensures the convention di
   });
 
   const changes = await refresh(state);
-  assert.ok(changes.some((c) => c.path.endsWith('scripts/build-agents.mjs')));
+  assert.ok(changes.some((c) => c.path.endsWith('scripts/sync.mjs')));
   assert.equal(state.text('AGENTS.md'), '# Authored root');
   await run(state, 'install');
   assert.equal(
@@ -218,7 +365,7 @@ test('recognized installation can recover a sibling without an entry, but ambigu
   for (const entry of [
     '# Authored local procedure',
     '---\nname: other\nmetadata: {generatedBy: "@devel-solid/conventions", generatorVersion: "0.6.0"}\n---\n',
-    '---\nname: conventions-build\nmetadata: {generatedBy: "@devel-solid/conventions", generatorVersion: invalid}\n---\n',
+    `---\nname: ${other}\nmetadata: {generatedBy: "@devel-solid/conventions", generatorVersion: invalid}\n---\n`,
   ]) {
     const fs = memory({
       [`${base}/SKILL.md`]: resources.skills[id]['SKILL.md'],
@@ -258,9 +405,10 @@ test('install restores a missing refactoring skill without changing authored inp
     '.agents/skills/custom/SKILL.md': '# Unrelated authored skill',
   };
   const fs = memory(files);
-  for (const id of ['conventions-write', 'conventions-build'])
-    for (const [path, content] of Object.entries(resources.skills[id]))
-      fs.put(`.agents/skills/${id}/${path}`, content);
+  for (const [path, content] of Object.entries(
+    resources.skills['conventions-write'],
+  ))
+    fs.put(`.agents/skills/conventions-write/${path}`, content);
 
   const changes = await restoreOptimize(fs, files);
   assert.ok(
@@ -288,8 +436,8 @@ test('install adds the optimization skill while preserving the former skill tree
   };
   const fs = memory({
     ...formerFiles,
-    '.agents/skills/conventions-build/SKILL.md':
-      resources.skills['conventions-build']['SKILL.md'],
+    '.agents/skills/conventions-write/SKILL.md':
+      resources.skills['conventions-write']['SKILL.md'],
   });
 
   const changes = await restoreOptimize(fs, formerFiles);
@@ -300,8 +448,8 @@ test('a foreign refactoring entrypoint blocks installation before any writes', a
   const resources = createResources();
   const path = '.agents/skills/conventions-optimize/SKILL.md';
   const fs = memory({
-    '.agents/skills/conventions-build/SKILL.md':
-      resources.skills['conventions-build']['SKILL.md'],
+    '.agents/skills/conventions-write/SKILL.md':
+      resources.skills['conventions-write']['SKILL.md'],
     [path]: '# Locally authored refactoring procedure',
   });
 
@@ -412,8 +560,8 @@ test('install preserves the source package, private skills and authored conventi
     '.agents/skills/conventions-publish/SKILL.md': skill('conventions-publish'),
     '.agents/skills/.tool-target': bytes('codex\n'),
     '.agents/skills/tool-metadata.bin': new Uint8Array([0, 255, 13, 10]),
-    '.agents/skills/conventions-build/SKILL.md':
-      createResources().skills['conventions-build']['SKILL.md'],
+    '.agents/skills/conventions-write/SKILL.md':
+      createResources().skills['conventions-write']['SKILL.md'],
   };
   const fs = memory(files);
   const changes = await refresh(fs, files);
@@ -493,8 +641,8 @@ test('install rejects missing transitive support before any project writes', asy
   };
   const state = memory({
     ...existing,
-    '.agents/skills/conventions-build/SKILL.md':
-      resources.skills['conventions-build']['SKILL.md'],
+    '.agents/skills/conventions-write/SKILL.md':
+      resources.skills['conventions-write']['SKILL.md'],
   });
   const response = install(
     { repoRoot: state.root },

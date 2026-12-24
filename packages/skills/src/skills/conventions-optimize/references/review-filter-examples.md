@@ -65,7 +65,7 @@ Body whitespace is still content: reformatting Markdown can change the hash. Do 
 
 Before, a selected convention mixes fixture independence with fixed clocks. The agent proposes complete replacements and waits for approval before changing their content or organization. The source remains pending while that proposal is unresolved; recording it now would make the next invocation ignore unfinished work.
 
-After approval, the agent writes and verifies `fixture-independence.md` and `fixed-test-clocks.md`, repairs the discovery entries, and removes the retired source. It runs `select` again, reviews each exact final replacement, and submits both path/hash pairs in one array on standard input. Set each `expectedHash` to the hash from selection for that exact path. A request with two reviewed targets has this shape (replace the illustrative hashes).
+After approval, the agent writes and verifies `fixture-independence.md` and `fixed-test-clocks.md` before removing the retired source. It runs `select` again, reviews each exact final replacement, and submits both path/hash pairs in one array on standard input. Set each `expectedHash` to the hash from selection for that exact path. A request with two reviewed targets has this shape (replace the illustrative hashes).
 
 ```json
 [
@@ -79,6 +79,8 @@ After approval, the agent writes and verifies `fixture-independence.md` and `fix
   }
 ]
 ```
+
+After all authors finish, the coordinator synchronizes once for the approved split unless the user excluded it. Recording receipts alone never triggers synchronization.
 
 A stale path, content or policy blocks the entire request before writes. Review the changed inputs before selecting again. Do not substitute fresh expectations blindly. A late failure reports completed and pending effects. Recheck actual files before retrying.
 

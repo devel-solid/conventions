@@ -200,6 +200,6 @@ The proposal must separately identify the removed procedure and its intended own
 
 Before, a file named `wrong-name.md` has the H1 `Test focus`, a valid trigger, and a useful body. Strict validation reports SOURCE_FILENAME. A review-only request reports that issue and proposes a rename without writing.
 
-After approval of that specific repair, the authoring agent renames it to `test-focus.md`, preserving all bytes, and repeats strict validation. Only a successful result allows the approved structural or prose changes to begin. The checker never renames the file itself. A pre-existing target or an unknown trigger is an unresolved input decision, not a reason to overwrite content or invent metadata. Discover conventions-write for its distinct input-repair and authorship operation.
+After approval of that specific repair, the authoring agent renames it to `test-focus.md`, preserving all bytes, and repeats strict validation. Only a successful result allows the approved structural or prose changes to begin. The checker never renames the file itself. A pre-existing target or an unknown trigger is an unresolved input decision, not a reason to overwrite content or invent metadata.
 
-An AGENTS.md owned by another author is different: convention input validation succeeds, while index synchronization remains blocked. Do not rename or restamp those root instructions as an input repair.
+With valid conventions and handwritten AGENTS.md, input validation succeeds. The final sync reports `DOCUMENT_CONFLICT` because generation requires an absent file or a YAML header containing exactly `generatedBy: "@devel-solid/conventions"`. Report the completed rename and pending index update. Do not rename or restamp those root instructions as an input repair.

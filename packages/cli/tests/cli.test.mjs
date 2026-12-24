@@ -6,7 +6,7 @@ import { helpText, parseArguments, runCli } from '../src/cli.mjs';
 
 const change = (status = 'pending') => ({
   action: 'update',
-  path: '.agents/skills/conventions-build/SKILL.md',
+  path: '.agents/skills/conventions-write/SKILL.md',
   status,
 });
 function commandResult(exitCode = 0, changes = [change()]) {
@@ -55,7 +55,7 @@ test('dispatch forwards root and read-only install preview', async () => {
   });
   assert.equal(
     preview.stdout,
-    'Preview only. No files written.\npending update: .agents/skills/conventions-build/SKILL.md\nProjected health: healthy.\n',
+    'Preview only. No files written.\npending update: .agents/skills/conventions-write/SKILL.md\nProjected health: healthy.\n',
   );
   assert.equal(preview.stderr, '');
 });
@@ -66,6 +66,7 @@ test('unknown, private, misplaced, duplicate, and incompatible options never dis
     ['unknown'],
     ['init'],
     ['update'],
+    ['build'],
     ['validate'],
     ['sync'],
     ['install', '--unknown'],
@@ -132,6 +133,9 @@ test('help and standalone version use no runtime or project writes', async () =>
     assert.match(response.stdout, /conventions 0\.1\.0/);
     assert.match(response.stdout, /conventions install/);
     assert.match(response.stdout, /conventions doctor/);
+    assert.match(response.stdout, /conventions-optimize/);
+    assert.doesNotMatch(response.stdout, /conventions-build/);
+    assert.match(response.stdout, /AGENTS\.md once after authorized edits/);
     assert.match(response.stdout, /--fix \[--dry-run\]/);
     assert.ok(
       response.stdout.includes('conventions/rules/<topic>/<unique-name>.md'),

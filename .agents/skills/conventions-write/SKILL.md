@@ -46,4 +46,12 @@ Keep existing receipts unchanged during ordinary edits. Only conventions-optimiz
 
 Check that each agreement resolves a realistic decision and preserves established exceptions. Check each example for clarity, unsupported policy and unnecessary implementation detail. Report unresolved issues.
 
-A request to create or edit includes index synchronization unless explicitly excluded. After all writers finish, the coordinator discovers conventions-build by identity to sync and confirm the final index once. Report changes and index status separately. If Build is missing or handwritten instructions block synchronization, preserve root instructions and report the pending update. For missing support or skills, report the affected path and recommend `conventions install`. Review-only requests leave files unchanged.
+Review and proposal requests leave files unchanged. An authorized edit or repair includes index synchronization unless the user explicitly excludes it. If excluded, validate the final inputs read-only and report the pending index update. Otherwise, once all writers finish, the coordinator runs this skill's [index synchronization](scripts/sync.mjs) exactly once. Delegated authors return their results without syncing.
+
+```sh
+node <this-skill>/scripts/sync.mjs --repo-root <root> --json
+```
+
+Sync validates the actual collection, checks ownership and verifies the index. It writes only an absent or Conventions-generated root AGENTS.md and leaves missing defaults absent. For example, confirm a changed trigger appears in its path-ordered entry. A body-only edit leaves a current index unchanged.
+
+Report completed edits separately from index changes and verification. On `DOCUMENT_CONFLICT`, preserve handwritten or foreign instructions until adoption is resolved. On invalid inputs or operational failure, report diagnostics, completed effects and pending work. Fix only authorized causes and retry from current files. For missing or mismatched support, report the path and recommend `conventions install`.
