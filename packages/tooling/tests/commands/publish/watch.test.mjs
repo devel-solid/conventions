@@ -9,7 +9,7 @@ test('watch waits for registration and stops on a conflicting, failed or missing
   const { invoke } = publisher(t);
   const watch = (value, error, status = '') =>
     invoke(
-      'tooling-publish-watch',
+      'watch',
       release.slice(0, -1),
       { 'gh pr view': value, 'gh pr checks': status },
       error,

@@ -18,16 +18,25 @@ The Git hook passes updates on stdin to `git:pre-push`. The shared CI action run
 
 ## After installation
 
-Use `tooling-<group>-<operation>` for installed commands. Compound operations put the verb first, as in `tooling-publish-check-merge` and `tooling-publish-check-version`.
+Run `pnpm exec tooling <group> <operation> [arguments...]` from the workspace root. Discover the groups and their operations without starting a command.
 
-The root consumes installed executables by name. Run `pnpm check` for the full gate including `tooling-repository-check`, or `pnpm --filter conventions-tooling test` for isolated tooling tests with controlled external commands.
+```sh
+pnpm exec tooling --help
+pnpm exec tooling ci --help
+pnpm exec tooling publish --help
+pnpm exec tooling repository --help
+```
+
+The executable loads only the selected operation and forwards the remaining arguments unchanged. Missing or unknown selectors exit with status 2. Keep group and operation names literal in scripts and workflows so the repository check can verify them. Use verb-first compound names such as `tooling publish check-merge`.
+
+Run `pnpm check` for the full workspace check. Its final step invokes `tooling repository check` directly. Run `pnpm --filter @devel-solid/conventions-tooling --fail-if-no-match run test` for isolated tooling tests with controlled external commands.
 
 The repository check verifies package manifests, module boundaries and command invocations. For example, `pnpm -r run build` needs a workspace member with a build task. The root wrapper alone cannot satisfy it.
 
 Library entry points, utilities and fixtures are checked for shared instances and import-time effects. Static analysis follows direct references, aliases and re-exports within the workspace. Review callers for behavior that depends on dynamic inputs, external calls or nested mutable state returned by factories.
 
-PR validation runs `pnpm exec tooling-ci-version` before checks and build. Then `pnpm exec tooling-ci-inspect` packs the selected CLI, invokes its inspection task and verifies the archive identity and integrity.
+PR validation runs `pnpm exec tooling ci version` before checks and build. Then `pnpm exec tooling ci inspect` packs the selected CLI, invokes its inspection task and verifies the archive identity and integrity.
 
-Publication runs `pnpm exec tooling-ci-plan` to select the approved artifact. The publishing job runs `tooling-ci-prepare`, `tooling-ci-upload`, `tooling-ci-verify` and `tooling-ci-confirm` through `pnpm exec`. It reuses the inspected archive without rebuilding it.
+Publication runs `pnpm exec tooling ci plan` to select the approved artifact. The publishing job uses the same group for `prepare`, `upload`, `verify` and `confirm`. It reuses the inspected archive without rebuilding it.
 
-The local publishing procedure calls the installed binaries directly, for example `pnpm exec tooling-publish-start`. Use `pnpm --silent exec` when consuming JSON and keep the original host PATH for global CLI verification.
+The local publishing procedure starts with `pnpm exec tooling publish start`. Use `pnpm --silent exec` when consuming JSON and keep the original host PATH for global CLI verification.

@@ -6,8 +6,7 @@ import { branchRules, createPreflight } from './preflight.mjs';
 test('reject access errors without disclosing output and report tool, origin and hook drift before proceeding', (t) => {
   const repository = createRepository();
   const { invoke, write } = publisher(t);
-  const start = (patch, error) =>
-    invoke('tooling-publish-start', [], patch, error).calls;
+  const start = (patch, error) => invoke('start', [], patch, error).calls;
   for (const k of ['gh auth status', 'gh repo view', 'pnpm --version'])
     start({ [k]: null }, /failed/);
   for (const p of [
@@ -31,7 +30,7 @@ test('reject access errors without disclosing output and report tool, origin and
 test('start reads the protected main revision and each endpoint once', (t) => {
   const { responses } = createPreflight();
   const { invoke } = publisher(t);
-  const { result, calls } = invoke('tooling-publish-start', [], responses);
+  const { result, calls } = invoke('start', [], responses);
   assert.equal(result.main, base);
   const requests = calls.filter((c) => c.startsWith('gh'));
   assert.equal(requests.length, 6);

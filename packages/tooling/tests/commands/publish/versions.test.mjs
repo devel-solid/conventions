@@ -74,7 +74,7 @@ function createVersionState() {
 test('diagnose exactly the published base, pending work and numeric collisions', (t) => {
   const { state, tag } = createVersionState();
   const { invoke } = publisher(t);
-  const r = invoke('tooling-publish-versions', [base, '2.3.4'], state).result;
+  const r = invoke('versions', [base, '2.3.4'], state).result;
   assert.deepEqual(r.release, { commit: base, tag: tag.tag, integrity });
   assert.equal(r.worktreeMatchesTarget, false);
   assert.deepEqual(r.branch, {
@@ -97,12 +97,7 @@ test('diagnose exactly the published base, pending work and numeric collisions',
   );
   for (const c of r.candidates.slice(0, 2)) assert.match(c.reason, /Occupied/);
   for (const target of ['1.10.0', '1.9.8', '1.9.9', '3.0.0-beta']) {
-    const { result } = invoke(
-      'tooling-publish-versions',
-      [base, target],
-      state,
-      /.*/,
-    );
+    const { result } = invoke('versions', [base, target], state, /^$/);
     assert.equal(result.candidates.at(-1).available, false);
   }
 });
@@ -112,20 +107,16 @@ test('preview checks a prepared target without writes, hook activation or write 
   const { invoke, root } = publisher(t);
   const file = root + '/package.json';
   const original = readFileSync(file, 'utf8');
-  const { result, calls } = invoke(
-    'tooling-publish-versions',
-    [base, '2.0.0'],
-    {
-      ...state,
-      ['pnpm --filter ' +
-      name +
-      ' --fail-if-no-match pkg get name version private license bin --json']: {
-        [name]: { name, version: '2.0.0', bin: { conventions: 'cli.js' } },
-      },
-      'git rev-parse --git-path hooks': null,
-      'gh repo view': null,
+  const { result, calls } = invoke('versions', [base, '2.0.0'], {
+    ...state,
+    ['pnpm --filter ' +
+    name +
+    ' --fail-if-no-match pkg get name version private license bin --json']: {
+      [name]: { name, version: '2.0.0', bin: { conventions: 'cli.js' } },
     },
-  );
+    'git rev-parse --git-path hooks': null,
+    'gh repo view': null,
+  });
   assert.equal(result.worktreeVersion, '2.0.0');
   assert.equal(result.worktreeMatchesTarget, true);
   assert.equal(readFileSync(file, 'utf8'), original);
@@ -136,8 +127,7 @@ test('reject shallow or moved main, incomplete publication and inconsistent tags
   const { state, data, tag, run, job } = createVersionState();
   const { invoke } = publisher(t);
   const reject = (patch, error) =>
-    invoke('tooling-publish-versions', [base], { ...state, ...patch }, error)
-      .calls;
+    invoke('versions', [base], { ...state, ...patch }, error).calls;
   reject({ 'git rev-parse --is-shallow-repository': 'true' }, /history/);
   reject({ 'git ls-remote --refs': head + '\trefs/heads/main' }, /moved/);
   reject({ 'git ls-remote --refs': main }, /Missing/);

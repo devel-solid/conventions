@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { report, revisions } from '../../utils/publisher.mjs';
 import {
@@ -8,7 +7,8 @@ import {
   prArtifact,
 } from '../../utils/preflight.mjs';
 import { checkVersion } from '../../utils/release.mjs';
-await report((args, io) => {
+
+function checkMerge(args, io) {
   const request = pullRequest(args, io);
   const { number, base, head, target } = request;
   const { repo, git } = io;
@@ -49,4 +49,8 @@ await report((args, io) => {
     url: `https://github.com/${repo}/actions/runs/${runId}`,
   };
   return { number, branch, version, run, artifactId };
-});
+}
+
+export function run(args) {
+  return report(args, checkMerge);
+}

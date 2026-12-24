@@ -31,12 +31,12 @@ function checkEvidence(jobs) {
     return matches[0];
   }
   assert.match(step(DOWNLOAD_STEP).uses, /^actions\/download-artifact@/u);
-  assert.equal(step(PREPARE_STEP).run, 'pnpm exec tooling-ci-prepare');
-  assert.equal(step(UPLOAD_STEP).run, 'pnpm exec tooling-ci-upload');
+  assert.equal(step(PREPARE_STEP).run, 'pnpm exec tooling ci prepare');
+  assert.equal(step(UPLOAD_STEP).run, 'pnpm exec tooling ci upload');
   assert.match(step(REJECTION_STEP).if, /steps\.upload\.outputs\.rejected/u);
   assert.match(
     step(VERIFY_STEP).run,
-    /tooling-ci-verify\s+pnpm exec tooling-ci-confirm/u,
+    /tooling ci verify\s+pnpm exec tooling ci confirm/u,
   );
 }
 
@@ -65,7 +65,7 @@ test('release recovery can identify each publication job and step unambiguously'
   );
 });
 
-test('each job installs tooling before running CI binaries and only the PR builds the CLI', () => {
+test('each job installs tooling before running CI subcommands and only the PR builds the CLI', () => {
   const workspace = getWorkspace();
   const read = (file) =>
     parse(
@@ -110,16 +110,16 @@ test('each job installs tooling before running CI binaries and only the PR build
       .filter((line) => line.startsWith('pnpm '));
   }
   assert.deepEqual(commands(build), [
-    'pnpm exec tooling-ci-version',
+    'pnpm exec tooling ci version',
     'pnpm run check',
     'pnpm run build',
-    'pnpm exec tooling-ci-inspect',
+    'pnpm exec tooling ci inspect',
   ]);
-  assert.deepEqual(commands(plan), ['pnpm exec tooling-ci-plan']);
+  assert.deepEqual(commands(plan), ['pnpm exec tooling ci plan']);
   assert.deepEqual(commands(publish), [
-    'pnpm exec tooling-ci-prepare',
-    'pnpm exec tooling-ci-upload',
-    'pnpm exec tooling-ci-verify',
-    'pnpm exec tooling-ci-confirm',
+    'pnpm exec tooling ci prepare',
+    'pnpm exec tooling ci upload',
+    'pnpm exec tooling ci verify',
+    'pnpm exec tooling ci confirm',
   ]);
 });

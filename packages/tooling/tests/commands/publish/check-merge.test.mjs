@@ -9,12 +9,7 @@ test('read each endpoint once per phase, recheck strict protection and require e
     createPreflight();
   const { invoke } = publisher(t);
   const merge = (patch = {}, error, args = release) =>
-    invoke(
-      'tooling-publish-check-merge',
-      args,
-      { ...responses, ...patch },
-      error,
-    );
+    invoke('check-merge', args, { ...responses, ...patch }, error);
   const ready = merge();
   assert.equal(ready.result.run.attempt, 1);
   assert.equal(ready.result.version.after, release[3]);

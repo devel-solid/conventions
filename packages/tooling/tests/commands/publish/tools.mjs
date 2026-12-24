@@ -50,10 +50,14 @@ export function publisher(t) {
   function invoke(command, args = [], responses = {}, error) {
     write('replies', JSON.stringify({ ...tools, ...responses }));
     write('calls', '');
-    const { status, stdout, stderr } = run(command, args, {
-      mock: import.meta.dirname + '/mock.mjs',
-      env: { CONVENTIONS_HOST_PATH: root + '/global' },
-    });
+    const { status, stdout, stderr } = run(
+      'tooling',
+      ['publish', command, ...args],
+      {
+        mock: import.meta.dirname + '/mock.mjs',
+        env: { CONVENTIONS_HOST_PATH: root + '/global' },
+      },
+    );
     const calls = readFileSync(root + '/calls', 'utf8')
       .trimEnd()
       .split('\n');

@@ -9,7 +9,7 @@
   "scripts": {
     "build": "pnpm -r run build",
     "test": "pnpm -r run test",
-    "check": "pnpm run format:check && pnpm -r run check && tooling-repository-check",
+    "check": "pnpm run format:check && pnpm -r run check && tooling repository check",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

@@ -124,7 +124,7 @@ export function workflow(t) {
         ...data,
       }),
     );
-    const result = run('tooling-ci-' + command, [], {
+    const result = run('tooling', ['ci', command], {
       mock: join(import.meta.dirname, 'tools.mjs'),
       env: {
         GITHUB_EVENT_PATH: 'event',

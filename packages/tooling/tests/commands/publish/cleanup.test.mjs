@@ -55,7 +55,7 @@ function checkout(t) {
     'git branch -d': '',
   };
   return (patch = {}, error, args = ['topic', ...createRelease()]) =>
-    invoke('tooling-publish-cleanup', args, { ...state, ...patch }, error);
+    invoke('cleanup', args, { ...state, ...patch }, error);
 }
 
 test('cleanup verifies once, updates the CLI and deletes only the merged revision with an exact lease', (t) => {

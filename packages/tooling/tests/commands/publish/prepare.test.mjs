@@ -8,12 +8,7 @@ test('preparation checks the target before dogfood and stops on failure', (t) =>
     'pnpm --filter @devel-solid/conventions --fail-if-no-match run dogfood';
   const check = 'pnpm run check';
   const prepare = (args, patch, error) =>
-    invoke(
-      'tooling-publish-prepare',
-      args,
-      { [dogfood]: '', [check]: '', ...patch },
-      error,
-    );
+    invoke('prepare', args, { [dogfood]: '', [check]: '', ...patch }, error);
   const args = [base, target];
   const { calls, result } = prepare(args);
   assert.equal(result.version.after, target);

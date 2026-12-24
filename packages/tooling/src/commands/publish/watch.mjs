@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { report } from '../../utils/publisher.mjs';
 import {
@@ -7,7 +6,8 @@ import {
   pullRequest,
   openRequest,
 } from '../../utils/preflight.mjs';
-await report(async (args, io) => {
+
+async function watch(args, io) {
   const request = pullRequest(args, io, false);
   const { number, base, head } = request;
   const identity = `PR #${number} at ${head}`;
@@ -32,4 +32,8 @@ await report(async (args, io) => {
     );
   }
   return { number, base, head, requiredChecksPassed: true };
-});
+}
+
+export function run(args) {
+  return report(args, watch);
+}

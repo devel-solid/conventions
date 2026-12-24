@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { report } from '../../utils/publisher.mjs';
 import { outcome } from '../../utils/outcome.mjs';
@@ -61,7 +60,7 @@ function remoteState(io, branch, head) {
   return remote;
 }
 
-await report(async ([branch, ...args], io) => {
+async function cleanup([branch, ...args], io) {
   const result = await outcome(args, io);
   assert.equal(branch, result.branch, 'Expected dedicated source branch');
   result.host = updateHost(result.version, io.host);
@@ -158,4 +157,8 @@ await report(async ([branch, ...args], io) => {
       }),
     );
   }
-});
+}
+
+export function run(args) {
+  return report(args, cleanup);
+}

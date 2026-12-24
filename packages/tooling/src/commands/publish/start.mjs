@@ -1,9 +1,8 @@
-#!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { report, revisions } from '../../utils/publisher.mjs';
 import { deliveryAccess } from '../../utils/preflight.mjs';
 
-await report((args, io) => {
+function start(args, io) {
   assert.equal(args.length, 0, 'Expected no arguments');
   const info = deliveryAccess(io);
   const { repo, runFields, prFields } = io;
@@ -40,4 +39,8 @@ await report((args, io) => {
     pulls,
     runs,
   };
-});
+}
+
+export function run(args) {
+  return report(args, start);
+}

@@ -57,10 +57,10 @@ export function fixture(t) {
     if (commands) mock = import.meta.dirname + '/commands/checkout-tools.mjs';
     const flags = ['--silent'];
     if (bootstrap) flags.push('--filter', tooling.name, '--fail-if-no-match');
-    const executable = Object.hasOwn(tooling.bin, name);
+    const executable = name === 'tooling';
     if (executable) {
       const target = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-        .bin[name];
+        .bin.tooling;
       const shim = join(root, 'node_modules/.bin', name);
       mkdirSync(dirname(shim), { recursive: true });
       rmSync(shim, { force: true });

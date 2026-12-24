@@ -84,9 +84,9 @@ export function requireCheckout(io) {
   return livePackage(io.pnpm);
 }
 
-export async function report(action) {
+export async function report(args, action) {
   try {
-    const result = await action(process.argv.slice(2), tools());
+    const result = await action(args, tools());
     if (result.host?.status === 'failed')
       throw new Error(
         JSON.stringify({ ...result, resume: 'Retry local CLI update only' }),

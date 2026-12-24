@@ -6,7 +6,7 @@ const app = {
   name: 'app',
   dependencies: { '@local/library': 'workspace:*' },
   devDependencies: { prettier: 'catalog:' },
-  scripts: { check: 'tooling-repository-check', test: 'node --test' },
+  scripts: { check: 'tooling repository check', test: 'node --test' },
 };
 const projects = new Map([['@local/library', { name: '@local/library' }]]);
 

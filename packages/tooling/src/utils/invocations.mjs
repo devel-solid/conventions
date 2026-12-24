@@ -1,5 +1,18 @@
 import assert from 'node:assert/strict';
+import { commandGroups, findCommand } from './commands.mjs';
 import { dependency } from './manifests.mjs';
+
+function checkTooling(args, at) {
+  const [group, operation, extra] = args.trim().split(/\s+/u, 3);
+  if (group === '--help' && !operation) return;
+  if (operation === '--help' && !extra && commandGroups().includes(group))
+    return;
+  const command = ['tooling', group, operation].filter(Boolean).join(' ');
+  assert(
+    findCommand(group, operation),
+    at + ' calls invalid command ' + command,
+  );
+}
 
 export function checkInvocation(
   text,
@@ -14,8 +27,14 @@ export function checkInvocation(
     ),
     at + ' must use a public command',
   );
-  function checkExecutable(pkg, name) {
-    if (pkg && !workspace.has(name) && dependency(pkg, name)) return;
+  function checkExecutable(pkg, name, args) {
+    if (
+      name !== 'tooling' &&
+      pkg &&
+      !workspace.has(name) &&
+      dependency(pkg, name)
+    )
+      return;
     const exposed = [...workspace.values()].some(
       (owner) =>
         pkg &&
@@ -23,14 +42,16 @@ export function checkInvocation(
         Object.hasOwn(owner.bin ?? {}, name),
     );
     assert(exposed, at + ' calls unknown executable ' + name);
+    if (name === 'tooling') checkTooling(args, at);
   }
-  for (const [, options, action, name] of text.matchAll(
-    /\bpnpm\s+([^\n;&|]*?)\b(run|exec)\s+([\w:-]+)/gu,
+  // Read arguments without consuming another pnpm call on the same line.
+  for (const [, options, action, name, args] of text.matchAll(
+    /\bpnpm[ \t]+([^\n;&|]*?)\b(run|exec)[ \t]+([\w:-]+)(?=([^\n;&|)]*))/gu,
   )) {
     const target = options.match(/(?:^|\s)--filter(?:\s+|=)(\S+)/u)?.[1];
     const pkg = target ? workspace.get(target) : root;
     if (action === 'exec') {
-      checkExecutable(pkg, name);
+      checkExecutable(pkg, name, args);
       continue;
     }
     const recursive = /(?:^|\s)(?:-r|--recursive)(?:\s|$)/u.test(options);
@@ -45,10 +66,11 @@ export function checkInvocation(
       at + ' calls unknown script ' + name,
     );
   }
-  // Root scripts also invoke dependency binaries directly, without pnpm exec.
-  if (rootScript) {
-    for (const [, name] of text.matchAll(/(?:^|[;&|])\s*([\w-]+)/gmu)) {
-      if (name !== 'pnpm') checkExecutable(root, name);
-    }
+  // Root scripts call binaries directly. Publisher examples also name tooling on its own.
+  for (const [, name, args] of text.matchAll(
+    /(?:^|[;&|])\s*([\w-]+)([^\n;&|]*)/gmu,
+  )) {
+    if (name !== 'pnpm' && (rootScript || /^tooling(?:-|$)/u.test(name)))
+      checkExecutable(root, name, args);
   }
 }

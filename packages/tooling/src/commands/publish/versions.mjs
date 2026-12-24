@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { report, requireCheckout } from '../../utils/publisher.mjs';
 import {
@@ -44,7 +43,7 @@ function choices(main, data, tags, explicit) {
   });
 }
 
-await report((args, io) => {
+function versions(args, io) {
   const { sha, github, git } = io;
   assert.ok([1, 2].includes(args.length), 'Expected BASE [VERSION]');
   const [base, explicit] = args;
@@ -112,4 +111,8 @@ await report((args, io) => {
     unstaged: paths(git, ['diff', '--name-only', '-z']),
     untracked: paths(git, ['ls-files', '--others', '--exclude-standard', '-z']),
   };
-});
+}
+
+export function run(args) {
+  return report(args, versions);
+}

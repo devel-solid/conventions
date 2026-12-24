@@ -36,7 +36,7 @@ test('bind the exact merged PR, publication attempt, inspection, tag and registr
   } = createDelivery();
   const { invoke } = publisher(t);
   const verify = (patch = {}, error, args = release) =>
-    invoke('tooling-publish-verify', args, { ...delivery, ...patch }, error);
+    invoke('verify', args, { ...delivery, ...patch }, error);
   const { result, calls } = verify();
   assert.equal(result.npm, 'success');
   assert.equal(result.merge, merge);
@@ -112,7 +112,7 @@ test('resume a disconnected watch on the same attempt and query npm only after s
   const active = { ...run, status: 'in_progress' };
   const follow = (patch, error) =>
     invoke(
-      'tooling-publish-verify',
+      'verify',
       release,
       { ...delivery, 'gh run list': [active], 'gh run watch': null, ...patch },
       error,
