@@ -28,7 +28,7 @@ function retireTree(io, root, entry, effects) {
   );
 }
 
-function replaceTree(io, root, directory, files, effects) {
+function replaceTree(io, root, { path: directory, issues }, files, effects) {
   const directories = [];
   const keep = new Set([directory]);
   for (const file of Object.keys(files))
@@ -62,15 +62,15 @@ function replaceTree(io, root, directory, files, effects) {
             .filter((name) => !removed.has(join(absolute, name))),
       })
     : io;
-  // Establish ownership first for a new skill. On upgrade keep the old
-  // version visible until a retry no longer needs to replace support.
+  // Keep a missing file or outdated version visible until a retry no longer
+  // needs to replace existing files. Create new support only after ownership.
   const entry = compare(
     prospective,
     root,
     directory + '/SKILL.md',
     files['SKILL.md'],
   );
-  if (entry?.action === 'create') effects.push(entry);
+  const creates = [];
   for (const relative of Object.keys(files).sort()) {
     if (relative === 'SKILL.md') continue;
     const change = compare(
@@ -79,9 +79,13 @@ function replaceTree(io, root, directory, files, effects) {
       directory + '/' + relative,
       files[relative],
     );
-    if (change) effects.push(change);
+    if (change?.action === 'create') creates.push(change);
+    else if (change) effects.push(change);
   }
-  if (entry?.action === 'update') effects.push(entry);
+  const upgrading = issues.includes('SKILL_OUTDATED');
+  if (entry && !upgrading) effects.push(entry);
+  effects.push(...creates);
+  if (entry && upgrading) effects.push(entry);
 }
 
 // Read pending effects through the same project checks used after application.
@@ -145,9 +149,9 @@ export function applyInstallation(
   // Finish initialization before an entrypoint can mark this project as installed.
   const defaults = !initial.recognized || repair ? initial.defaults : [];
   effects.push(...defaults);
-  for (const { id, path, issue } of initial.skills)
-    if (!repair || issue)
-      replaceTree(current, root, path, resources.skills[id], effects);
+  for (const skill of initial.skills)
+    if (!repair || skill.issues.length)
+      replaceTree(current, root, skill, resources.skills[skill.id], effects);
   if (!repair && initial.retired)
     retireTree(current, root, initial.retired, effects);
   if (defaults.length) {

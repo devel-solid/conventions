@@ -333,6 +333,23 @@ test('an outdated skill on its own is a warning until explicitly repaired', asyn
   assert.deepEqual(result.health, { exitCode: 0, projected: false });
 });
 
+test('an outdated skill with missing support still reports an error', async () => {
+  const fs = await installed();
+  fs.put(entry, fs.text(entry).replace('2.1.0', '1.0.0'));
+  const support = '.agents/skills/conventions-optimize/scripts/sync.mjs';
+  remove(fs, support);
+
+  const current = await run(fs, 'doctor', {}, 2);
+  assert.deepEqual(codes(current), ['SKILL_OUTDATED', 'SKILL_INCOMPLETE']);
+  const preview = await run(fs, 'doctor', { fix: true, dryRun: true });
+  assert.deepEqual(preview.initialDiagnostics, current.diagnostics);
+  assert.deepEqual(preview.diagnostics, []);
+  assert.deepEqual(
+    (await run(fs, 'doctor', { fix: true })).changes.map((c) => c.path),
+    [support, entry],
+  );
+});
+
 test('interrupted upgrades keep the old skill version visible until all support is current', async () => {
   const resources = createResources();
   const fs = await installed();
@@ -353,6 +370,26 @@ test('interrupted upgrades keep the old skill version visible until all support 
     [entry]: files['SKILL.md'],
     [support]: files['scripts/lib/index.mjs'],
   });
+});
+
+test('retrying a repair finishes replacements even when only one file was missing', async () => {
+  const support = '.agents/skills/conventions-optimize/scripts/lib/index.mjs';
+  const note = '.agents/skills/conventions-optimize/references/note.md';
+  for (const missing of [entry, note]) {
+    const fs = await installed();
+    const files = { [support]: fs.text(support), [entry]: fs.text(entry) };
+    remove(fs, missing);
+    fs.put(support, 'broken runtime');
+    const rename = fs.io.rename;
+    fs.io.rename = (from, to) => {
+      if (to === join(fs.root, support)) throw new Error('interrupted');
+      rename(from, to);
+    };
+    await run(fs, 'doctor', { fix: true }, 3);
+    fs.io.rename = rename;
+    await run(fs, 'doctor', { fix: true });
+    assertFiles(fs, files);
+  }
 });
 
 test('repair replaces obsolete managed file layouts blocking a support directory', async () => {

@@ -109,11 +109,11 @@ function inspectSkills(io, root, { version, skills: support }, install) {
       path,
       exists,
       installed: exists && installedEntry(io, root, id),
+      issues: [],
     };
   });
   const recognized = !!retired || skills.some(({ installed }) => !!installed);
-  for (const skill of skills) {
-    const { id, path, exists, installed } = skill;
+  for (const { id, path, exists, installed, issues } of skills) {
     if (
       installed === null ||
       (exists &&
@@ -121,11 +121,13 @@ function inspectSkills(io, root, { version, skills: support }, install) {
         !recognized &&
         io.names(containedPath(root, path)).length)
     )
-      skill.issue = 'SKILL_CONFLICT';
-    else if (!installed) skill.issue = 'SKILL_MISSING';
-    else if (installed.version !== version) skill.issue = 'SKILL_OUTDATED';
-    else if (missingSupport(io, root, support[id], path))
-      skill.issue = 'SKILL_INCOMPLETE';
+      issues.push('SKILL_CONFLICT');
+    else if (!installed) issues.push('SKILL_MISSING');
+    else {
+      if (installed.version !== version) issues.push('SKILL_OUTDATED');
+      if (missingSupport(io, root, support[id], path))
+        issues.push('SKILL_INCOMPLETE');
+    }
   }
   return { skills, recognized, retired };
 }
@@ -143,12 +145,11 @@ export function assess(adapter, root, resources, { install = false } = {}) {
   const report = (code, path, message, severity = 'error') =>
     diagnostics.push({ code, path, message, severity });
   const state = inspectSkills(io, root, resources.inventory, install);
-  for (const { issue, path } of state.skills.toSorted(
-    (a, b) =>
-      Number(b.issue === 'SKILL_CONFLICT') -
-      Number(a.issue === 'SKILL_CONFLICT'),
+  const hasConflict = (skill) => skill.issues.includes('SKILL_CONFLICT');
+  for (const { issues, path } of state.skills.toSorted(
+    (a, b) => Number(hasConflict(b)) - Number(hasConflict(a)),
   ))
-    if (issue)
+    for (const issue of issues)
       report(
         issue,
         path,
@@ -203,9 +204,7 @@ export function assess(adapter, root, resources, { install = false } = {}) {
     );
   }
   lockfileFindings(io, root, report, Object.keys(resources.skills));
-  const blocked = state.skills.some(
-    (skill) => skill.issue === 'SKILL_CONFLICT',
-  );
+  const blocked = state.skills.some(hasConflict);
   return { ...state, diagnostics, defaults, index, blocked };
 }
 
