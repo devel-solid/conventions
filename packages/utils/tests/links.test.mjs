@@ -33,6 +33,9 @@ const linkTo = (path) => `[Support](${path})`;
 test('links and commands cannot depend on the rules root, topics or specific rules', () => {
   for (const target of [
     '/conventions/rules',
+    'conventions/rules/',
+    'conventions/rules?ref=main',
+    'conventions%2Frules%2Ftesting%2Ftesting.md',
     '../../../conventions/rules/testing/',
     'conventions/rules/testing/testing.md',
     './CONVENTIONS%2FRULES/testing/testing.md',
@@ -43,6 +46,8 @@ test('links and commands cannot depend on the rules root, topics or specific rul
     check(`\`${target}\``);
   }
   check(linkTo('https://example.org/conventions/ruleset'));
+  check('node check.mjs myconventions/rules/testing/testing.md');
+  check('node check.mjs conventions/ruleset/testing/testing.md');
   const path = 'conventions/rules/skills/format.md';
   const text = '---\ntrigger: [Read when writing skills.]\n---\n# Format\n';
   validateConventions([{ path, text: text + '[Self](format.md)' }]);
@@ -71,6 +76,7 @@ test('literal negative paths remain data while executable workflow examples reje
     check(body);
   for (const body of [
     `node ${foreign}`,
+    'node .agents%2Fskills%2Fother%2Fscripts%2Fcheck.mjs',
     `> node ${foreign}`,
     `Run \`node ${foreign}\` before writing.`,
     `\`\`\`sh\nnode ${foreign}\n\`\`\``,

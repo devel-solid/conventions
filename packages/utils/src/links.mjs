@@ -191,7 +191,7 @@ export function validateResourceLinks(
         .join('\n')
         .replace(/<!--[\s\S]*?-->/gu, '')
         .match(
-          /(?:\.?\.?\/|\/)?(?:(?:\.agents\/skills|conventions(?:\/|%2f)rules)(?:\/[^\s`<>"')]+)?(?=[\s`<>"')]|$)|\.\.\/[^\s`<>"')]+|(?:https?|skill|file):\/\/[^\s`<>"')]+)/giu,
+          /(?:\.?\.?\/)?(?<![\p{L}\p{N}_.-])(?:\.agents(?:\/|%2f)skills|conventions(?:\/|%2f)rules)(?:(?:[/?#]|%2f)[^\s`<>"')]*)?(?=[\s`<>"')]|$)|\.\.\/[^\s`<>"')]+|(?:https?|skill|file):\/\/[^\s`<>"')]+/giu,
         ) ?? [];
     for (const target of candidates)
       if (prohibited(linkTarget(target, path)))
