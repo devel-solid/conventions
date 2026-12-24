@@ -12,6 +12,8 @@ Use **Linux or macOS** with **Node.js 22, 24, or 26**, [pnpm](https://pnpm.io/in
 
 **Already have an `AGENTS.md`?** Installation refreshes a Conventions-generated index. It preserves handwritten instructions and files owned by another generator. See [adopting an existing project](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#adopting-an-existing-project).
 
+**Upgrading from 3.x?** [Move your rules out of `.conventions/`](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#migrate-rules-from-3x) before running `conventions install`. The new index includes only rules under `conventions/rules/`.
+
 ### 1. Install the CLI
 
 ```sh

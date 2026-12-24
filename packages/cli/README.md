@@ -6,6 +6,8 @@ Use Linux or macOS with Node.js 22, 24 or 26 and an agent that supports project 
 
 ## Get started
 
+**Upgrading from 3.x?** [Migrate your rules](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#migrate-rules-from-3x) before running `conventions install`. Rules left in `.conventions/` disappear from the generated index.
+
 Install the CLI globally, then run the project commands from your repository root.
 
 ```sh

@@ -41,7 +41,17 @@ Every `conventions install` checks the final convention collection. With valid i
 
 If the project has a handwritten or foreign `AGENTS.md`, the first installation still adds the skills and missing defaults. It preserves the existing file and reports a warning. To adopt a generated index, move the original to a safe location and ask `conventions-write` to capture its rules as conventions. With the root path free, Write generates the index after those edits.
 
+## Migrate rules from 3.x
+
+Version 4 reads only `conventions/rules/<topic>/<unique-name>.md`. Running `conventions install` or `conventions doctor --fix` can replace the generated index even if every rule is still in `.conventions/`. Those files stay on disk, but agents lose their index entries.
+
+1. Save a copy of the old rules and index. Before refreshing the skills, ask your agent to move each Markdown rule into one topic without changing its contents. For example, move `.conventions/test-focus.md` to `conventions/rules/testing/test-focus.md`. Resolve duplicate filenames without overwriting either rule. Each filename must match its heading.
+2. Preview with `conventions install --dry-run`. Check any input errors, then run `conventions install` and compare the new index with the saved one. If you already upgraded, recover the rules from `.conventions/` and repeat this step.
+3. Run `conventions doctor`. A recognized installation keeps missing defaults absent, including defaults introduced in version 4. To add them, review `conventions doctor --fix --dry-run` and apply `conventions doctor --fix`. Check that all migrated rules and both defaults appear in the generated index.
+
 ## Update the installed skills
+
+For projects that still use `.conventions/`, [migrate the rules first](#migrate-rules-from-3x).
 
 After updating `@devel-solid/conventions`, preview with `conventions install --dry-run`, then run `conventions install` to refresh all skills distributed by that package. Never edit managed skills by hand. Installation replaces their entire contents. Never use skills.sh for these skills, even with `--no-lockfile`, or register them in `skills-lock.json`. Other skills keep their own management workflow.
 
