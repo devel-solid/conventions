@@ -244,6 +244,18 @@ test('flow mappings, block triggers and existing receipt comments survive record
     checkPreservation(record, original);
 });
 
+test('recording changes only the digest in a block scalar with a header comment', () => {
+  const stale = 'a'.repeat(64);
+  for (const style of ['|-', '>-']) {
+    const original = receipt(source, path, REVIEW_POLICY_VERSION, stale)
+      .replace(`"${stale}"`, `${style} # keep this note\n  ${stale}`)
+      .replaceAll('\n', '\r\n');
+    const state = memory({ [path]: original });
+    assert.equal(record(state).exitCode, 0);
+    assert.equal(state.text(path), original.replace(stale, hash));
+  }
+});
+
 test('recording updates existing review fields with bare CR and mixed line endings without changing other bytes', () => {
   for (const original of [
     '---\rtrigger: [Read when changing tests.]\r---\r\r# Test focus\r\rBody.\r',

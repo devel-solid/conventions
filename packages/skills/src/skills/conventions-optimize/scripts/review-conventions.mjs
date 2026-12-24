@@ -199,10 +199,11 @@ function recordText(previous, hash, path) {
   const edits = [];
   if (pair) {
     const [start, end] = pair.value.range;
-    const ending = /^BLOCK_/u.test(pair.value.type ?? '')
-      ? (/(?:\r\n|\n|\r)$/u.exec(yaml.slice(start, end))?.[0] ?? '')
-      : '';
-    edits.push({ start, end, text: value + ending });
+    // Block scalar ranges include the header comment and trailing line break.
+    const text = /^BLOCK_/u.test(pair.value.type ?? '')
+      ? yaml.slice(start, end).replace(/[0-9a-f]{64}(?=\s*$)/u, hash)
+      : value;
+    edits.push({ start, end, text });
   } else if (mapping.flow) {
     const at = mapping.items.at(-1).value.range[1];
     edits.push({ start: at, end: at, text: ', ' + field });
