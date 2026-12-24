@@ -8,16 +8,14 @@ import {
   convention,
   preview,
   assertFiles,
+  defaultRules,
+  codes,
 } from '../helpers/operations.mjs';
 
-const path = 'conventions/rules/conventions/conventions-cli.md';
-const template = resources.conventions['conventions-cli.md'];
-const usage = 'conventions/rules/conventions/conventions-usage.md';
-const usageTemplate = resources.conventions['conventions-usage.md'];
+const { path, template, usage, usageTemplate } = defaultRules;
 const entry = '.agents/skills/conventions-build/SKILL.md';
 const lock = 'skills-lock.json';
 const fix = { fix: true };
-const codes = (result) => result.diagnostics.map((item) => item.code);
 const translated = convention('Manutenção', 'Leia antes de atualizar.').replace(
   'trigger:',
   'defaultConvention: conventions-cli\ntrigger:',
@@ -31,52 +29,6 @@ async function installed(files = {}) {
   fs.writes.length = 0;
   return fs;
 }
-
-test('first install previews both defaults and exposes their triggers without a second sync', async () => {
-  const fs = memory();
-  const plan = await run(fs, 'install', preview);
-  assert.deepEqual(plan.health, { exitCode: 0, projected: true });
-  assert.deepEqual(plan.diagnostics, []);
-  const paths = plan.changes.map((c) => c.path);
-  assert.deepEqual(paths.slice(0, 3), ['conventions/rules', path, usage]);
-  assert.equal(paths.at(-1), 'AGENTS.md');
-  const applied = await run(fs, 'install');
-  assert.deepEqual(
-    applied.changes.map((c) => c.path),
-    paths,
-  );
-  assert.deepEqual(applied.health, { exitCode: 0, projected: false });
-  assertFiles(fs, { [path]: template, [usage]: usageTemplate });
-  const index = fs.text('AGENTS.md');
-  assert.ok(
-    index.includes(
-      `### Conventions CLI\n\nFile: \`${path}\`\n\n- Read before updating skills.`,
-    ),
-  );
-  assert.ok(
-    index.includes(
-      `### Conventions usage\n\nFile: \`${usage}\`\n\n- Read before editing conventions.`,
-    ),
-  );
-  assert.deepEqual(fs.io.names(join(fs.root, 'conventions')), ['rules']);
-  assert.deepEqual(fs.io.names(join(fs.root, 'conventions/rules')), [
-    'conventions',
-  ]);
-  assert.deepEqual((await run(fs, 'doctor')).diagnostics, []);
-  assert.deepEqual((await run(fs, 'install')).changes, []);
-});
-
-test('first install preserves handwritten or foreign instructions while installing both defaults', async () => {
-  for (const source of ['# Handwritten', '---\ngeneratedBy: foreign\n---\n']) {
-    const fs = memory({ 'AGENTS.md': source });
-    assert.deepEqual(codes(await run(fs, 'install')), ['DOCUMENT_CONFLICT']);
-    assertFiles(fs, {
-      'AGENTS.md': source,
-      [path]: template,
-      [usage]: usageTemplate,
-    });
-  }
-});
 
 test('repair supplies missing usage guidance alongside a relocated customized CLI default', async () => {
   const fs = await installed({ [moved]: translated });
@@ -306,24 +258,6 @@ test('repair refreshes only affected skills and reports unresolved findings afte
     [entry]: resources.skills['conventions-build']['SKILL.md'],
   });
   assert.deepEqual((await run(fs, 'doctor', fix, 2)).changes, []);
-});
-
-test('failure before the first skill entrypoint permits retry without overwriting the new agreement', async () => {
-  const fs = memory();
-  const rename = fs.io.rename;
-  fs.io.rename = (from, to) => {
-    if (to.endsWith('/SKILL.md')) throw new Error('interrupted');
-    rename(from, to);
-  };
-  const failed = await run(fs, 'install', {}, 3);
-  assert.equal(failed.changes.find((c) => c.path === path).status, 'completed');
-  assert.equal(failed.changes.at(-1).status, 'pending');
-  const edited = fs.text(path) + '\nA local edit.\n';
-  fs.put(path, edited);
-  fs.io.rename = rename;
-  await run(fs, 'install');
-  assert.equal(fs.text(path), edited);
-  assert.deepEqual(codes(await run(fs, 'doctor')), []);
 });
 
 test('an operational failure during the final assessment preserves completed effects and does not claim health', async () => {

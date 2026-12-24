@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, join, sep } from 'node:path';
-import { memory } from '../helpers/memory.mjs';
+import { memory } from './memory.mjs';
 import { pathToFileURL } from 'node:url';
-import { digest } from '../../helpers/product.mjs';
-import { loadRuntime } from '../../helpers/load-runtime.mjs';
+import { digest } from '../../../cli/helpers/product.mjs';
+import { loadRuntime } from '../../../cli/helpers/load-runtime.mjs';
+
 const entry =
   '---\nname: conventions-build\ndescription: Build requested instructions.\nlicense: MIT\nmetadata:\n  generatedBy: "@devel-solid/conventions"\n  generatorVersion: "0.4.0"\n---\n# Build\n';
 const base = '.agents/skills/conventions-build';
+
 function fixture(files = {}) {
   return memory({
     [`${base}/SKILL.md`]: entry,
@@ -21,12 +23,14 @@ const expected = {
   entry: digest(entry),
   runtime: digest('export const local = true;\n'),
 };
+
 function discover(state, load, caller = expected.caller) {
   return loadRuntime(
     pathToFileURL(join(state.root, base, 'scripts/build-agents.mjs')).href,
     { expected: { ...expected, caller }, io: state.io, load },
   );
 }
+
 test('the resolver loads only a matching local runtime', async () => {
   const state = fixture();
   const url = await discover(state, async (url) => url);
@@ -37,6 +41,7 @@ test('the resolver loads only a matching local runtime', async () => {
   );
   assert.equal(state.writes.length, 0);
 });
+
 test('a line ending edit to any pinned file blocks import and reports repair', async () => {
   for (const path of [base + '/SKILL.md', base + '/scripts/lib/index.mjs']) {
     const state = fixture();
@@ -49,6 +54,7 @@ test('a line ending edit to any pinned file blocks import and reports repair', a
   }
   assert.notEqual(digest('\uFEFFAção\n'), digest('Ação\n'));
 });
+
 test('runtime discovery checks ancestor types without listing outside the project', async () => {
   const state = fixture();
   const names = state.io.names;
@@ -64,6 +70,7 @@ test('runtime discovery checks ancestor types without listing outside the projec
     /without links/,
   );
 });
+
 test('reject missing, altered, mismatched, linked and aliased resources before import', async () => {
   const runtime = base + '/scripts/lib/index.mjs',
     stamp = base + '/SKILL.md';

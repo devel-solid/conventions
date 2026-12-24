@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, appendFileSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
 import { integrityOf, registryState } from '../../helpers/ci.mjs';
-import { PACKAGE_NAME } from '../../../src/helpers/product.mjs';
+import { PACKAGE_NAME } from '../../../src/cli/helpers/product.mjs';
 import { components, registryRead } from '../../helpers/release.mjs';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));

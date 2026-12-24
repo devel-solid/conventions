@@ -80,12 +80,12 @@ test('each grouped entry has exactly one matching command and prepack only forwa
 test('helper reuse counts unique production imports per function and imports only flow toward product APIs', (t) => {
   const { write, reject, pass } = checkout(t);
   const file = 'scripts/helpers/shared.mjs';
-  const fixture = 'tests/helpers/memory.mjs';
+  const fixture = 'tests/cli/helpers/memory.mjs';
   write('src/' + fixture, '');
   write('scripts/tests/use.mjs', `import '../../src/${fixture}'`);
   reject(command, `import '../../../src/${fixture}'`, /forbidden import/);
-  const product = 'src/helpers/extra.mjs';
-  reject(product, `import '../${fixture}'`, /forbidden import/);
+  const product = 'src/cli/helpers/extra.mjs';
+  reject(product, `import '../../${fixture}'`, /forbidden import/);
   reject(product, "import 'node:test'", /forbidden import/);
   reject(command, 'export function f(){}', /only helpers/);
   reject(command, "import './build.mjs'", /forbidden import/);
@@ -95,14 +95,19 @@ test('helper reuse counts unique production imports per function and imports onl
   reject(file, 'await import(path)', /static imports/);
   reject(
     product,
-    "import '../../scripts/helpers/format.mjs'",
+    "import '../../../scripts/helpers/format.mjs'",
     /forbidden import/,
   );
   for (const path of [
     'src/extra.mjs',
+    'src/cli.mjs',
+    'src/commands/install.mjs',
+    'src/helpers/old.mjs',
+    'src/tests/commands/old.test.mjs',
+    'src/tests/helpers/old.mjs',
     'src/other/file.mjs',
     'src/tests/engine/old.mjs',
-    'src/commands/new.mjs',
+    'src/cli/commands/new.mjs',
     'src/skills/conventions-write/SKILL.md',
     'src/templates/conventions/unknown.md',
     'src/templates/skills/unknown/SKILL.md',
@@ -125,28 +130,28 @@ test('helper reuse counts unique production imports per function and imports onl
 
 test('product exports need two real callers, including verified skill bindings', (t) => {
   const { write, reject, pass } = checkout(t);
-  const shared = 'src/helpers/shared.mjs';
+  const shared = 'src/cli/helpers/shared.mjs';
   const skill = 'src/templates/skills/conventions-build/scripts/';
   const runtime = skill + 'lib/index.mjs';
   const define = 'export class Item {} export const limit = new Item()';
   const call = (root) =>
     `import { Item as A, Item as B, limit } from '${root}/helpers/shared.mjs'; new A(); new B(); void limit;`;
-  const caller = 'src/commands/sync.mjs';
+  const caller = 'src/cli/commands/sync.mjs';
   const copy = 'src/tests/skills/conventions-build/copy.test.mjs';
   write(caller, read(caller) + call('..'));
-  write(copy, call('../../..'));
-  write('.agents/skills/generated/copy.mjs', call('../../../src'));
+  write(copy, call('../../../cli'));
+  write('.agents/skills/generated/copy.mjs', call('../../../src/cli'));
   write(
     runtime,
     read(runtime) +
-      "\nexport {Item as Alias, limit} from '../../../../../helpers/shared.mjs'",
+      "\nexport {Item as Alias, limit} from '../../../../../cli/helpers/shared.mjs'",
   );
   reject(shared, define, /shared.mjs#Item needs two/);
   write(shared, define);
   const entry = skill + 'extra.mjs';
   reject(
     entry,
-    "import { Item as X,limit } from '../../../../helpers/shared.mjs'; export { X as Alias, limit };",
+    "import { Item as X,limit } from '../../../../cli/helpers/shared.mjs'; export { X as Alias, limit };",
     /shared.mjs#Item needs two/,
   );
   for (const target of [
@@ -159,7 +164,7 @@ test('product exports need two real callers, including verified skill bindings',
       "import {validate} from '" + target + "'",
       /forbidden import/,
     );
-  const binding = `import {loadRuntime as load} from '../../../../helpers/load-runtime.mjs';
+  const binding = `import {loadRuntime as load} from '../../../../cli/helpers/load-runtime.mjs';
     const { Alias: Maker, limit } = await load(import.meta.url); new Maker();`;
   reject(entry, binding, /shared.mjs#limit needs two/);
   write(entry, binding + 'void limit');

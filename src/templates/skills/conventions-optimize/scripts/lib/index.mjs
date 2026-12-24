@@ -4,20 +4,20 @@ export {
   checkRoot,
   disk,
   read,
-} from '../../../../../helpers/io.mjs';
-export { applyEffects } from '../../../../../helpers/effects.mjs';
+} from '../../../../../cli/helpers/io.mjs';
+export { applyEffects } from '../../../../../cli/helpers/effects.mjs';
 export {
   EngineError,
   relativePath,
   uniquePaths,
-} from '../../../../../helpers/paths.mjs';
+} from '../../../../../cli/helpers/paths.mjs';
 export {
   decode,
   frontmatter,
   normalizeText,
-} from '../../../../../helpers/markdown.mjs';
+} from '../../../../../cli/helpers/markdown.mjs';
 export {
   validConventionPath,
   validateConventions,
   validateInputs,
-} from '../../../../../commands/validate.mjs';
+} from '../../../../../cli/commands/validate.mjs';

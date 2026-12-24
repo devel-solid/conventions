@@ -195,7 +195,7 @@ File: `conventions/rules/development/text-encoding.md`
 
 File: `conventions/rules/development/unit-test-boundaries.md`
 
-- Read when adding, moving or discovering product, skill, helper or command tests.
+- Read when naming, adding, moving or discovering tests for the CLI, skills or repository scripts.
 - Read when selecting test boundaries, injected adapters, or fixtures for filesystem, Git, npm, and archive behavior.
 - Read when considering subprocess, installation, network, integration, or end-to-end coverage.
 

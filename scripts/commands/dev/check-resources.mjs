@@ -5,7 +5,7 @@ import {
   packageAssets,
   prepareResources,
 } from '../../helpers/package-assets.mjs';
-import { execute } from '../../../src/helpers/runtime.mjs';
+import { execute } from '../../../src/cli/helpers/runtime.mjs';
 import { validate } from '../../helpers/candidate.mjs';
 
 const root = process.cwd();

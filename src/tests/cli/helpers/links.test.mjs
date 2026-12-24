@@ -1,9 +1,10 @@
-import { validateConventions } from '../../commands/validate.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateSkills } from '../../commands/install.mjs';
+import { memory } from './memory.mjs';
+import { run, blocked, bytes, convention, skill } from './operations.mjs';
+import { validateConventions } from '../../../cli/commands/validate.mjs';
+import { validateSkills } from '../../../cli/commands/install.mjs';
 
-const bytes = (text) => new TextEncoder().encode(text);
 function sample(body, support = {}, root = '.agents/skills/sample') {
   return {
     id: 'sample',
@@ -28,6 +29,7 @@ function check(body, support, error) {
 const invalid = { code: 'RESOURCE_LINK' };
 const missing = { code: 'RESOURCE_SUPPORT' };
 const linkTo = (path) => `[Support](${path})`;
+
 test('links and commands cannot depend on the rules root, topics or specific rules', () => {
   for (const target of [
     '/conventions/rules',
@@ -232,4 +234,99 @@ test('active file URI links are rejected while literal examples remain teaching 
   check('```markdown\n[Invalid](file:///private/guide.md)\n```');
   check('The example URI is `file:///private/guide.md`; it is literal data.');
   check('[Web](https://example.org/guide)');
+});
+
+function review(body, id = 'review') {
+  return {
+    id,
+    source: 'local',
+    path: '.agents/skills/' + id,
+    files: {
+      'SKILL.md': bytes(Buffer.from(skill(id)).toString() + body),
+      'references/note.md': bytes('Own support.'),
+    },
+  };
+}
+
+test('supported links reject cross-resource references, HTML, encoded aliases, and skill command paths', () => {
+  const check = (body) =>
+    validateConventions([
+      { path: 'conventions/rules/qa/testing.md', text: convention() + body },
+      { path: 'conventions/rules/qa/other.md', text: convention('Other') },
+    ]);
+  for (const link of [
+    '[rule](other.md)',
+    '[rule][x]\n\n[x]: other.md',
+    '<a href="other.md">rule</a>',
+    '![rule](%6fther.md)',
+    '[skill](../../../.agents/skills/review/SKILL.md)',
+    '[directory](/conventions/rules/)',
+    '[directory](https://example.org/team/conventions/rules)',
+    '[directory](https://example.org/team/conventions/rules/team/)',
+    '[skills](/.agents/skills)',
+    '[skills](https://example.org/team/skills/)',
+  ])
+    assert.throws(() => check(link), /cross-resource/);
+  check(
+    '[own](#testing) [self](testing.md) [ordinary](../../../README.md) [report](https://example.org/conventions-report)\n\n```md\n[example](other.md)\n```\n',
+  );
+  assert.throws(
+    () =>
+      validateSkills([review('node .agents/skills/other/scripts/run.mjs\n')]),
+    /cross-resource/,
+  );
+  validateSkills([
+    review(
+      '[own](.) [support](references/note.md) [directory](references/) [report](https://example.org/conventions-report)\n',
+    ),
+  ]);
+});
+
+test('skill resource aliases reject local paths, remote URLs, HTML entities, case and suffixes', () => {
+  const other = review('', 'other');
+  for (const text of [
+    '```sh\nnode .agents/skills/other/scripts/check.mjs\n```\n',
+    'node .AGENTS/SKILLS/OTHER/scripts/check.mjs\n',
+    '[Other](https://example.org/team/blob/main/skills/other/SKILL.md?raw=1#start)',
+    '[Other](https://example.org/team/tree/main/skills/%6Fther/references/rule.md)',
+    '[Other](https://example.org/team/tree/main/skills/other/)',
+    '<a title=">" href="../&#111;ther/SKILL.md">Other</a>',
+    '[Other](skill://other)',
+    '[Rule](https://example.org/team/blob/main/conventions/rules/qa/testing.md)',
+    '[Directory](https://example.org/team/conventions/rules/team/)',
+    '[Skills](/.agents/skills)',
+    '[Skills](https://example.org/team/skills/)',
+  ])
+    assert.throws(
+      () => validateSkills([review(text), other]),
+      /cross-resource|Fixed/,
+    );
+  validateSkills([
+    review(
+      '[Own](references/note.md) [Ordinary](https://example.org/guide)\n<!-- <a href="../other/SKILL.md">Example</a> -->\n',
+    ),
+    other,
+  ]);
+});
+
+test('nested convention body links resolve at their final path and trigger links resolve in AGENTS', async () => {
+  const path = 'conventions/rules/team/testing.md';
+  const ownBody = '[Own](#testing) [Project](../../../README.md)\n';
+  const fs = memory({ [path]: convention() + ownBody });
+  await run(fs);
+  assert.equal(fs.text(path), convention() + ownBody);
+  for (const text of [
+    convention() + '[Other](../testing/other.md)\n',
+    convention(
+      'Testing',
+      '"[Other](conventions/rules/testing/other.md) before testing."',
+    ),
+  ]) {
+    const rejected = memory({
+      [path]: text,
+      'conventions/rules/testing/other.md': convention('Other'),
+    });
+    await blocked(rejected, 'sync', 'RESOURCE_LINK');
+    assert.equal(rejected.text(path), text);
+  }
 });

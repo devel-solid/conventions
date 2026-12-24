@@ -1,5 +1,5 @@
 import { artifactName } from '../helpers/ci.mjs';
-import { DISTRIBUTED_SUPPORT } from '../../src/helpers/product.mjs';
+import { DISTRIBUTED_SUPPORT } from '../../src/cli/helpers/product.mjs';
 import { gzipSync } from 'node:zlib';
 export function tar(entries) {
   const parts = [];

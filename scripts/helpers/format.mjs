@@ -1,4 +1,4 @@
-import { CONVENTION_ROOT } from '../../src/helpers/product.mjs';
+import { CONVENTION_ROOT } from '../../src/cli/helpers/product.mjs';
 import { localSkills } from './catalog.mjs';
 import { run } from './run.mjs';
 

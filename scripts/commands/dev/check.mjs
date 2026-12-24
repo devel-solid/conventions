@@ -3,13 +3,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parsers } from 'prettier/plugins/babel';
-import { disk, walk } from '../../../src/helpers/io.mjs';
-import { parseMarkdown } from '../../../src/helpers/markdown.mjs';
+import { disk, walk } from '../../../src/cli/helpers/io.mjs';
+import { parseMarkdown } from '../../../src/cli/helpers/markdown.mjs';
 import {
   DEFAULT_CONVENTIONS,
   PRODUCT_SKILLS,
   TEST_PATH,
-} from '../../../src/helpers/product.mjs';
+} from '../../../src/cli/helpers/product.mjs';
 import { parse } from 'yaml';
 import { commandPath, localSkills } from '../../helpers/catalog.mjs';
 import { run } from '../../helpers/run.mjs';
@@ -17,14 +17,14 @@ import { run } from '../../helpers/run.mjs';
 const read = (file) => readFileSync(file, 'utf8');
 // YAML also rejects duplicate keys in the JSON catalog.
 const { scripts } = parse(read('package.json'));
-const helperPath = /^(scripts|src)\/helpers\//;
+const helperPath = /^(scripts|src\/cli)\/helpers\//;
 const bindingName = (id) => id.name ?? id.value;
 const commands = new Set([
-    'src/cli.mjs',
-    'src/commands/install.mjs',
-    'src/commands/doctor.mjs',
-    'src/commands/sync.mjs',
-    'src/commands/validate.mjs',
+    'src/cli/cli.mjs',
+    'src/cli/commands/install.mjs',
+    'src/cli/commands/doctor.mjs',
+    'src/cli/commands/sync.mjs',
+    'src/cli/commands/validate.mjs',
   ]),
   groups = new Set(),
   consumers = new Map(),
@@ -119,8 +119,7 @@ function inspectModule(file) {
   if (templates.delete(file)) return;
   const script = file.startsWith('scripts/');
   const skill = skills.find((root) => file.startsWith(root));
-  const test =
-    /^(scripts\/tests|src\/tests\/(cli|commands|helpers|skills))\//.test(file);
+  const test = /^(scripts\/tests|src\/tests\/(cli|skills))\//.test(file);
   const helper = helperPath.test(file);
   const runner = file === 'scripts/run.mjs',
     automation = script && !test;
@@ -170,8 +169,8 @@ function inspectModule(file) {
       assert(
         (runner && source?.callee?.name === 'pathToFileURL') ||
           file === 'scripts/tests/isolate.mjs' ||
-          (file === 'src/cli.mjs' && source?.value === '#engine') ||
-          (file === 'src/helpers/load-runtime.mjs' &&
+          (file === 'src/cli/cli.mjs' && source?.value === '#engine') ||
+          (file === 'src/cli/helpers/load-runtime.mjs' &&
             type === 'ImportExpression' &&
             (source.name === 'url' ||
               source.object?.callee?.name === 'pathToFileURL')),
@@ -182,7 +181,7 @@ function inspectModule(file) {
     if (
       skill &&
       imports.get(node.init?.argument?.callee?.name) ===
-        'src/helpers/load-runtime.mjs#loadRuntime'
+        'src/cli/helpers/load-runtime.mjs#loadRuntime'
     ) {
       assert(node.id.properties, at + ' destructure runtime bindings');
       const runtime = skillScripts + 'lib/index.mjs';
@@ -209,7 +208,7 @@ function inspectModule(file) {
       : path.startsWith('src/') ||
         (script && path.startsWith('scripts/helpers/'));
     const fixture = script
-      ? /^(scripts\/tests|src\/tests\/helpers)\//
+      ? /^(scripts\/tests|src\/tests\/cli\/helpers)\//
       : /^src\/tests\//;
     assert(
       file !== path &&

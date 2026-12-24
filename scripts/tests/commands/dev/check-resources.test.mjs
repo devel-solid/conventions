@@ -1,45 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cpSync, existsSync, readFileSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync } from 'node:fs';
 import { fixture } from '../../fixture.mjs';
-
-test('build refuses an aliased output before deleting or assembling files', (t) => {
-  const { root, run } = fixture(t);
-  symlinkSync(root + '/src', root + '/dist');
-  assert.match(run('dev:build').stderr, /must not use an alias/);
-  assert.ok(existsSync(root + '/src/helpers/product.mjs'));
-});
-
-test('dogfood builds then installs once including index synchronization', (t) => {
-  const { run } = fixture(t);
-  const commands = {
-    'pnpm run dev:build': 0,
-    [process.execPath + ' dist/cli.js install --repo-root .']: 0,
-  };
-  const result = run('dev:dogfood', [], { commands });
-  assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.stdout.trim().split('\n'), Object.keys(commands));
-});
-
-test('build keeps the canonical template bytes and generated skill destinations', (t) => {
-  const { root, run } = fixture(t);
-  const result = run('dev:build');
-  assert.equal(result.status, 0, result.stderr);
-  for (const template of [
-    'conventions/conventions-cli.md',
-    'conventions/conventions-usage.md',
-  ])
-    assert.deepEqual(
-      readFileSync(root + '/dist/assets/' + template),
-      readFileSync(root + '/src/templates/' + template),
-    );
-  assert.ok(
-    existsSync(
-      root + '/dist/assets/skills/conventions-build/scripts/lib/index.mjs',
-    ),
-  );
-  assert.ok(!existsSync(root + '/dist/assets/templates'));
-});
 
 test('the resource check reports missing skills and index without repairing them', (t) => {
   const { root, run, write } = fixture(t);

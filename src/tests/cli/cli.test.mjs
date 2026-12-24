@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { helpText, parseArguments, runCli } from '../../cli.mjs';
+import { readFileSync } from 'node:fs';
+import { helpText, parseArguments, runCli } from '../../cli/cli.mjs';
 
 const change = (status = 'pending') => ({
   action: 'update',
@@ -97,6 +98,12 @@ test('unknown, private, misplaced, duplicate, and incompatible options never dis
     assert.equal(dispatched, false, args.join(' '));
     assert.match(response.stderr || response.stdout, /USAGE/);
   }
+});
+
+test('source help and version use the package version by default', async () => {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+  assert.equal((await runCli(['--version'])).stdout, version + '\n');
+  assert.equal((await runCli(['--help'])).stdout, helpText(version));
 });
 
 test('help and standalone version use no runtime or project writes', async () => {

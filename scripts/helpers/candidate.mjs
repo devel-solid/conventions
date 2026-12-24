@@ -1,24 +1,24 @@
 import { gunzipSync } from 'node:zlib';
 import { integrityOf } from './ci.mjs';
-import { validateDefaultTemplates } from '../../src/commands/install.mjs';
+import { validateDefaultTemplates } from '../../src/cli/commands/install.mjs';
 import { basename, dirname, resolve } from 'node:path/posix';
 import {
   assertProjectTarget,
   disk,
   inspect,
   walk,
-} from '../../src/helpers/io.mjs';
+} from '../../src/cli/helpers/io.mjs';
 
 import { isDeepStrictEqual } from 'node:util';
 import {
   containedPath,
   portableKey,
   relativePath,
-} from '../../src/helpers/paths.mjs';
+} from '../../src/cli/helpers/paths.mjs';
 import {
   validPackageVersion,
   validateSkill,
-} from '../../src/helpers/resources.mjs';
+} from '../../src/cli/helpers/resources.mjs';
 import {
   DISTRIBUTED_SUPPORT,
   DEFAULT_CONVENTIONS,
@@ -26,7 +26,7 @@ import {
   PACKAGE_NAME,
   BINARY,
   TEST_PATH,
-} from '../../src/helpers/product.mjs';
+} from '../../src/cli/helpers/product.mjs';
 
 function requireFile(io, file) {
   if (!inspect(io, dirname(file), basename(file), 'file'))

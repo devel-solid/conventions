@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
-import { parseMarkdown } from '../../../helpers/markdown.mjs';
-import { render } from '../../helpers/operations.mjs';
+import { parseMarkdown } from '../../../cli/helpers/markdown.mjs';
+import { render } from '../../cli/helpers/operations.mjs';
 
 test('writing cases include complete originals and discoverable corrections', () => {
   const cases = 'src/templates/skills/conventions-write/references/cases';

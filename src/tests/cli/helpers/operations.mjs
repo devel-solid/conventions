@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { DISTRIBUTED_SUPPORT, PRODUCT_SKILLS } from '../../helpers/product.mjs';
-import { execute } from '../../helpers/runtime.mjs';
-import { render as renderIndex } from '../../commands/sync.mjs';
-import { validateConventions } from '../../commands/validate.mjs';
+import {
+  DISTRIBUTED_SUPPORT,
+  PRODUCT_SKILLS,
+} from '../../../cli/helpers/product.mjs';
+import { execute } from '../../../cli/helpers/runtime.mjs';
+import { render as renderIndex } from '../../../cli/commands/sync.mjs';
+import { validateConventions } from '../../../cli/commands/validate.mjs';
+
 export const render = (conventions) =>
   renderIndex(validateConventions(conventions));
 export const bytes = (text) => new TextEncoder().encode(text);
@@ -74,6 +78,7 @@ export async function run(
     assert.equal(fs.writes.length, before);
   return result;
 }
+
 export async function blocked(fs, command, code, options) {
   const {
     diagnostics: [error],
@@ -81,6 +86,7 @@ export async function blocked(fs, command, code, options) {
   if (code) assert.equal(error.code, code);
   return error;
 }
+
 export function assertFiles(fs, files) {
   for (const [path, value] of Object.entries(files))
     assert.deepEqual(
@@ -89,6 +95,7 @@ export function assertFiles(fs, files) {
       path,
     );
 }
+
 export const preview = { dryRun: true };
 export const check = { check: true };
 export const validationModes = [
@@ -97,3 +104,23 @@ export const validationModes = [
   ['sync', check],
   ['sync'],
 ];
+
+export const defaultRules = {
+  path: 'conventions/rules/conventions/conventions-cli.md',
+  template: resources.conventions['conventions-cli.md'],
+  usage: 'conventions/rules/conventions/conventions-usage.md',
+  usageTemplate: resources.conventions['conventions-usage.md'],
+};
+
+export const codes = (result) => result.diagnostics.map((item) => item.code);
+
+export function reviewFixture() {
+  const path = 'conventions/rules/testing/test-focus.md';
+  const body = '\n# Test focus\n\nTest one observable behavior at a time.\n';
+  const hash = '0123456789abcdef'.repeat(4);
+  const document = (metadata = '') =>
+    `---\ntrigger:\n  - Read when defining test cases.\n${metadata}---\n${body}`;
+  const marked = document(`reviewedHash: '${hash}'\n`);
+  const identity = 'defaultConvention: conventions-cli\n';
+  return { path, hash, document, marked, identity };
+}

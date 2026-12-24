@@ -1,1 +1,1 @@
-export { validateInputs } from '../../../../../commands/validate.mjs';
+export { validateInputs } from '../../../../../cli/commands/validate.mjs';

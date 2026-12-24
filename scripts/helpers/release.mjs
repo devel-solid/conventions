@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import { verifyAnnotation } from './tags.mjs';
 import assert from 'node:assert/strict';
-import { PACKAGE_NAME } from '../../src/helpers/product.mjs';
+import { PACKAGE_NAME } from '../../src/cli/helpers/product.mjs';
 
 export function components(version) {
   assert.match(

@@ -4,8 +4,11 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
+const manifest = import.meta.url.endsWith('/cli.mjs')
+  ? '../../package.json'
+  : '../package.json';
 const { version } = JSON.parse(
-  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+  readFileSync(new URL(manifest, import.meta.url), 'utf8'),
 );
 
 export function helpText(packageVersion = version) {

@@ -9,4 +9,4 @@ if (lstatSync('dist', { throwIfNoEntry: false })?.isSymbolicLink())
 rmSync('dist', { recursive: true, force: true });
 const root = process.cwd();
 await packageAssets(root, prepareResources(root));
-copyFileSync('src/cli.mjs', 'dist/cli.js');
+copyFileSync('src/cli/cli.mjs', 'dist/cli.js');

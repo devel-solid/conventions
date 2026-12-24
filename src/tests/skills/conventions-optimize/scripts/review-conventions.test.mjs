@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { join } from 'node:path';
-import { validateInputs } from '../../../commands/validate.mjs';
-import { memory } from '../../helpers/memory.mjs';
+import { validateInputs } from '../../../../cli/commands/validate.mjs';
+import { memory } from '../../../cli/helpers/memory.mjs';
 import {
   reviewHash,
   REVIEW_POLICY_VERSION,
   run,
   selectConventions,
-} from '../../../templates/skills/conventions-optimize/scripts/review-conventions.mjs';
-import { frontmatter, normalizeText } from '../../../helpers/markdown.mjs';
+} from '../../../../templates/skills/conventions-optimize/scripts/review-conventions.mjs';
+import {
+  frontmatter,
+  normalizeText,
+} from '../../../../cli/helpers/markdown.mjs';
 
 const path = 'conventions/rules/testing/test-focus.md';
 const second = 'conventions/rules/unit/unit-tests.md';

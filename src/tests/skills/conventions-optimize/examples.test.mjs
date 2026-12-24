@@ -1,9 +1,9 @@
-import { validateConvention } from '../../../commands/validate.mjs';
-import { memory } from '../../helpers/memory.mjs';
+import { validateConvention } from '../../../cli/commands/validate.mjs';
+import { memory } from '../../cli/helpers/memory.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { frontmatter, parseMarkdown } from '../../../helpers/markdown.mjs';
+import { frontmatter, parseMarkdown } from '../../../cli/helpers/markdown.mjs';
 import {
   reviewHash,
   selectConventions,

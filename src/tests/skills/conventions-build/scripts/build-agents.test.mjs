@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { run } from '../../../templates/skills/conventions-build/scripts/build-agents.mjs';
-import { memory } from '../../helpers/memory.mjs';
-import { convention, render } from '../../helpers/operations.mjs';
+import { run } from '../../../../templates/skills/conventions-build/scripts/build-agents.mjs';
+import { memory } from '../../../cli/helpers/memory.mjs';
+import { convention, render } from '../../../cli/helpers/operations.mjs';
 
 test('sync indexes a rule at its current topic after a move', async () => {
   const oldPath = 'conventions/rules/git/commits.md';

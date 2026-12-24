@@ -4,18 +4,18 @@ import {
   RUNTIME,
   NOTICES,
   TEST_PATH,
-} from '../../src/helpers/product.mjs';
+} from '../../src/cli/helpers/product.mjs';
 import * as fs from 'node:fs';
 import { dirname, resolve } from 'node:path/posix';
-import { disk, inspect } from '../../src/helpers/io.mjs';
+import { disk, inspect } from '../../src/cli/helpers/io.mjs';
 import { build } from 'esbuild';
 import { stringify } from 'yaml';
-import { validPackageVersion } from '../../src/helpers/resources.mjs';
+import { validPackageVersion } from '../../src/cli/helpers/resources.mjs';
 import {
   readPackageResources,
   validateProductResources,
-} from '../../src/commands/install.mjs';
-import { containedPath } from '../../src/helpers/paths.mjs';
+} from '../../src/cli/commands/install.mjs';
+import { containedPath } from '../../src/cli/helpers/paths.mjs';
 
 export function prepareResources(
   root,

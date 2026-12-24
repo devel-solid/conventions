@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolve } from 'node:path';
-import { memory } from '../../../src/tests/helpers/memory.mjs';
+import { memory } from '../../../src/tests/cli/helpers/memory.mjs';
 import { validate } from '../../helpers/candidate.mjs';
 import { completeArchive, tar } from '../archive.mjs';
 

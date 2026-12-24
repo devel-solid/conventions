@@ -7,7 +7,7 @@ import {
   mkdirSync,
 } from 'node:fs';
 import { test } from 'node:test';
-import { fixture } from '../../fixture.mjs';
+import { fixture } from './fixture.mjs';
 
 test('silent dispatch preserves arguments, input, environment, async output and status', (t) => {
   const { run, write } = fixture(t);

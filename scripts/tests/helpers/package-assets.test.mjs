@@ -2,18 +2,18 @@ import {
   NOTICES,
   DISTRIBUTED_SUPPORT,
   PRODUCT_SKILLS,
-} from '../../../src/helpers/product.mjs';
+} from '../../../src/cli/helpers/product.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   packageAssets,
   prepareResources,
 } from '../../helpers/package-assets.mjs';
-import { frontmatter } from '../../../src/helpers/markdown.mjs';
-import { execute } from '../../../src/helpers/runtime.mjs';
-import { memory } from '../../../src/tests/helpers/memory.mjs';
-import { resources as fixtures } from '../../../src/tests/helpers/operations.mjs';
-import { validateProductResources } from '../../../src/commands/install.mjs';
+import { frontmatter } from '../../../src/cli/helpers/markdown.mjs';
+import { execute } from '../../../src/cli/helpers/runtime.mjs';
+import { memory } from '../../../src/tests/cli/helpers/memory.mjs';
+import { resources as fixtures } from '../../../src/tests/cli/helpers/operations.mjs';
+import { validateProductResources } from '../../../src/cli/commands/install.mjs';
 
 const pkg = { name: '@devel-solid/conventions', version: '0.6.0' };
 const template = 'src/templates/conventions/conventions-cli.md';
@@ -98,7 +98,7 @@ test('bundling rejects tests and imports from other templates in production code
     ],
   ]) {
     const inputs = {
-      'src/helpers/shared.mjs': { imports: [{ path: file }] },
+      'src/cli/helpers/shared.mjs': { imports: [{ path: file }] },
       [file]: { imports },
     };
     await assert.rejects(
