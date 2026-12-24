@@ -12,7 +12,6 @@ const commands = {
     'check-merge': () => import('../commands/publish/check-merge.mjs'),
     'check-version': () => import('../commands/publish/check-version.mjs'),
     cleanup: () => import('../commands/publish/cleanup.mjs'),
-    host: () => import('../commands/publish/host.mjs'),
     prepare: () => import('../commands/publish/prepare.mjs'),
     start: () => import('../commands/publish/start.mjs'),
     verify: () => import('../commands/publish/verify.mjs'),

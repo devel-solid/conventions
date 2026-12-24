@@ -205,12 +205,6 @@ File: `conventions/rules/delivery/git-operations.md`
 - Read when implementing tooling that inspects Git repositories or publishes repository changes.
 - Read when deciding whether an operation needs native Git, authentication, or an injected Git adapter.
 
-### Global CLI update
-
-File: `conventions/rules/delivery/global-cli-update.md`
-
-- Read when updating the global CLI after publication.
-
 ### Publication workflow evidence
 
 File: `conventions/rules/delivery/publication-workflow-evidence.md`

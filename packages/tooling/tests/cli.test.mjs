@@ -47,6 +47,7 @@ test('invalid selectors fail before any command is loaded', (t) => {
     ['git', 'pre-push'],
     ['ci', 'check-merge'],
     ['publish', 'chek-merge'],
+    ['publish', 'host'],
     ['ci', '../publish/start'],
     ['constructor', 'toString'],
     ['publish', '--help', 'extra'],

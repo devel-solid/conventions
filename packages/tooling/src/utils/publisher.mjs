@@ -8,7 +8,6 @@ const origin = 'git@github.com:' + repo + '.git';
 const sha = /^[0-9a-f]{40}$/u;
 
 function tools() {
-  const path = process.env.CONVENTIONS_HOST_PATH;
   function command(program, args, options = {}) {
     const result = spawnSync(program, args, {
       encoding: 'utf8',
@@ -46,12 +45,6 @@ function tools() {
     runFields: 'databaseId,attempt,headSha,conclusion,status,url',
     prFields:
       'number,baseRefName,headRefName,headRefOid,baseRefOid,state,isCrossRepository,mergeCommit,url',
-    host: {
-      path,
-      pnpm: (args, path) => command('pnpm', args, { env: { PATH: path } }),
-      version: () =>
-        command('conventions', ['--version'], { env: { PATH: path } }),
-    },
     git: (args) => command('git', args),
     gh,
     ghJson,
@@ -87,10 +80,6 @@ export function requireCheckout(io) {
 export async function report(args, action) {
   try {
     const result = await action(args, tools());
-    if (result.host?.status === 'failed')
-      throw new Error(
-        JSON.stringify({ ...result, resume: 'Retry local CLI update only' }),
-      );
     console.log(JSON.stringify(result));
   } catch (error) {
     console.error(

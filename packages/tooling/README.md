@@ -39,4 +39,4 @@ PR validation runs `pnpm exec tooling ci version` before checks and build. Then 
 
 Publication runs `pnpm exec tooling ci plan` to select the approved artifact. The publishing job uses the same group for `prepare`, `upload`, `verify` and `confirm`. It reuses the inspected archive without rebuilding it.
 
-The local publishing procedure starts with `pnpm exec tooling publish start`. Use `pnpm --silent exec` when consuming JSON and keep the original host PATH for global CLI verification.
+The local publishing procedure starts with `pnpm exec tooling publish start`. Use `pnpm --silent exec` when consuming JSON. Use `tooling publish verify` to confirm delivery or `tooling publish cleanup` to verify delivery and clean up an owned branch. Both leave installed CLI versions untouched.
