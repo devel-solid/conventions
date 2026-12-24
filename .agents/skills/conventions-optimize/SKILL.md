@@ -64,7 +64,7 @@ Record a receipt only after the review of that exact surviving version is comple
 
 Select again after changes and review the final targets. Use `record` for completed reviews and `invalidate` for unresolved reopened receipts. Neither updates the index. A review normally includes these metadata operations. Explicit no-write requests prohibit them. Report any still-current receipt left in place.
 
-Feed each command a JSON array on standard input with one or more objects containing `path` and `expectedHash` from selection. Use `--dry-run` for a preview. A stale input or policy blocks the batch. Review changes before updating expectations.
+Feed each command a JSON array on standard input with one or more objects containing `path` and `expectedHash`. For each selected item, send `{ "path": item.path, "expectedHash": item.hash }` using the exact path and hash from the same selection result. Use `--dry-run` for a preview. A stale input or policy blocks the batch. Review changes before updating expectations.
 
 ```sh
 node <this-skill>/scripts/review-conventions.mjs record --repo-root <root> --json
