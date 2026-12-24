@@ -20,6 +20,6 @@ Setup checks prerequisites, installs development dependencies from the frozen lo
 
 Keep installation explicit. Limit dependency verification overrides to checkout setup, pinned tool verification and push classification. Restore normal verification before running the shared checks.
 
-Each CI job uses the shared setup action to verify the pinned tools and then run `pnpm ci --prod=false --ignore-scripts`. Scope the verification override to the tool check alone. Install from the frozen lockfile before invoking any CI binary, including version validation and publication planning.
+Each CI job uses the shared setup action to verify the pinned tools through the filtered `dev:verify-tools` script and then run `pnpm ci --prod=false --ignore-scripts`. Scope the verification override to the tool check alone. Run `pnpm exec tooling ci <operation>` only after this frozen install. Even version validation and publication planning need the installed executable.
 
 For example, deleting a remote branch needs no installed tests. A push that also updates a branch requires the full check. Stale dependencies block that push until explicit setup restores them. Installing during a push would change the checkout under review.

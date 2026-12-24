@@ -1,7 +1,8 @@
 ---
 trigger:
   - Read when choosing between a package maintenance task and a command offered to callers.
-  - Read when naming a tooling binary or checking which packages provide a recursive task.
+  - Read when exposing, naming or verifying tooling subcommands.
+  - Read when checking which packages provide a recursive task.
   - Read when initializing a command or resolving paths relative to the invoking checkout.
   - Read when calling repository operations from the root, local skills, hooks, workflows or composite actions.
   - Read when deciding whether a command must run before dependencies are installed.
@@ -14,18 +15,18 @@ Let each package define its own tasks and map each executable to its implementat
 
 Keep maintenance tasks in the package that owns the resources. For example, the CLI owns `build.mjs`, `check.mjs` and `inspect.mjs`. Skills and default conventions each own a `check.mjs`. Moving those checks into tooling would couple it to private resource layouts. A task that runs `node --check` directly, as in tooling and utils, needs no script file.
 
-Expose product commands such as `install` and `doctor` through the CLI. Expose installed repository operations through the tooling package's `bin`. Name each binary `tooling-<group>-<operation>` in lowercase with hyphens. Put the verb before its object in compound operations, as in `tooling-publish-check-merge` and `tooling-publish-check-version`. Keep the public CLI name `conventions` separate from repository tooling.
+Expose product commands such as `install` and `doctor` through `conventions`. Give the private tooling package one installed executable. Use `tooling <group> <operation> [arguments...]` with lowercase names and hyphens within compound names. Put the verb before its object, as in `tooling publish check-merge`. Migrate callers together when renaming a command and retire the old name.
 
-Keep executable entry points separate from importable operations. For example, `tooling-repository-check` maps to `src/commands/repository/check.mjs`. It imports `checkModules` from `../../utils/modules.mjs`.
+Define the available pairs once inside tooling. Use that definition for dispatch, general and group help and repository checks. Load only the selected operation and call it explicitly. Importing a module must leave its operation inactive. For example, `tooling ci --help` must list operations without reading a workflow event or looking for credentials.
 
-Keep root scripts for workspace operations. Avoid aliases that simply forward to one executable or package task. Root scripts can call installed binaries directly, as in `tooling-repository-check`. Use `pnpm exec` for standalone calls. Check both forms against the binaries exposed by declared dependencies. Consumers must never depend on a command's implementation path.
+Keep root scripts for workspace operations. Avoid aliases that simply forward to one executable or package task. Root scripts can call installed binaries directly, as in `tooling repository check`. Use `pnpm exec` for standalone calls. For example, CI runs `pnpm exec tooling ci plan` from the workspace root after installing dependencies. Consumers must never depend on a command's implementation path.
 
-Expose every CI command as a tooling binary. For example, run `pnpm exec tooling-ci-plan` from the workspace root after installing dependencies.
+Check both forms against executables exposed by declared dependencies. Keep the tooling group and operation literal so checks can verify the pair before execution. For example, `prepare` exists in both `ci` and `publish`. Checking the operation alone could also admit it under `repository`, where it does not exist.
 
 Reserve filtered tooling scripts for checkout setup, tool verification and push classification. Map `dev:setup`, `dev:verify-tools` and `git:pre-push` to checkout commands that work before installation. Select the exact package with `--filter @devel-solid/conventions-tooling --fail-if-no-match`. Use the invocation directory for checkout operations and pnpm's workspace-root option for root tasks.
 
 Initialize each command explicitly in its entry point. For example, filtered scripts start in the tooling package. Call `initializeCheckout` before reading checkout-relative files. Changing directories on import would also move callers that only need to inspect the module.
 
-Preserve arguments, environment, stdin, machine-readable stdout and diagnostics on stderr. Use silent execution when parsing JSON. Filtered pnpm commands report success or failure. Use the installed executable when a caller needs a specific exit code.
+Forward the arguments after the group and operation unchanged. Preserve the working directory, environment, stdin, machine-readable stdout, diagnostics on stderr and operation exit status. Use silent execution when parsing JSON. Filtered pnpm commands report success or failure. Use the installed executable when a caller needs a specific exit code.
 
 Keep repository-only skills, hooks and workflows focused on instructions, provisioning, permissions and forwarding inputs and outputs. Check the local publisher's commands and exclude unrelated third-party skills. Verify the command interfaces with `pnpm check`.

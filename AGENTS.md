@@ -47,7 +47,8 @@ File: `conventions/rules/architecture/product-boundaries.md`
 File: `conventions/rules/architecture/script-boundaries.md`
 
 - Read when choosing between a package maintenance task and a command offered to callers.
-- Read when naming a tooling binary or checking which packages provide a recursive task.
+- Read when exposing, naming or verifying tooling subcommands.
+- Read when checking which packages provide a recursive task.
 - Read when initializing a command or resolving paths relative to the invoking checkout.
 - Read when calling repository operations from the root, local skills, hooks, workflows or composite actions.
 - Read when deciding whether a command must run before dependencies are installed.

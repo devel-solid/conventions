@@ -12,7 +12,7 @@ reviewedHash: '3ee15c7a2ab6121af42d8464262fa324a656130a37737358db252b81e8828ecf'
 
 Use a private pnpm workspace root and a single lockfile. Give each package under `packages/*` its own manifest, version, README and sibling `src/` and `tests/` directories. Keep JavaScript ESM runnable from source on the supported Node.js lines. Markdown examples may use other languages.
 
-Choose entry points by role. Build the CLI from `src/cli.mjs` to `dist/cli.js`. Declare explicit library exports in the manifest, with `src/index.mjs` as the main entry for skills, default conventions and utils. Tooling exposes commands directly and needs no index.
+Choose entry points by role. Build the public `conventions` executable from `packages/cli/src/cli.mjs` to `dist/cli.js` in the CLI package. Map the private `tooling` executable to `./src/cli.mjs` in `packages/tooling/package.json`. It runs from source and needs no library index. Declare explicit library exports in the manifest, with `src/index.mjs` as the main entry for skills, default conventions and utils.
 
 Create source directories only for roles the package has. Place maintenance executables in `src/scripts/`, commands in `src/commands/` and package-local utilities in `src/utils/`. Tooling groups commands by operation area in `src/commands/<group>/<operation>.mjs`. The shared utility library keeps its modules directly under `packages/utils/src/` to avoid repeating the package's role.
 
