@@ -49,12 +49,12 @@ Run `conventions doctor` from the project root for a read-only check. For CI, po
 conventions doctor --repo-root . --json
 ```
 
-| Exit | Meaning                   | Examples                                                                                                                                     |
-| ---- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | Healthy                   | Current skills, valid conventions, defaults present and index current                                                                        |
-| 1    | Warning                   | Outdated skill version, missing default, absent, stale or protected index, or product registration in `skills-lock.json`                     |
-| 2    | Invalid input or conflict | Missing skill, invalid convention, duplicate identity, occupied default destination, malformed lockfile, ownership conflict or invalid flags |
-| 3    | Operational failure       | A read or write could not complete                                                                                                           |
+| Exit | Meaning                   | Examples                                                                                                                                                   |
+| ---- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Healthy                   | Current skills, valid conventions, defaults present and index current                                                                                      |
+| 1    | Warning                   | Outdated skill version, missing default, absent, stale or protected index, or product registration in `skills-lock.json`                                   |
+| 2    | Invalid input or conflict | Missing or incomplete skill, invalid convention, duplicate identity, occupied default destination, malformed lockfile, ownership conflict or invalid flags |
+| 3    | Operational failure       | A read or write could not complete                                                                                                                         |
 
 The highest applicable status wins. A lockfile containing only unrelated skills is fine. A successful `install` exits 0 even when its final health check reports findings. Invalid usage or blocking conflicts return 2 and operational failures return 3.
 
@@ -69,7 +69,7 @@ conventions doctor --fix --dry-run
 conventions doctor --fix
 ```
 
-The preview shows current findings, pending effects and projected health without writing files. JSON previews separate `initialDiagnostics` from projected `diagnostics`. Repair uses the built-in installer for missing or outdated skills, restores absent defaults and synchronizes the index when safe. It checks the result on disk and returns the remaining health status.
+The preview shows current findings, pending effects and projected health without writing files. JSON previews separate `initialDiagnostics` from projected `diagnostics`. Repair uses the built-in installer for missing, incomplete or outdated skills, restores absent defaults and synchronizes the index when safe. It checks the result on disk and returns the remaining health status.
 
 For example, if only the usage rule is missing, repair restores the CLI package's complete template at `conventions/rules/conventions/conventions-usage.md` and preserves the CLI rule, even if customized or moved. If the destination is occupied or any topic already uses the filename for another rule, repair reports the conflict and leaves that file intact. Recover deleted customizations from version control or a backup.
 
@@ -77,12 +77,9 @@ Resolve invalid conventions, duplicate identifiers, occupied destinations, prote
 
 ## Offline agent workflow
 
-From the project root, use Node.js to validate conventions and check index freshness without writing files.
+Ask your agent to use `conventions-build` offline with Node.js and the project files. Choose the check that matches your goal.
 
-```sh
-build=.agents/skills/conventions-build/scripts/build-agents.mjs
-node "$build" validate --repo-root . --json
-node "$build" sync --repo-root . --check --json
-```
+- **Validate conventions only.** This works even with a handwritten or foreign `AGENTS.md`.
+- **Check index freshness.** This also validates the conventions. Exit code `1` indicates drift. A protected index prevents synchronization and returns `2`.
 
-Exit code `1` means the index is stale. Replace `--check` with `--dry-run` to preview changes or omit it to update the index.
+Both checks leave files unchanged. Ask for a preview to see pending changes or request synchronization to apply them. Build never restores missing defaults.
