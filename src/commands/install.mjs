@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path/posix';
 import {
   PACKAGE_NAME,
   CONVENTION_ROOT,
+  DEFAULT_CONVENTION_ROOT,
   DEFAULT_CONVENTIONS,
   PRODUCT_SKILLS,
   DISTRIBUTED_SUPPORT,
@@ -232,7 +233,7 @@ export function validateDefaultTemplates(conventions) {
       'conventions',
     );
   const inputs = files.map((file) => {
-    const path = CONVENTION_ROOT + '/' + file;
+    const path = DEFAULT_CONVENTION_ROOT + '/' + file;
     if (
       !Object.hasOwn(conventions, file) ||
       !(conventions[file] instanceof Uint8Array)
@@ -248,7 +249,8 @@ export function validateDefaultTemplates(conventions) {
   for (const { path, defaultConvention } of validateConventions(inputs))
     if (
       !Object.hasOwn(DEFAULT_CONVENTIONS, defaultConvention) ||
-      path !== CONVENTION_ROOT + '/' + DEFAULT_CONVENTIONS[defaultConvention]
+      path !==
+        DEFAULT_CONVENTION_ROOT + '/' + DEFAULT_CONVENTIONS[defaultConvention]
     )
       throw new EngineError(
         'PACKAGE_RESOURCE',

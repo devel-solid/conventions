@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 export const BINARY = 'conventions';
 export const PACKAGE_NAME = '@devel-solid/conventions';
-export const CONVENTION_ROOT = '.conventions';
+export const CONVENTION_ROOT = 'conventions/rules';
+export const DEFAULT_CONVENTION_ROOT = CONVENTION_ROOT + '/conventions';
 export const DEFAULT_CONVENTIONS = {
   'conventions-cli': 'conventions-cli.md',
 };

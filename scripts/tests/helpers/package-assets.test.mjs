@@ -283,7 +283,8 @@ test('install rejects missing transitive support before any project writes', asy
 
   const existing = {
     'AGENTS.md': '# Existing instructions\r\n',
-    '.conventions/draft.md': '# Invalid authored draft preserved\n',
+    'conventions/rules/testing/draft.md':
+      '# Invalid authored draft preserved\n',
   };
   const state = memory({
     ...existing,
@@ -301,9 +302,9 @@ test('install rejects missing transitive support before any project writes', asy
 
 test('installation requires the refactoring filter and preserves existing convention review receipts', async () => {
   const resources = productResources();
-  const path = '.conventions/test-focus.md';
+  const path = 'conventions/rules/testing/test-focus.md';
   const authored = `---\r\ntrigger:\r\n  - Read when defining tests.\r\nreviewedHash: '${'a'.repeat(64)}'\r\n---\r\n# Test focus\r\n\r\nOne behavior per test.\r\n`;
-  const legacyPath = '.conventions/legacy-focus.md';
+  const legacyPath = 'conventions/rules/testing/legacy-focus.md';
   const legacy = authored
     .replace('trigger:\r\n  - ', 'trigger: ')
     .replace('# Test focus', '# Legacy focus');

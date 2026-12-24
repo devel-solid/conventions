@@ -6,7 +6,6 @@ import { parseArgs } from 'node:util';
 import { loadRuntime } from '../../../../helpers/load-runtime.mjs';
 const {
   parseDocument,
-  CONVENTION_ROOT,
   EngineError,
   assertProjectTarget,
   checkRoot,
@@ -18,6 +17,7 @@ const {
   decode,
   frontmatter,
   normalizeText,
+  validConventionPath,
   validateConventions,
   validateInputs,
 } = await loadRuntime(import.meta.url);
@@ -31,10 +31,10 @@ function conventionPath(value) {
   if (typeof value !== 'string')
     throw new EngineError('USAGE', 'Provide a relative convention path.');
   const path = relativePath(value);
-  if (!path.startsWith(`${CONVENTION_ROOT}/`) || !path.endsWith('.md'))
+  if (!validConventionPath(path))
     throw new EngineError(
       'REVIEW_PATH',
-      'Select a Markdown convention inside the project convention directory.',
+      'Select a convention at conventions/rules/<topic>/<unique-name>.md.',
       2,
       path,
     );
@@ -346,16 +346,20 @@ function changeReview(
         throw usage('Provide the expectedHash from selection.', path);
       return { path, expectedHash: item.expectedHash };
     });
+    targets.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
     uniquePaths(targets.map((t) => t.path));
-    const effects = [];
-    for (const target of targets.sort((a, b) =>
-      a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
-    )) {
+    const inputs = targets.map((target) => {
       path = target.path;
       const previous = read(io, root, path);
-      const item = reviewInput(previous, path);
+      return { path, previous, text: inputText(previous, path) };
+    });
+    const validated = validateConventions(inputs);
+    const effects = [];
+    for (const [index, item] of validated.entries()) {
+      path = item.path;
+      const { previous } = inputs[index];
       const hash = fingerprint(item);
-      if (hash !== target.expectedHash)
+      if (hash !== targets[index].expectedHash)
         throw new EngineError(
           'STALE_REVIEW',
           'Content, location or policy changed. Review the current input before updating its receipt.',

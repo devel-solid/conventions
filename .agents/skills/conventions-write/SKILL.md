@@ -38,7 +38,9 @@ Use exactly one H1 outside examples. Derive its `.md` basename from the H1: norm
 
 Read the entire agreement before writing its trigger. Give each distinct reason to consult it a precise list item. A single item may suffice. Check coverage even when converting an old trigger to a list. For an example of narrowing discovery while preserving the body, see [the shortcut case](references/cases/16-imprecise-trigger.md).
 
-Keep existing receipts unchanged during ordinary edits. Only conventions-optimize manages review state. New conventions start without a receipt. Write directly under `.conventions/`. Include necessary reference repairs when an authorized title change changes the filename.
+Write to `conventions/rules/<topic>/<unique-name>.md`. Choose exactly one topic directory that fits the project. Check the title-derived filename across all topics before creating or renaming a rule. For example, if `api/errors.md` exists, a second `ui/errors.md` would collide. Choose a distinct title such as "UI errors" and use `ui/ui-errors.md`.
+
+Keep existing receipts unchanged during ordinary edits. Only conventions-optimize manages review state. New conventions start without a receipt. Include necessary reference repairs when an authorized title change changes the filename.
 
 ## Finish
 

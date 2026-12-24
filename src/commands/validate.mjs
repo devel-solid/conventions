@@ -1,3 +1,4 @@
+import { basename, dirname } from 'node:path/posix';
 import { EngineError, portableKey, uniquePaths } from '../helpers/paths.mjs';
 import { CONVENTION_ROOT } from '../helpers/product.mjs';
 import { disk, read, walk } from '../helpers/io.mjs';
@@ -39,23 +40,26 @@ function structure(text, path) {
   }
   return { title: inlineText(headings[0]).trim(), tree };
 }
+export function validConventionPath(path) {
+  return dirname(dirname(path)) === CONVENTION_ROOT && path.endsWith('.md');
+}
 export function validateConventionFilename(title, path) {
-  const basename = title
+  const stem = title
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-|-$/gu, '')
     .normalize('NFC');
-  if (!basename)
+  if (!stem)
     throw new EngineError(
       'SOURCE_FILENAME',
       `${path}: H1 ${JSON.stringify(title)} cannot form a filename. Use a title containing letters or numbers.`,
       2,
       path,
     );
-  const expected = `${basename}.md`;
-  if (path.slice(path.lastIndexOf('/') + 1) !== expected)
+  const expected = `${stem}.md`;
+  if (basename(path) !== expected)
     throw new EngineError(
       'SOURCE_FILENAME',
       `${path}: Expected filename ${expected} for H1 ${JSON.stringify(title)}.`,
@@ -173,6 +177,8 @@ export function validateConventions(conventions) {
 }
 function validateCollection(paths, load, collectErrors = false) {
   uniquePaths(paths);
+  const filenameKey = (path) => portableKey(basename(path));
+  const filenames = Map.groupBy(paths, filenameKey);
   const opts = {
     kind: 'convention',
     conventions: new Set(paths.map(portableKey)),
@@ -181,6 +187,21 @@ function validateCollection(paths, load, collectErrors = false) {
     let header;
     try {
       header = frontmatter(load(path, index), path);
+      const matches = filenames.get(filenameKey(path));
+      if (matches.length > 1)
+        throw new EngineError(
+          'DUPLICATE_CONVENTION_FILENAME',
+          `Convention filenames must be unique across topics. Check ${matches.join(', ')}.`,
+          2,
+          path,
+        );
+      if (!validConventionPath(path))
+        throw new EngineError(
+          'SOURCE_PATH',
+          `${path}: Expected ${CONVENTION_ROOT}/<topic>/<name>.md with exactly one topic directory.`,
+          2,
+          path,
+        );
       const { tree, triggers, ...parsed } = parseConvention(header, path);
       validateConventionFilename(parsed.title, path);
       validateResourceLinks(tree, path, opts);
@@ -226,7 +247,7 @@ function byPortablePath(a, b) {
 export function validateInputs(root, io = disk, { collectErrors } = {}) {
   // Selection uses raw path order. Validation uses portable index order.
   const paths = walk(io, root, CONVENTION_ROOT)
-    .filter((path) => path.endsWith('.md'))
+    .filter((path) => portableKey(path).endsWith('.md'))
     .sort(collectErrors ? undefined : byPortablePath);
   return validateCollection(
     paths,

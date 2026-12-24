@@ -11,7 +11,7 @@ import {
 } from '../helpers/operations.mjs';
 import { INDEX_HEADER } from '../../commands/sync.mjs';
 
-const path = '.conventions/conventions-cli.md';
+const path = 'conventions/rules/conventions/conventions-cli.md';
 const template = resources.conventions['conventions-cli.md'];
 const entry = '.agents/skills/conventions-build/SKILL.md';
 const lock = 'skills-lock.json';
@@ -21,7 +21,7 @@ const translated = convention('Manutenção', 'Leia antes de atualizar.').replac
   'trigger:',
   'defaultConvention: conventions-cli\ntrigger:',
 );
-const moved = '.conventions/time/manutencao.md';
+const moved = 'conventions/rules/time/manutencao.md';
 const remove = (fs, file) => fs.nodes.delete(join(fs.root, file));
 
 async function installed(files = {}) {
@@ -32,7 +32,7 @@ async function installed(files = {}) {
 }
 
 test('first install previews its complete index, then exposes the default to agents without a second sync', async () => {
-  const fs = memory({ '.conventions/testing.md': convention() });
+  const fs = memory({ 'conventions/rules/testing/testing.md': convention() });
   const plan = await run(fs, 'install', preview);
   assert.deepEqual(plan.health, { exitCode: 0, projected: true });
   assert.deepEqual(plan.diagnostics, []);
@@ -181,7 +181,13 @@ test('occupied paths, duplicate claims and invalid agreements cannot authorize a
   for (const [files, code] of [
     [{ [path]: convention('Conventions CLI') }, 'DEFAULT_CONFLICT'],
     [
-      { [moved]: translated, '.conventions/manutencao.md': translated },
+      {
+        [moved]: translated,
+        'conventions/rules/other/backup.md': translated.replace(
+          '# Manutenção',
+          '# Backup',
+        ),
+      },
       'DUPLICATE_DEFAULT_CONVENTION',
     ],
     [{ [moved]: translated.replace('trigger:', 'wrong:') }, 'FIELDS'],
@@ -217,7 +223,7 @@ test('repair refreshes only affected skills and reports unresolved findings afte
     [edited]: 'Local note in an otherwise current skill',
     [lock]: '{"skills":{"conventions-write":{}}}',
     'AGENTS.md': '# Handwritten',
-    '.conventions/invalid.md': '# Draft',
+    'conventions/rules/testing/invalid.md': '# Draft',
   };
   for (const [file, contents] of Object.entries(protectedFiles))
     fs.put(file, contents);

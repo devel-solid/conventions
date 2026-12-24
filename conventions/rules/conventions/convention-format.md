@@ -8,9 +8,11 @@ reviewedHash: '939562b7eafd61b7a606b034c3c898c01810dc5a0f381883feaca6ab90ebe105'
 
 # Convention format
 
-Write final conventions in `.conventions/**/*.md`. Use English here. Other projects choose their language. Follow leading YAML frontmatter with one H1 matching the `.md` filename and a self-contained body. Headings in fenced examples count as literal data.
+Write every convention, including each default, at `conventions/rules/<topic>/<unique-name>.md`. Choose exactly one project-defined topic directory. The title determines the filename, which must be unique across all topics. For example, if `api/errors.md` exists, naming a second rule `ui/errors.md` would cause a conflict. A rule titled “UI errors” can use `ui/ui-errors.md`.
 
-For example, `fixture-independence.md` contains the title `Fixture independence`, the full agreement and its example. A direction to “see the clock convention” leaves the rule incomplete. Never link to, depend on or route procedures through other conventions or skills.
+Use English here. Other projects choose their language. Follow leading YAML frontmatter with one H1 matching the `.md` filename and a self-contained body. Headings in fenced examples count as literal data.
+
+For example, `fixture-independence.md` contains the title `Fixture independence`, the full agreement and its example. A direction to “see the clock convention” leaves the rule incomplete. A rule about tool selection can name a skill by identity. Keep the decision self-contained and avoid links to other conventions or skills and dependencies on their procedures.
 
 The only required YAML field is `trigger`, a list of one or more nonempty strings. Reassess which tasks need the rule on every review. Give distinct conditions precise items in their intended order, as in this fixture example.
 

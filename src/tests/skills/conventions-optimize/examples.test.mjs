@@ -21,7 +21,7 @@ const examples = parseMarkdown(text)
   .map((node) => node.value + '\n');
 
 test('the complete before/after review example carries the real matching fingerprint', () => {
-  const path = '.conventions/fixture-independence.md';
+  const path = 'conventions/rules/testing/fixture-independence.md';
   const [before, after] = examples;
   const receipt = frontmatter(after, path).fields;
   assert.equal(reviewHash(before, path), reviewHash(after, path));
@@ -31,8 +31,11 @@ test('the complete before/after review example carries the real matching fingerp
 
 test('worked documentation receipts match their exact example path and content', () => {
   const paths = new Map([
-    ['Fixture independence', '.conventions/fixture-independence.md'],
-    ['Job retries', '.conventions/job-retries.md'],
+    [
+      'Fixture independence',
+      'conventions/rules/testing/fixture-independence.md',
+    ],
+    ['Job retries', 'conventions/rules/jobs/job-retries.md'],
   ]);
   const fixtures = {};
   for (const text of examples) {

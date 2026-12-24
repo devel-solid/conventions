@@ -17,7 +17,7 @@ Use the source H1 as an H3, a `File:` line with the root-relative path in inline
 ```markdown
 ### Fixture independence
 
-File: `.conventions/fixture-independence.md`
+File: `conventions/rules/testing/fixture-independence.md`
 
 - Read when creating or changing test fixture factories.
 - Read when diagnosing state shared between fixture results.

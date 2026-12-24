@@ -46,7 +46,7 @@ async function refresh(fs, protectedFiles = {}) {
   return changes;
 }
 test('legacy scalar triggers explain conversion and leave authored input unchanged', async () => {
-  const path = '.conventions/testing.md';
+  const path = 'conventions/rules/testing/testing.md';
   const source = '---\ntrigger: Read when testing.\n---\n# Testing\n';
   const state = memory({ [path]: source });
   for (const [cmd, opt] of validationModes) {
@@ -56,11 +56,13 @@ test('legacy scalar triggers explain conversion and leave authored input unchang
   }
 });
 test('Unix paths preserve literal components during discovery and rendering', async () => {
-  const paths = ['reports:daily', 'releases.', 'a/b', 'a\\b'].map(
-    (dir) => '.conventions/' + dir + '/testing.md',
+  const paths = ['reports:daily', 'releases.', 'a\\b'].map(
+    (dir, i) => `conventions/rules/${dir}/testing-${i}.md`,
   );
   const state = memory(
-    Object.fromEntries(paths.map((path) => [path, convention()])),
+    Object.fromEntries(
+      paths.map((path, i) => [path, convention(`Testing ${i}`)]),
+    ),
   );
   await run(state);
   const index = state.text('AGENTS.md');
@@ -108,7 +110,7 @@ test('hard-linked package files install independently and only once', async () =
   const installed = await installFrom(source, project, false);
   assert.equal(installed.exitCode, 0);
   for (const [file, content] of Object.entries(resources.conventions)) {
-    const target = join(project.root, '.conventions', file);
+    const target = join(project.root, 'conventions/rules/conventions', file);
     assert.deepEqual(project.io.read(target), content);
     assert.equal(project.io.info(target).nlink, 1);
   }
@@ -202,10 +204,12 @@ test('install previews creation and removes managed 2.1.0 tests while preserving
   const fs = memory();
   const changes = await refresh(fs);
   assert.ok(
-    changes.some((c) => c.path === '.conventions' && c.action === 'create'),
+    changes.some(
+      (c) => c.path === 'conventions/rules' && c.action === 'create',
+    ),
   );
   const authored = {
-    '.conventions/custom.md': '# Draft without metadata.',
+    'conventions/rules/testing/custom.md': '# Draft without metadata.',
     '.agents/skills/unrelated/SKILL.md': '# Authored draft.',
     '.agents/skills/unrelated/scripts/tests/own.test.mjs': 'local',
     'src/templates/skills/conventions-build/SKILL.md': 'source',
@@ -249,7 +253,7 @@ test('install previews creation and removes managed 2.1.0 tests while preserving
   }
 });
 test('repeated operations preserve authored convention bytes including BOM, line endings and whitespace', async () => {
-  const path = '.conventions/team/regras-gerais.md';
+  const path = 'conventions/rules/team/regras-gerais.md';
   const authored = bytes(
     '\ufeff---\r\ntrigger:\r\n  - "Leia ao revisar."\r\n---\r\n\r\n# Regras gerais\r\n\r\n日本語の本文。  \r\n\r\n',
   );
@@ -267,25 +271,26 @@ test('repeated operations preserve authored convention bytes including BOM, line
       assert.ok(
         fs.writes
           .slice(before)
-          .every(([, p]) => !p.startsWith(join(fs.root, '.conventions'))),
+          .every(([, p]) => !p.startsWith(join(fs.root, 'conventions/rules'))),
       );
     }
   }
   assert.equal(
     fs.text('AGENTS.md'),
-    `${INDEX_HEADER}\n### Regras gerais\n\nFile: \`.conventions/team/regras-gerais.md\`\n\n- Leia ao revisar.\n`,
+    `${INDEX_HEADER}\n### Regras gerais\n\nFile: \`conventions/rules/team/regras-gerais.md\`\n\n- Leia ao revisar.\n`,
   );
 });
 
 test('unrelated authored files are never read or changed', async () => {
   const files = {
     'project.yml': 'invalid: [yaml\n',
+    '.conventions/testing.md': '# Ignored outside the rules root.',
     'notes/testing.md': '# Authored text outside convention discovery.\n',
     'docs/testing.md': '# Unrelated instructions.\n',
   };
   const fs = memory({
     ...files,
-    '.conventions/testing.md': convention(),
+    'conventions/rules/testing/testing.md': convention(),
   });
   const originalRead = fs.io.read;
   fs.io.read = (path) => {
@@ -313,7 +318,7 @@ test('installation, validation and sync leave foreign skills opaque', async () =
   const fs = memory({
     [base + '/SKILL.md']: '---\nunknown: true\n---\n',
     [base + '/private']: 'unreadable',
-    '.conventions/testing.md': convention(),
+    'conventions/rules/testing/testing.md': convention(),
   });
   const accesses = [];
   for (const method of ['info', 'names', 'read']) {
@@ -329,8 +334,8 @@ test('installation, validation and sync leave foreign skills opaque', async () =
 
   for (const [command, options] of allModes) await run(fs, command, options);
   fs.put(
-    '.conventions/testing.md',
-    convention() + '[private](../.agents/skills/third-party/private)',
+    'conventions/rules/testing/testing.md',
+    convention() + '[private](../../../.agents/skills/third-party/private)',
   );
   await blocked(fs, 'validate', 'RESOURCE_LINK');
   assert.deepEqual(accesses, []);
@@ -340,7 +345,7 @@ test('installation, validation and sync leave foreign skills opaque', async () =
 });
 
 test('sync detects an index changed immediately after replacement', async () => {
-  const fs = memory({ '.conventions/testing.md': convention() });
+  const fs = memory({ 'conventions/rules/testing/testing.md': convention() });
   const rename = fs.io.rename;
   fs.io.rename = (from, to) => {
     rename(from, to);
@@ -357,7 +362,7 @@ test('generation preserves a non-Latin title, trigger, file path and body', asyn
   const trigger = '\u958b\u767a\u6642\u306b\u8aad\u3080\u3002';
   const body = `\n# ${title}\n\n\u898f\u7d04\u3092\u5b88\u308b\u3002\n`;
   const source = `---\ntrigger:\n  - ${trigger}\n---\n${body}`;
-  const path = `.conventions/${title}.md`;
+  const path = `conventions/rules/testing/${title}.md`;
   const fs = memory({ [path]: source });
   await run(fs);
   assert.equal(fs.text(path), source);
@@ -372,7 +377,7 @@ test('first sync generates an empty index and sync indexes a first authored conv
   const fs = memory();
   await run(fs);
   assert.equal(fs.text('AGENTS.md'), INDEX_HEADER);
-  fs.put('.conventions/testing.md', convention());
+  fs.put('conventions/rules/testing/testing.md', convention());
   await run(fs, 'sync');
   assert.match(fs.text('AGENTS.md'), /Testing/);
 });
@@ -410,7 +415,7 @@ test('skill discovery preserves regular metadata across install and private gene
     assert.ok(changes.every(({ path }) => !Object.hasOwn(metadata, path)));
   }
   await run(fs);
-  fs.put('.conventions/testing.md', convention());
+  fs.put('conventions/rules/testing/testing.md', convention());
   await run(fs, 'sync', preview);
   await run(fs, 'sync', check, 1);
   await run(fs);
@@ -435,7 +440,7 @@ test('manual root AGENTS blocks only sync while invalid authored input also bloc
   for (const files of [
     { 'AGENTS.md': '# Handwritten\n' },
     {
-      '.conventions/testing.md': convention().replace(
+      'conventions/rules/testing/testing.md': convention().replace(
         'trigger:',
         'unknown: true\ntrigger:',
       ),
@@ -450,18 +455,21 @@ test('manual root AGENTS blocks only sync while invalid authored input also bloc
   }
 });
 test('nested convention body links resolve at their final path and trigger links resolve in AGENTS', async () => {
-  const path = '.conventions/team/testing.md';
+  const path = 'conventions/rules/team/testing.md';
   const ownBody = '[Own](#testing) [Project](../../../README.md)\n';
   const fs = memory({ [path]: convention() + ownBody });
   await run(fs);
   assert.equal(fs.text(path), convention() + ownBody);
   for (const text of [
-    convention() + '[Other](../other.md)\n',
-    convention('Testing', '"[Other](.conventions/other.md) before testing."'),
+    convention() + '[Other](../testing/other.md)\n',
+    convention(
+      'Testing',
+      '"[Other](conventions/rules/testing/other.md) before testing."',
+    ),
   ]) {
     const rejected = memory({
       [path]: text,
-      '.conventions/other.md': convention('Other'),
+      'conventions/rules/testing/other.md': convention('Other'),
     });
     await blocked(rejected, 'sync', 'RESOURCE_LINK');
     assert.equal(rejected.text(path), text);
@@ -471,7 +479,7 @@ test('the public source package installs skills and synchronizes its own authore
   const authored = convention().replaceAll('\n', '\r\n');
   const files = {
     'package.json': packageManifest,
-    '.conventions/testing.md': authored,
+    'conventions/rules/testing/testing.md': authored,
     '.agents/skills/conventions-publish/SKILL.md': skill('conventions-publish'),
   };
   const fs = memory(files);
@@ -482,7 +490,7 @@ test('the public source package installs skills and synchronizes its own authore
   assert.equal((await run(fs)).changes.length, 0);
   assertFiles(fs, files);
   fs.put(
-    '.conventions/testing.md',
+    'conventions/rules/testing/testing.md',
     convention('Testing', 'Read when checking changes.'),
   );
   await run(fs, 'sync');
@@ -510,21 +518,21 @@ test('installed package targets and descendants are protected before mutation', 
 test('safe path preflight rejects symlinks, hardlinks, and portable aliases before mutation', async () => {
   for (const overrides of [{ kind: 'link' }, { nlink: 2 }]) {
     const fs = memory();
-    fs.put('.conventions/testing.md', convention(), overrides);
+    fs.put('conventions/rules/testing/testing.md', convention(), overrides);
     await blocked(fs, 'sync');
   }
   const fs = memory({
-    '.Conventions/testing.md': convention(),
+    'Conventions/rules/testing/testing.md': convention(),
   });
   await blocked(fs, 'sync');
   const collision = memory({
-    '.conventions/team/testing.md': convention(),
-    '.conventions/TEAM/other.md': convention('Other'),
+    'conventions/rules/team/testing.md': convention(),
+    'conventions/rules/TEAM/other.md': convention('Other'),
   });
   await blocked(collision, 'sync', 'PATH_ALIAS');
 });
 test('partial file failure report completed/pending effects and retry converges', async () => {
-  const path = '.conventions/testing.md';
+  const path = 'conventions/rules/testing/testing.md';
   const authored = bytes(convention().replaceAll('\n', '\r\n'));
   const fs = memory({ [path]: authored }),
     original = fs.io.rename;
@@ -544,7 +552,7 @@ test('partial file failure report completed/pending effects and retry converges'
 });
 
 test('authored edits and deletions update only the index and are never recreated', async () => {
-  const path = '.conventions/nested/testing.md';
+  const path = 'conventions/rules/nested/testing.md';
   const fs = memory({ [path]: convention() });
   await run(fs);
   const edited = bytes(
@@ -626,7 +634,11 @@ async function rejectTriggers(code, triggers) {
       'trigger:\n',
       'trigger:\n  - Read when testing.\n',
     );
-    await blocked(memory({ '.conventions/testing.md': text }), 'sync', code);
+    await blocked(
+      memory({ 'conventions/rules/testing/testing.md': text }),
+      'sync',
+      code,
+    );
   }
 }
 test('comment-bearing discovery triggers are rejected before any planned writes', async () => {
@@ -643,9 +655,9 @@ test('comment-bearing discovery triggers are rejected before any planned writes'
 
 test('normalized discovery triggers retain cross-resource link validation', async () => {
   await rejectTriggers('RESOURCE_LINK', [
-    '> [Other](.conventions/other.md)',
+    '> [Other](conventions/rules/testing/other.md)',
     '[Other](.agents/skills/review/SKILL.md)\nwhen editing tests.',
-    '<div><a href=".conventions/other.md">Other</a></div>',
+    '<div><a href="conventions/rules/testing/other.md">Other</a></div>',
   ]);
 });
 test('installation repairs missing skill resources and ensures the convention directory', async () => {
@@ -660,7 +672,7 @@ test('installation repairs missing skill resources and ensures the convention di
   assert.equal(state.text('AGENTS.md'), '# Authored root');
   await run(state, 'install');
   assert.equal(
-    state.io.info(join(state.root, '.conventions')).kind,
+    state.io.info(join(state.root, 'conventions/rules')).kind,
     'directory',
   );
 });
@@ -709,7 +721,7 @@ test('install restores a missing refactoring skill without changing authored inp
     'Read when changing fixtures.',
   );
   const files = {
-    '.conventions/fixture-independence.md': authored,
+    'conventions/rules/testing/fixture-independence.md': authored,
     'AGENTS.md': '# Handwritten instructions\r\nKeep this exact content.\r\n',
     '.agents/skills/custom/SKILL.md': '# Unrelated authored skill',
   };
@@ -762,16 +774,16 @@ test('a foreign refactoring entrypoint blocks installation before any writes', a
   assert.equal(fs.text(path), '# Locally authored refactoring procedure');
 });
 test('index sync reflects an authored split while preserving both replacement documents', async () => {
-  const old = '.conventions/testing.md';
+  const old = 'conventions/rules/testing/testing.md';
   const fs = memory({ [old]: convention() });
   await run(fs);
   fs.nodes.delete(join(fs.root, old));
   const replacements = {
-    '.conventions/fixture-independence.md': convention(
+    'conventions/rules/testing/fixture-independence.md': convention(
       'Fixture independence',
       'Read when changing fixtures.',
     ),
-    '.conventions/fixed-test-clocks.md': convention(
+    'conventions/rules/testing/fixed-test-clocks.md': convention(
       'Fixed test clocks',
       'Read when testing elapsed time.',
     ),
@@ -805,7 +817,7 @@ test('install adopts empty targets, diagnoses invalid authored content and prese
   fs.put(`${base}/placeholder`, '');
   fs.nodes.delete(join(fs.root, `${base}/placeholder`));
   await run(fs, 'install');
-  fs.put('.conventions/draft.md', new Uint8Array([255]));
+  fs.put('conventions/rules/testing/draft.md', new Uint8Array([255]));
   fs.put('AGENTS.md', new Uint8Array([255]));
   fs.put('.agents/skills/local/SKILL.md', '# Draft');
   const read = fs.io.read;
@@ -822,7 +834,7 @@ test('install adopts empty targets, diagnoses invalid authored content and prese
     );
     assert.deepEqual(result.changes, []);
     assertFiles(fs, {
-      '.conventions/draft.md': new Uint8Array([255]),
+      'conventions/rules/testing/draft.md': new Uint8Array([255]),
       'AGENTS.md': new Uint8Array([255]),
     });
   }
@@ -858,6 +870,6 @@ test('public installation rejects unsafe skill targets before creating conventio
       override,
     );
     await blocked(fs, 'install', 'PATH_UNSAFE');
-    assert.equal(fs.nodes.has(join(fs.root, '.conventions')), false);
+    assert.equal(fs.nodes.has(join(fs.root, 'conventions/rules')), false);
   }
 });

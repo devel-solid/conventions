@@ -13,7 +13,7 @@ import {
 } from '../helpers/operations.mjs';
 import { memory } from '../helpers/memory.mjs';
 
-const path = '.conventions/test-focus.md';
+const path = 'conventions/rules/testing/test-focus.md';
 const body = '\n# Test focus\n\nTest one observable behavior at a time.\n';
 const hash = '0123456789abcdef'.repeat(4);
 const document = (metadata = '') =>
@@ -21,7 +21,7 @@ const document = (metadata = '') =>
 const marked = document(`reviewedHash: '${hash}'\n`);
 const indexFor = (text) => render([{ path, text }]);
 const identity = 'defaultConvention: conventions-cli\n';
-const translated = '.conventions/equipe/manutencao.md';
+const translated = 'conventions/rules/equipe/manutencao.md';
 const translation = document(identity).replace('Test focus', 'Manutenção');
 
 test('only a nonempty defaultConvention string in leading metadata identifies a default', () => {

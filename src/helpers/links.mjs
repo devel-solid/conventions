@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import { CONVENTION_ROOT } from './product.mjs';
 import { EngineError, portableKey } from './paths.mjs';
 import { activeNodes, parseMarkdown } from './markdown.mjs';
 const fail = (code, message, path) => {
@@ -86,11 +87,10 @@ export function validateResourceLinks(
   const roots = skillRoots.map(portableKey);
   function prohibited(target) {
     if (!target) return false;
-    const ownConvention = kind === 'convention' && target === portableKey(path);
+    if (kind === 'convention' && target === portableKey(path)) return false;
     if (
-      !ownConvention &&
-      (conventions?.has(target) ||
-        /(?:^|\/)\.conventions(?:\/|$)/u.test(target))
+      conventions?.has(target) ||
+      `/${target}/`.includes(`/${CONVENTION_ROOT}/`)
     )
       return true;
     if (/(?:^|\/)(?:\.agents\/skills|skills)\/*$/u.test(target)) return true;
@@ -191,7 +191,7 @@ export function validateResourceLinks(
         .join('\n')
         .replace(/<!--[\s\S]*?-->/gu, '')
         .match(
-          /(?:\.?\.?\/|\/)?(?:(?:\.agents\/skills|\.conventions)(?:\/[^\s`<>"')]+)?(?=[\s`<>"')]|$)|\.\.\/[^\s`<>"')]+|(?:https?|skill|file):\/\/[^\s`<>"')]+)/giu,
+          /(?:\.?\.?\/|\/)?(?:(?:\.agents\/skills|conventions(?:\/|%2f)rules)(?:\/[^\s`<>"')]+)?(?=[\s`<>"')]|$)|\.\.\/[^\s`<>"')]+|(?:https?|skill|file):\/\/[^\s`<>"')]+)/giu,
         ) ?? [];
     for (const target of candidates)
       if (prohibited(linkTarget(target, path)))

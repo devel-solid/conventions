@@ -4,13 +4,23 @@ See the [README](../README.md) for installation and a complete convention exampl
 
 ## Authoring
 
-Edit `.conventions/**/*.md`. Give each file one H1 and a YAML `trigger` list with at least one reading condition. Match the filename to the heading, as in `# API errors` and `api-errors.md`. Subdirectories and other languages are supported.
+Use `conventions-write` to create, review or edit one convention. Each rule lives at `conventions/rules/<topic>/<unique-name>.md`. Choose any topic without registering it. Exactly one directory must separate `rules/` from the file.
 
-The first installation creates missing defaults without prompting. You can edit, translate or move the supplied CLI agreement. Keep `defaultConvention: conventions-cli` in its frontmatter so the CLI recognizes it wherever it lives in the collection. Each identifier must be a unique nonempty string. Ordinary conventions need no identifier. The index omits this metadata.
+Give the file one H1 and a YAML `trigger` list with at least one reading condition. The H1 determines the filename. For example, `# API errors` in the `backend` topic gives `conventions/rules/backend/api-errors.md`. A second `api-errors.md` in another topic would fail validation. Filenames must be unique across the collection, including the default.
 
 Keep one decision per file. A fix for shared test fixtures can ignore clock settings, so give those rules separate files. Keep a temporary alias with the naming rule it qualifies so a rename preserves compatibility.
 
-Keep conventions self-contained. Avoid links to other conventions or skills. Use a `text` fence to show an invalid command literally. After manual edits, ask `conventions-build` to regenerate `AGENTS.md`.
+Keep conventions self-contained. Avoid links to other conventions or skills. Use a `text` fence to show an invalid command literally. Use `conventions-build` to validate rules and generate or check `AGENTS.md`. Never bypass the skills by editing rules or the generated index by hand.
+
+## Default conventions
+
+Preview with `conventions install --dry-run`. The first `conventions install` adds missing defaults without prompting. In a new project it creates the CLI rule and indexes its reading triggers in the root `AGENTS.md` immediately.
+
+| File                                               | What the agent learns                                            |
+| -------------------------------------------------- | ---------------------------------------------------------------- |
+| `conventions/rules/conventions/conventions-cli.md` | Use the CLI to install, refresh and repair the product's skills. |
+
+When editing or moving a default, preserve its `defaultConvention` value (`conventions-cli`). The CLI recognizes that identity in any topic. Each identifier must be a unique nonempty string. Ordinary conventions need no identifier. The index omits this metadata.
 
 ## Refactor an existing collection
 
@@ -22,13 +32,13 @@ Keep conventions self-contained. Avoid links to other conventions or skills. Use
 
 Every `conventions install` checks the final convention collection. With valid inputs it creates a missing `AGENTS.md` or refreshes an existing index whose YAML header contains only `generatedBy: "@devel-solid/conventions"`. Store project rules in conventions because regeneration replaces the entire managed index.
 
-Handwritten or foreign instructions remain untouched and produce a warning. To switch to a generated index, preserve the original separately, move its rules into conventions and move the original out of the way before generating the index. Invalid conventions also prevent index generation. Either way you can still install the skills.
+If the project has a handwritten or foreign `AGENTS.md`, the first installation still adds the skills and missing defaults. It preserves the existing file and reports a warning. To adopt a generated index, preserve the original separately and ask your agent to capture its rules using `conventions-write`. Once the root path is free and conventions are valid, use `conventions-build` to generate the index.
 
 ## Update the installed skills
 
-After updating `@devel-solid/conventions`, preview with `conventions install --dry-run`, then run `conventions install` to refresh all skills distributed by that package. This replaces local edits inside managed skill directories. Never use skills.sh for these skills, even with `--no-lockfile`, or register them in `skills-lock.json`. Other skills keep their own management workflow.
+After updating `@devel-solid/conventions`, preview with `conventions install --dry-run`, then run `conventions install` to refresh all skills distributed by that package. Never edit managed skills by hand. Installation replaces their entire contents. Never use skills.sh for these skills, even with `--no-lockfile`, or register them in `skills-lock.json`. Other skills keep their own management workflow.
 
-One recognized product skill is enough to identify an existing installation. Reinstallation repairs missing siblings but leaves missing defaults absent. If all product entrypoints are gone and their directories are absent or empty, the CLI treats the project as a first installation. A foreign skill at a managed destination blocks writes.
+One recognized product skill is enough to identify an existing installation. Reinstallation restores missing skills, preserves edited conventions and reports missing defaults without recreating them. If all product entrypoints are gone and their directories are absent or empty, the CLI treats the project as a first installation. A foreign skill at a managed destination blocks writes.
 
 ## Check project health
 
@@ -60,7 +70,7 @@ conventions doctor --fix
 
 The preview shows current findings, pending effects and projected health without writing files. JSON previews separate `initialDiagnostics` from projected `diagnostics`. Repair uses the built-in installer for missing or outdated skills, restores absent defaults and synchronizes the index when safe. It checks the result on disk and returns the remaining health status.
 
-For example, if an older installation lacks the default, repair writes the complete current template to `.conventions/conventions-cli.md` when the path is free. The template cannot recover deleted edits. Use version control or a backup for those. Repair preserves customized copies even when a newer template exists.
+For example, if the CLI rule is missing, repair restores the complete template at `conventions/rules/conventions/conventions-cli.md`. If the destination is occupied or any topic already uses the filename for another rule, repair reports the conflict and leaves that file intact. Recover deleted customizations from version control or a backup.
 
 Resolve invalid conventions, duplicate identifiers, occupied destinations, protected root instructions and product lockfile registrations separately. The CLI never edits the lockfile. If an operation stops, check completed and pending changes, fix the cause and repeat the command.
 
@@ -75,9 +85,3 @@ node "$build" sync --repo-root . --check --json
 ```
 
 Exit code `1` means the index is stale. Replace `--check` with `--dry-run` to preview changes or omit it to update the index.
-
-## Migrate from agentscli
-
-1. Back up local edits and identify the old generated index and skills by their metadata.
-2. Move `.agentscli/conventions/` to `.conventions/`, preserving subdirectories and checking relative links. Remove legacy `reviewedHash` and `reviewPolicyVersion` fields for a fresh review.
-3. Follow the [installation steps](../README.md#1-install-the-cli). Retire only verified old generated files, regenerate the index and confirm it covers every convention. Update tooling and Docker exclusions that reference the old directory.

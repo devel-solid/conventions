@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="493" viewBox="0 0 1000 493" fill="none" role="img" aria-labelledby="title description">
   <title id="title">Set up a new project, add a convention and check project health</title>
-  <desc id="description">Run conventions install in a new project to install skills and index the default convention. Ask an agent to add a test-focus convention requiring one behavior per test. Run conventions doctor to check project health. Open AGENTS.md to see the new convention's file path and triggers.</desc>
+  <desc id="description">Run conventions install in a new project to install skills and index the CLI default. Ask an agent to add a Test focus rule under the testing topic. Run conventions doctor to check project health. Open AGENTS.md to see the new rule's path and triggers.</desc>
   <style>
     .panel { fill: #ffffff; stroke: #d1d9e0; }
     .bar { fill: #eef1f4; }
@@ -31,7 +31,7 @@
   <text class="ink" x="44" y="36" font-size="18" font-weight="600">1. Set up a new project</text>
   <path id="install-divider" class="line" d="M25 48H975"/>
   <text id="install-command" class="ink mono" x="44" y="77.7" font-size="16.5">conventions install</text>
-  <text class="muted" x="954" y="77.7" text-anchor="end" font-size="15">Installs skills, indexes the default convention in AGENTS.md and checks project health.</text>
+  <text class="muted" x="954" y="77.7" text-anchor="end" font-size="15">Installs skills, indexes the default rule in AGENTS.md and checks project health.</text>
 
   <g transform="translate(0 36)">
   <rect id="write-card" class="panel" x="24.5" y="80.5" width="447" height="88" rx="10"/>
@@ -43,7 +43,7 @@
   <g transform="translate(0 -39)">
   <rect class="panel" x="24.5" y="224.5" width="447" height="253" rx="10"/>
   <path class="bar" d="M35 225H461Q471 225 471 235V270H25V235Q25 225 35 225Z"/>
-  <text class="ink mono" x="44" y="253" font-size="14.5">.conventions/test-focus.md</text>
+  <text class="ink mono" x="44" y="253" font-size="14.5">conventions/rules/testing/test-focus.md</text>
   <path class="line" d="M25 270H471"/>
   <g class="mono" font-size="16.5">
     <text class="muted mono" x="44" y="296">---</text>
@@ -76,7 +76,7 @@
   <text class="ink" x="548" y="346" font-size="26" font-weight="600">AGENTS.md</text>
   <path class="line" d="M548 362H954"/>
   <text class="ink" x="548" y="382" font-size="18" font-weight="600">Test focus</text>
-  <text class="ink" x="548" y="411" font-size="12.5">File: <tspan class="mono">.conventions/test-focus.md</tspan></text>
+  <text class="ink" x="548" y="411" font-size="12.5">File: <tspan class="mono">conventions/rules/testing/test-focus.md</tspan></text>
   <circle class="ink" cx="554" cy="436" r="2.5"/>
   <text class="ink" x="570" y="442" font-size="14.5">Read when defining test cases.</text>
   <circle class="ink" cx="554" cy="460" r="2.5"/>

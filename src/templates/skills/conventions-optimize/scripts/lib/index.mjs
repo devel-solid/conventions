@@ -1,5 +1,4 @@
 export { parseDocument } from 'yaml';
-export { CONVENTION_ROOT } from '../../../../../helpers/product.mjs';
 export {
   assertProjectTarget,
   checkRoot,
@@ -18,6 +17,7 @@ export {
   normalizeText,
 } from '../../../../../helpers/markdown.mjs';
 export {
+  validConventionPath,
   validateConventions,
   validateInputs,
 } from '../../../../../commands/validate.mjs';

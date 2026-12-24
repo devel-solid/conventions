@@ -1,3 +1,4 @@
+import { CONVENTION_ROOT } from '../../src/helpers/product.mjs';
 import { localSkills } from './catalog.mjs';
 import { run } from './run.mjs';
 
@@ -8,7 +9,7 @@ export function format(flag) {
     'scripts',
     'package.json',
     'pnpm-workspace.yaml',
-    '.conventions',
+    CONVENTION_ROOT,
     'README.md',
     'docs/**/*.md',
     '.github',

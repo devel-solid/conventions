@@ -189,24 +189,24 @@ function review(body, id = 'review') {
 test('supported links reject cross-resource references, HTML, encoded aliases, and skill command paths', () => {
   const check = (body) =>
     validateConventions([
-      { path: '.conventions/testing.md', text: convention() + body },
-      { path: '.conventions/other.md', text: convention('Other') },
+      { path: 'conventions/rules/qa/testing.md', text: convention() + body },
+      { path: 'conventions/rules/qa/other.md', text: convention('Other') },
     ]);
   for (const link of [
     '[rule](other.md)',
     '[rule][x]\n\n[x]: other.md',
     '<a href="other.md">rule</a>',
     '![rule](%6fther.md)',
-    '[skill](../../.agents/skills/review/SKILL.md)',
-    '[directory](/.conventions/)',
-    '[directory](https://example.org/team/.conventions)',
-    '[directory](https://example.org/team/.conventions/team/)',
+    '[skill](../../../.agents/skills/review/SKILL.md)',
+    '[directory](/conventions/rules/)',
+    '[directory](https://example.org/team/conventions/rules)',
+    '[directory](https://example.org/team/conventions/rules/team/)',
     '[skills](/.agents/skills)',
     '[skills](https://example.org/team/skills/)',
   ])
     assert.throws(() => check(link), /cross-resource/);
   check(
-    '[own](#testing) [self](testing.md) [ordinary](../../README.md) [report](https://example.org/conventions-report)\n\n```md\n[example](other.md)\n```\n',
+    '[own](#testing) [self](testing.md) [ordinary](../../../README.md) [report](https://example.org/conventions-report)\n\n```md\n[example](other.md)\n```\n',
   );
   assert.throws(
     () =>
@@ -229,8 +229,8 @@ test('skill resource aliases reject local paths, remote URLs, HTML entities, cas
     '[Other](https://example.org/team/tree/main/skills/other/)',
     '<a title=">" href="../&#111;ther/SKILL.md">Other</a>',
     '[Other](skill://other)',
-    '[Rule](https://example.org/team/blob/main/.conventions/testing.md)',
-    '[Directory](https://example.org/team/.conventions/team/)',
+    '[Rule](https://example.org/team/blob/main/conventions/rules/qa/testing.md)',
+    '[Directory](https://example.org/team/conventions/rules/team/)',
     '[Skills](/.agents/skills)',
     '[Skills](https://example.org/team/skills/)',
   ])
@@ -257,28 +257,28 @@ test('skill resource aliases reject local paths, remote URLs, HTML entities, cas
 test('index bytes are fixed, sorted, escaped and independent of source order', () => {
   const inputs = [
     {
-      path: '.conventions/z pasta/(dados)/seguranca-dados.md',
+      path: 'conventions/rules/z pasta (dados)/seguranca-dados.md',
       text: convention(
         'Segurança [dados]',
         '"Consultar ao manipular\\r\\ndados **sensíveis**."',
       ),
     },
     {
-      path: '.conventions/testes.md',
+      path: 'conventions/rules/qa/testes.md',
       text: convention('Testes', 'consultar ao criar ou alterar testes.'),
     },
   ];
   const expected =
     '---\ngeneratedBy: "@devel-solid/conventions"\n---\n\n# AGENTS.md\n\n' +
-    '### Testes\n\nFile: `.conventions/testes.md`\n\n- consultar ao criar ou alterar testes.\n\n' +
-    '### Segurança \\[dados\\]\n\nFile: `.conventions/z pasta/(dados)/seguranca-dados.md`\n\n- Consultar ao manipular dados **sensíveis**.\n';
+    '### Testes\n\nFile: `conventions/rules/qa/testes.md`\n\n- consultar ao criar ou alterar testes.\n\n' +
+    '### Segurança \\[dados\\]\n\nFile: `conventions/rules/z pasta (dados)/seguranca-dados.md`\n\n- Consultar ao manipular dados **sensíveis**.\n';
   assert.equal(render(inputs), expected);
   assert.equal(render([...inputs].reverse()), expected);
   assert.equal(render([]), INDEX_HEADER);
 });
 
 test('index blocks preserve trigger order and raw paths containing Markdown delimiters', () => {
-  const path = '.conventions/team `[notes]/testing.md';
+  const path = 'conventions/rules/team `[notes]/testing.md';
   const triggers = [
     'Read when writing\r\n tests **carefully**.',
     'Read when reviewing [test results](README.md#results).',
@@ -318,7 +318,7 @@ test('block-like trigger prefixes stay inline within one bullet per item', () =>
   ];
   const output = render([
     {
-      path: '.conventions/testing.md',
+      path: 'conventions/rules/qa/testing.md',
       text: `---\ntrigger: ${JSON.stringify(triggers)}\n---\n# Testing\n`,
     },
   ]);
@@ -343,12 +343,12 @@ test('block-like trigger prefixes stay inline within one bullet per item', () =>
 test('multiline setext convention titles occupy one index line', () => {
   const document = render([
     {
-      path: '.conventions/testing-policy.md',
+      path: 'conventions/rules/qa/testing-policy.md',
       text: '---\ntrigger:\n  - Read before testing.\n---\n\nTesting\npolicy\n======\n\nKeep useful rules.\n',
     },
   ]);
   assert.equal(
     document,
-    '---\ngeneratedBy: "@devel-solid/conventions"\n---\n\n# AGENTS.md\n\n### Testing policy\n\nFile: `.conventions/testing-policy.md`\n\n- Read before testing.\n',
+    '---\ngeneratedBy: "@devel-solid/conventions"\n---\n\n# AGENTS.md\n\n### Testing policy\n\nFile: `conventions/rules/qa/testing-policy.md`\n\n- Read before testing.\n',
   );
 });

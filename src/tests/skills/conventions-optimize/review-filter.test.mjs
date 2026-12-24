@@ -11,10 +11,11 @@ import {
 } from '../../../templates/skills/conventions-optimize/scripts/review-conventions.mjs';
 import { frontmatter, normalizeText } from '../../../helpers/markdown.mjs';
 
-const path = '.conventions/test-focus.md';
-const second = '.conventions/z/test-focus.md';
+const path = 'conventions/rules/testing/test-focus.md';
+const second = 'conventions/rules/unit/unit-tests.md';
 const source =
   '---\ntrigger: [Read when changing tests.]\n---\n\n# Test focus\n\nOne behavior per test.\n';
+const secondSource = source.replace('# Test focus', '# Unit tests');
 const hash = reviewHash(source, path);
 const otherPolicy = String(BigInt(REVIEW_POLICY_VERSION) + 1n);
 const receipt = (
@@ -62,7 +63,7 @@ test('matching review receipts cannot hide conflicting identities', () => {
   );
   const state = memory({
     [path]: receipt(content),
-    [second]: receipt(content, second),
+    [second]: receipt(content.replace('# Test focus', '# Unit tests'), second),
   });
   const { exitCode, result } = select(state);
   assert.equal(exitCode, 2);
@@ -86,8 +87,8 @@ test('review hashes cover semantic frontmatter, body, examples and project-relat
   ])
     assert.equal(reviewHash(same, path), hash);
   assert.notEqual(
-    reviewHash(source, '.conventions/api\\v2/test-focus.md'),
-    reviewHash(source, '.conventions/api/v2/test-focus.md'),
+    reviewHash(source, 'conventions/rules/api\\v2/test-focus.md'),
+    reviewHash(source, 'conventions/rules/apiv2/test-focus.md'),
   );
   for (const changed of [
     source.replace('changing tests', 'writing tests'),
@@ -95,7 +96,10 @@ test('review hashes cover semantic frontmatter, body, examples and project-relat
     source + '\nFor example, separate rejection from success.\n',
   ])
     assert.notEqual(reviewHash(changed, path), hash);
-  assert.notEqual(reviewHash(source, '.conventions/team/test-focus.md'), hash);
+  assert.notEqual(
+    reviewHash(source, 'conventions/rules/team/test-focus.md'),
+    hash,
+  );
 });
 
 test('review selection never inspects unrelated skills', () => {
@@ -147,14 +151,20 @@ test('selection is read-only and only matching content plus policy receipts are 
 
 test('invalid input or receipt fields are candidates with diagnostics and can never be skipped', (t) => {
   for (const text of [
-    source.replace('trigger:', 'unknown: true\ntrigger:'),
-    source.replace('trigger: [Read when changing tests.]', 'trigger: []'),
-    receipt(source).replace(`"${hash}"`, 'null'),
-    receipt(source).replace(`"${hash}"`, '"invalid"'),
-    source.replace('trigger:', 'reviewPolicyVersion: "1"\ntrigger:'),
-    source.replace(
+    secondSource.replace('trigger:', 'unknown: true\ntrigger:'),
+    secondSource.replace('trigger: [Read when changing tests.]', 'trigger: []'),
+    receipt(secondSource, second).replace(
+      /^reviewedHash:.*$/m,
+      'reviewedHash: null',
+    ),
+    receipt(secondSource, second).replace(
+      /^reviewedHash:.*$/m,
+      'reviewedHash: "invalid"',
+    ),
+    secondSource.replace('trigger:', 'reviewPolicyVersion: "1"\ntrigger:'),
+    secondSource.replace(
       'Read when changing tests.',
-      '"[Other](.conventions/test-focus.md)"',
+      '"[Other](conventions/rules/testing/test-focus.md)"',
     ),
     new Uint8Array([255]),
   ]) {
@@ -317,7 +327,7 @@ test('invalidation rejects stale expectations, removed files, unsafe targets and
     { expectedHash: '0'.repeat(64) },
     { expectedHash: reviewHash(source, path, otherPolicy) },
     { path: '../outside.md' },
-    { path: '.conventions/../outside.md' },
+    { path: 'conventions/rules/../outside.md' },
   ]) {
     const state = memory({ [path]: receipt(source) });
     assert.equal(invalidate(state, options).exitCode, 2);
@@ -338,19 +348,32 @@ test('invalidation rejects stale expectations, removed files, unsafe targets and
   checkConcurrentEdit(invalidate, receipt(source));
 });
 
+test('moving a rule between topics makes its existing receipt stale', () => {
+  const moved = 'conventions/rules/team/test-focus.md';
+  const state = memory({ [moved]: receipt(source) });
+  const { exitCode, result } = select(state);
+  assert.equal(exitCode, 0);
+  assert.deepEqual(result.skipped, []);
+  assert.equal(result.candidates.length, 1);
+  assert.equal(result.candidates[0].path, moved);
+  assert.deepEqual(result.candidates[0].reasons, ['review-changed']);
+  assert.equal(result.candidates[0].hash, reviewHash(source, moved));
+  assert.equal(state.writes.length, 0);
+});
+
 test('stale hashes, moved paths and removed conventions do not receive receipts', () => {
   const state = memory({
     [path]: source.replace('One behavior', 'A single behavior'),
   });
   assert.equal(record(state).result.diagnostics[0].code, 'STALE_REVIEW');
   assert.equal(state.writes.length, 0);
-  const moved = '.conventions/team/test-focus.md';
+  const moved = 'conventions/rules/team/test-focus.md';
+  state.nodes.delete(join(state.root, path));
   state.put(moved, source);
   assert.equal(
     record(state, { path: moved }).result.diagnostics[0].code,
     'STALE_REVIEW',
   );
-  state.nodes.delete(join(state.root, path));
   assert.equal(record(state).result.diagnostics[0].code, 'SOURCE_MISSING');
   assert.equal(state.writes.length, 0);
 });
@@ -395,13 +418,25 @@ test('a concurrent edit during atomic recording is retained and the temporary fi
 });
 
 test('unsafe paths, aliases, linked targets and installed-package roots are rejected before recording', () => {
+  for (const invalid of [
+    'conventions/rules/test-focus.md',
+    'conventions/rules/team/testing/test-focus.md',
+  ]) {
+    const state = memory({ [invalid]: source });
+    for (const operation of [record, invalidate])
+      assert.equal(
+        operation(state, { path: invalid }).result.diagnostics[0].code,
+        'REVIEW_PATH',
+      );
+    assert.deepEqual(state.writes, []);
+  }
   for (const unsafe of [
     '../outside.md',
-    '.conventions/../outside.md',
+    'conventions/rules/../outside.md',
     '/absolute.md',
-    '.conventions//test-focus.md',
-    '.conventions-other/test-focus.md',
-    '.conventions/test-focus.txt',
+    'conventions/rules//test-focus.md',
+    'conventions/rules-other/test-focus.md',
+    'conventions/rules/testing/test-focus.txt',
   ]) {
     const state = memory({ [path]: source });
     assert.equal(record(state, { path: unsafe }).exitCode, 2, unsafe);
@@ -416,7 +451,7 @@ test('unsafe paths, aliases, linked targets and installed-package roots are reje
   }
   const aliased = memory({
     [path]: source,
-    '.conventions/TEST-FOCUS.md': source,
+    'conventions/rules/testing/TEST-FOCUS.md': source,
   });
   const invalid = select(aliased);
   assert.equal(invalid.exitCode, 2);
@@ -497,10 +532,10 @@ test('private CLI rejects malformed, repeated and operation-incompatible options
   );
 });
 
-const items = [second, path].map((path) => ({
-  path,
-  expectedHash: reviewHash(source, path),
-}));
+const items = [
+  { path: second, expectedHash: reviewHash(secondSource, second) },
+  { path, expectedHash: hash },
+];
 function batch(state, command, input, options = []) {
   return run([command, '--repo-root', state.root, '--json', ...options], {
     io: state.io,
@@ -510,7 +545,7 @@ function batch(state, command, input, options = []) {
 test('JSON batches preview, apply in path order and repeat safely', () => {
   const state = memory({
     [path]: source,
-    [second]: source,
+    [second]: secondSource,
     'AGENTS.md': 'keep',
   });
   for (const command of ['record', 'invalidate']) {
@@ -540,6 +575,21 @@ test('JSON batches preview, apply in path order and repeat safely', () => {
     assert.equal(state.text('AGENTS.md'), 'keep');
   }
 });
+test('review batches cannot stamp the same filename under different topics', () => {
+  const duplicate = 'conventions/rules/team/test-focus.md';
+  const state = memory({ [path]: source, [duplicate]: source });
+  const targets = [path, duplicate].map((file) => ({
+    path: file,
+    expectedHash: reviewHash(source, file),
+  }));
+  const response = batch(state, 'record', JSON.stringify(targets));
+  assert.equal(response.exitCode, 2);
+  const [issue] = response.result.diagnostics;
+  assert.equal(issue.code, 'DUPLICATE_CONVENTION_FILENAME');
+  assert.ok(issue.message.includes(path));
+  assert.ok(issue.message.includes(duplicate));
+  assert.deepEqual(state.writes, []);
+});
 test('malformed or stale batches fail before writes, including a bad second item', () => {
   const good = items[1];
   for (const input of [
@@ -555,23 +605,26 @@ test('malformed or stale batches fail before writes, including a bad second item
       { ...good, path: '../test.md' },
       { ...good, expectedHash: 'bad' },
       { ...good, path: second },
-      { path: second, expectedHash: reviewHash(source, second, otherPolicy) },
-      { ...good, path: '.conventions/missing.md' },
+      {
+        path: second,
+        expectedHash: reviewHash(secondSource, second, otherPolicy),
+      },
+      { ...good, path: 'conventions/rules/testing/missing.md' },
     ].map((bad) => JSON.stringify([good, bad])),
   ]) {
-    const state = memory({ [path]: source, [second]: source });
+    const state = memory({ [path]: source, [second]: secondSource });
     assert.equal(batch(state, 'record', input).exitCode, 2, input);
     assert.equal(state.writes.length, 0);
   }
 });
 test('duplicate JSON members in any target block the entire review batch', () => {
-  const state = memory({ [path]: source, [second]: source });
+  const state = memory({ [path]: source, [second]: secondSource });
   for (const command of ['record', 'invalidate']) {
     if (command === 'invalidate')
       assert.equal(batch(state, 'record', JSON.stringify(items)).exitCode, 0);
     const before = state.writes.length;
     for (const duplicate of [
-      '"path":".conventions/missing.md"',
+      '"path":"conventions/rules/testing/missing.md"',
       '"expectedHash":"bad"',
       '"p\\u0061th":"other"',
       '"expectedHash":' + JSON.stringify(items[1].expectedHash),
@@ -591,7 +644,7 @@ test('duplicate JSON members in any target block the entire review batch', () =>
   }
 });
 test('partial batch preserves concurrent work and distinguishes pending writes', () => {
-  const state = memory({ [path]: source, [second]: source });
+  const state = memory({ [path]: source, [second]: secondSource });
   const rename = state.io.rename;
   state.io.rename = (from, to) => {
     rename(from, to);

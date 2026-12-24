@@ -122,6 +122,12 @@ test('help and standalone version use no runtime or project writes', async () =>
     assert.match(response.stdout, /conventions install/);
     assert.match(response.stdout, /conventions doctor/);
     assert.match(response.stdout, /--fix \[--dry-run\]/);
+    assert.ok(
+      response.stdout.includes('conventions/rules/<topic>/<unique-name>.md'),
+    );
+    assert.match(response.stdout, /unique across all topics/);
+    assert.ok(response.stdout.includes('conventions/rules/conventions/'));
+    assert.ok(response.stdout.includes('conventions-cli.md'));
     assert.match(response.stdout, /1 for warnings/);
     assert.match(response.stdout, /repeat the same/);
     assert.equal(response.stderr, '');
@@ -224,13 +230,13 @@ test('doctor forwards the selected root and only requested repair options', asyn
 const missing = {
   severity: 'warning',
   code: 'DEFAULT_MISSING',
-  path: '.conventions/conventions-cli.md',
+  path: 'conventions/rules/conventions/conventions-cli.md',
   message: 'Run conventions doctor --fix.',
 };
 const invalid = {
   severity: 'error',
   code: 'SOURCE_TRIGGER',
-  path: '.conventions/custom.md',
+  path: 'conventions/rules/testing/custom.md',
   message: 'Provide reading conditions.',
 };
 

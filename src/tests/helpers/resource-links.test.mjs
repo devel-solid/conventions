@@ -28,6 +28,35 @@ function check(body, support, error) {
 const invalid = { code: 'RESOURCE_LINK' };
 const missing = { code: 'RESOURCE_SUPPORT' };
 const linkTo = (path) => `[Support](${path})`;
+test('links and commands cannot depend on the rules root, topics or specific rules', () => {
+  for (const target of [
+    '/conventions/rules',
+    '../../../conventions/rules/testing/',
+    'conventions/rules/testing/testing.md',
+    './CONVENTIONS%2FRULES/testing/testing.md',
+    'https://example.org/project/conventions/rules/testing/testing.md',
+  ]) {
+    check(linkTo(target), {}, invalid);
+    check(`node check.mjs ${target}`, {}, { code: 'RESOURCE_PATH' });
+    check(`\`${target}\``);
+  }
+  check(linkTo('https://example.org/conventions/ruleset'));
+  const path = 'conventions/rules/skills/format.md';
+  const text = '---\ntrigger: [Read when writing skills.]\n---\n# Format\n';
+  validateConventions([{ path, text: text + '[Self](format.md)' }]);
+  assert.throws(
+    () =>
+      validateConventions([
+        {
+          path,
+          text:
+            text + '\`\`\`sh\ncat conventions/rules/testing/testing.md\n\`\`\`',
+        },
+      ]),
+    { code: 'RESOURCE_PATH', path },
+  );
+});
+
 test('literal negative paths remain data while executable workflow examples reject foreign paths', () => {
   const foreign = '.agents/skills/other/scripts/check.mjs';
   for (const body of [
@@ -52,7 +81,7 @@ test('literal negative paths remain data while executable workflow examples reje
 });
 
 test('convention workflow checks distinguish TypeScript fences from literal examples', () => {
-  const path = '.conventions/testing.md';
+  const path = 'conventions/rules/testing/testing.md';
   const script = '.agents/skills/other/scripts/check.mjs';
   const check = (lang) => {
     const text = [
@@ -87,12 +116,12 @@ test('quoted links, references, images and HTML remain active across resource bo
   ]) {
     const conventions = [
       {
-        path: '.conventions/testing.md',
+        path: 'conventions/rules/testing/testing.md',
         text:
           '---\ntrigger:\n  - Read when testing.\n---\n# Testing\n\n' + body,
       },
       {
-        path: '.conventions/other.md',
+        path: 'conventions/rules/testing/other.md',
         text: '---\ntrigger:\n  - Read when reviewing.\n---\n# Other\n',
       },
     ];

@@ -21,7 +21,7 @@ test('writing cases include complete originals and discoverable corrections', ()
     return after.map(({ meta, value }) => {
       assert.match(meta, /^corrected\/.+\.md$/, file);
       return {
-        path: meta.replace('corrected/', '.conventions/'),
+        path: meta.replace('corrected/', 'conventions/rules/examples/'),
         text: value + '\n',
       };
     });

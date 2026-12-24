@@ -1,10 +1,10 @@
 import { basename, dirname } from 'node:path/posix';
 import {
-  CONVENTION_ROOT,
+  DEFAULT_CONVENTION_ROOT,
   DEFAULT_CONVENTIONS,
   PRODUCT_SKILLS,
 } from '../helpers/product.mjs';
-import { EngineError, containedPath } from '../helpers/paths.mjs';
+import { EngineError, containedPath, portableKey } from '../helpers/paths.mjs';
 import { inspect, read } from '../helpers/io.mjs';
 import { decode } from '../helpers/markdown.mjs';
 import { applyEffects } from '../helpers/effects.mjs';
@@ -115,12 +115,15 @@ function assess(io, root, resources, version) {
   const defaults = [];
   for (const [id, file] of Object.entries(DEFAULT_CONVENTIONS)) {
     if (inputs.some((input) => input.defaultConvention === id)) continue;
-    const path = CONVENTION_ROOT + '/' + file;
-    if (inspect(io, root, path)) {
+    const path = DEFAULT_CONVENTION_ROOT + '/' + file;
+    const conflict = inputs.find(
+      (input) => portableKey(basename(input.path)) === portableKey(file),
+    );
+    if (inspect(io, root, path) || conflict) {
       report(
         'DEFAULT_CONFLICT',
-        path,
-        `Another resource occupies the destination for ${id}. Preserve or move it before repair.`,
+        conflict?.path ?? path,
+        `Cannot create ${path}. Another resource uses this filename. Resolve the conflict before repair.`,
       );
     } else {
       report(

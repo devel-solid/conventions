@@ -25,11 +25,11 @@ test('build keeps the canonical template bytes and generated skill destinations'
   const { root, run } = fixture(t);
   const result = run('dev:build');
   assert.equal(result.status, 0, result.stderr);
-  const template = 'conventions/conventions-cli.md';
-  assert.deepEqual(
-    readFileSync(root + '/dist/assets/' + template),
-    readFileSync(root + '/src/templates/' + template),
-  );
+  for (const template of ['conventions/conventions-cli.md'])
+    assert.deepEqual(
+      readFileSync(root + '/dist/assets/' + template),
+      readFileSync(root + '/src/templates/' + template),
+    );
   assert.ok(
     existsSync(
       root + '/dist/assets/skills/conventions-build/scripts/lib/index.mjs',
@@ -42,7 +42,7 @@ test('the resource check reports missing skills and index without repairing them
   const { root, run, write } = fixture(t);
   for (const file of ['README.md', 'LICENSE']) cpSync(file, root + '/' + file);
   write(
-    '.conventions/example.md',
+    'conventions/rules/testing/example.md',
     '---\ntrigger: [Read when testing.]\n---\n# Example\n\nVerify tests.\n',
   );
   const result = run('dev:check-resources');
@@ -62,11 +62,7 @@ test('the resource check reports missing skills and index without repairing them
     sync.changes.map(({ path }) => path),
     ['AGENTS.md'],
   );
-  for (const file of [
-    '.agents',
-    'AGENTS.md',
-    '.conventions/conventions-cli.md',
-  ])
+  for (const file of ['.agents', 'AGENTS.md', 'conventions/rules/conventions'])
     assert.ok(!existsSync(root + '/' + file));
 });
 
@@ -83,9 +79,9 @@ test('project findings during resource verification remain visible without creat
   const install = JSON.parse(result.stdout.split('\n')[0]);
   assert.ok(install.diagnostics.some(({ code }) => code === 'DEFAULT_MISSING'));
   assert.ok(
-    !install.changes.some(
-      ({ path }) => path === '.conventions/conventions-cli.md',
+    !install.changes.some(({ path }) =>
+      path.startsWith('conventions/rules/conventions/'),
     ),
   );
-  assert.ok(!existsSync(root + '/.conventions'));
+  assert.ok(!existsSync(root + '/conventions'));
 });

@@ -17,17 +17,21 @@ Usage:
   conventions --help
   conventions --version
 
-install replaces managed skill trees, including local edits. The first install
-creates missing defaults in .conventions/. Every install synchronizes AGENTS.md
-when safe and reports project health. Never use skills.sh for these skills.
+install replaces managed skill trees, including local edits. Never edit these
+skills by hand or use skills.sh for them. On first use, install adds any missing
+defaults under conventions/rules/conventions/ (conventions-cli.md).
+Every install synchronizes AGENTS.md when safe and reports project health.
 
 doctor checks project health without writes. Use doctor --fix to repair skills,
 restore missing defaults from this package and synchronize AGENTS.md when safe.
 Both commands preserve existing conventions, handwritten or foreign AGENTS.md,
 unrelated skills, skills-lock.json and Git state. --dry-run previews without writes.
 
+Rules live at conventions/rules/<topic>/<unique-name>.md. Use one topic level.
+The title determines the filename, which must be unique across all topics.
 Use conventions-write to create or edit conventions, conventions-build to validate
-and synchronize AGENTS.md, and conventions-optimize to review responsibilities.
+and synchronize AGENTS.md, and conventions-optimize to audit and reorganize rules.
+Never edit the generated index by hand.
 After partial failure fix the cause and repeat the same operation.
 
 doctor exits 0 when healthy, 1 for warnings and 2 for invalid project inputs.
