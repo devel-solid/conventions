@@ -22,10 +22,10 @@ export function helpText(
   return `conventions ${packageVersion} — install and check project conventions
 
 Usage:
-  conventions install [--repo-root <directory>] [--dry-run] [--json]
-  conventions doctor [--repo-root <directory>] [--fix [--dry-run]] [--json]
-  conventions --help
-  conventions --version
+  pnpm exec conventions install [--repo-root <directory>] [--dry-run] [--json]
+  pnpm exec conventions doctor [--repo-root <directory>] [--fix [--dry-run]] [--json]
+  pnpm exec conventions --help
+  pnpm exec conventions --version
 
 install replaces managed skill trees, including local edits. Never edit these
 skills by hand or use skills.sh for them. On first use, install adds any missing
@@ -83,14 +83,18 @@ export function parseArguments(args, cwd = process.cwd()) {
     throw new Error('Choose either install or doctor.');
   const command = positionals[0];
   if (command && command !== 'install' && command !== 'doctor')
-    throw new Error(`Unknown command: ${command}. Use conventions --help.`);
+    throw new Error(
+      `Unknown command: ${command}. Use pnpm exec conventions --help.`,
+    );
   if (!command && !values.help)
-    throw new Error('Choose install or doctor. Use conventions --help.');
+    throw new Error(
+      'Choose install or doctor. Use pnpm exec conventions --help.',
+    );
   if (values.fix && command !== 'doctor')
-    throw new Error('--fix requires conventions doctor.');
+    throw new Error('--fix requires pnpm exec conventions doctor.');
   if (values['dry-run'] && command !== 'install' && !values.fix)
     throw new Error(
-      '--dry-run requires conventions install or conventions doctor --fix.',
+      '--dry-run requires pnpm exec conventions install or pnpm exec conventions doctor --fix.',
     );
   if (values['repo-root'] !== undefined && !values['repo-root'].trim())
     throw new Error('Provide a nonempty value for --repo-root.');

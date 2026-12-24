@@ -4,7 +4,7 @@ Keep team conventions in Markdown and give coding agents an `AGENTS.md` index th
 
 [npm package](https://www.npmjs.com/package/@devel-solid/conventions) · Node.js 22, 24 or 26 · [MIT](https://github.com/devel-solid/conventions/blob/main/LICENSE)
 
-![Install both skills and default conventions. Ask Write to create a testing rule and it updates AGENTS.md automatically. Run conventions doctor to check project health.](https://raw.githubusercontent.com/devel-solid/conventions/main/docs/assets/conventions-flow.svg)
+![Install both skills and default conventions. Ask Write to create a testing rule and it updates AGENTS.md automatically. Run pnpm exec conventions doctor to check project health.](https://raw.githubusercontent.com/devel-solid/conventions/main/docs/assets/conventions-flow.svg)
 
 ## Create your first convention and index
 
@@ -12,23 +12,25 @@ Use **Linux or macOS** with **Node.js 22, 24, or 26**, [pnpm](https://pnpm.io/in
 
 **Already have an `AGENTS.md`?** Installation refreshes a Conventions-generated index. It preserves handwritten instructions and files owned by another generator. See [adopting an existing project](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#adopting-an-existing-project).
 
-**Upgrading from 3.x?** [Move your rules out of `.conventions/`](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#migrate-rules-from-3x) before running `conventions install`. The new index includes only rules under `conventions/rules/`.
+**Upgrading from 3.x?** [Move your rules out of `.conventions/`](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#migrate-rules-from-3x) before running `pnpm exec conventions install`. The new index includes only rules under `conventions/rules/`.
 
-### 1. Install the CLI
+### 1. Add the CLI as a development dependency
+
+Run this command from your project root.
 
 ```sh
-pnpm add --global @devel-solid/conventions
+pnpm add -D @devel-solid/conventions
 ```
 
-Run the remaining commands from your project root.
+Commit the updated manifest and lockfile so the team uses the same CLI version. If you previously used a global CLI, [switch existing instructions to local commands](docs/usage.md#switch-from-a-global-cli).
 
 ### 2. Install the skills and default conventions
 
 Preview setup before applying it.
 
 ```sh
-conventions install --dry-run
-conventions install
+pnpm exec conventions install --dry-run
+pnpm exec conventions install
 ```
 
 `install` puts `conventions-write` and `conventions-optimize` in `.agents/skills/`. In a new project it creates two rules under `conventions/rules/conventions/` and adds their reading triggers to `AGENTS.md` in the same run.
@@ -69,7 +71,7 @@ Each item in the `trigger` list tells agents when to read the rule. Use a list e
 Write automatically adds the new entry to the generated index. Never edit the index by hand. To check the whole project, including index freshness, run this read-only command.
 
 ```sh
-conventions doctor
+pnpm exec conventions doctor
 ```
 
 Each convention has its own block in the root `AGENTS.md`.
@@ -102,9 +104,9 @@ For a read-only review, ask the agent to leave all files untouched.
 
 ## Project files and existing installations
 
-After upgrading the CLI, preview with `conventions install --dry-run`, then run `conventions install`. Only installation removes a verified managed copy of the retired `conventions-build` skill. Existing conventions stay intact. If your usage rule still mentions Build, [ask Write to update it](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#migrate-from-conventions-build).
+After updating the development dependency with `pnpm update @devel-solid/conventions`, preview with `pnpm exec conventions install --dry-run`, then run `pnpm exec conventions install`. Only installation removes a verified managed copy of the retired `conventions-build` skill. Existing conventions stay intact. If your usage rule still mentions Build, [ask Write to update it](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#migrate-from-conventions-build).
 
-Reinstallation reports missing defaults and leaves them absent. Preview repairs with `conventions doctor --fix --dry-run` before applying them with `conventions doctor --fix`. Repairs can restore missing defaults, replace skills and update the index.
+Reinstallation reports missing defaults and leaves them absent. Preview repairs with `pnpm exec conventions doctor --fix --dry-run` before applying them with `pnpm exec conventions doctor --fix`. Repairs can restore missing defaults, replace skills and update the index.
 
 - Use the installed skills for all convention changes. The next index includes added rules and drops deleted ones.
 - `install` replaces the complete contents of managed skill directories, including local edits, and removes obsolete files there. Keep custom rules in conventions.

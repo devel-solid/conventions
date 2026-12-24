@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="493" viewBox="0 0 1000 493" fill="none" role="img" aria-labelledby="title description">
   <title id="title">Set up a new project, add a convention and check project health</title>
-  <desc id="description">Run conventions install to set up Write and Optimize and index both defaults. Ask Write to add a Test focus rule. Write updates AGENTS.md automatically. Run conventions doctor to check project health without changing files. Open AGENTS.md to see the new rule's path and triggers.</desc>
+  <desc id="description">Add @devel-solid/conventions as a development dependency. Run pnpm exec conventions install to set up Write and Optimize and index both defaults. Ask Write to add a Test focus rule. Write updates AGENTS.md automatically. Run pnpm exec conventions doctor to check project health without changing files. Open AGENTS.md to see the new rule's path and triggers.</desc>
   <style>
     .panel { fill: #ffffff; stroke: #d1d9e0; }
     .bar { fill: #eef1f4; }
@@ -28,10 +28,10 @@
 
   <rect id="install-card" class="panel" x="24.5" y="8.5" width="951" height="88" rx="10"/>
   <path class="bar" d="M35 9H965Q975 9 975 19V48H25V19Q25 9 35 9Z"/>
-  <text class="ink" x="44" y="36" font-size="18" font-weight="600">1. Set up a new project</text>
+  <text class="ink" x="44" y="36" font-size="18" font-weight="600">1. Install the project CLI and set up the skills</text>
   <path id="install-divider" class="line" d="M25 48H975"/>
-  <text id="install-command" class="ink mono" x="44" y="77.7" font-size="16.5">conventions install</text>
-  <text class="muted" x="954" y="77.7" text-anchor="end" font-size="15">Installs Write and Optimize and indexes both defaults in AGENTS.md.</text>
+  <text class="ink mono" x="44" y="77.7" font-size="16.5">pnpm add -D @devel-solid/conventions</text>
+  <text id="install-command" class="ink mono" x="540" y="77.7" font-size="16.5">pnpm exec conventions install</text>
 
   <g transform="translate(0 36)">
   <rect id="write-card" class="panel" x="24.5" y="80.5" width="447" height="88" rx="10"/>
@@ -60,7 +60,7 @@
   <path class="bar" d="M539 81H965Q975 81 975 91V120H529V91Q529 81 539 81Z"/>
   <text class="ink" x="548" y="107" font-size="18" font-weight="600">3. Check project health (read-only)</text>
   <path id="doctor-divider" class="line" d="M529 120H975"/>
-  <text id="doctor-command" class="ink mono" x="548" y="151.07" font-size="16.5">conventions doctor</text>
+  <text id="doctor-command" class="ink mono" x="548" y="151.07" font-size="16.5">pnpm exec conventions doctor</text>
   <g stroke-linecap="round" stroke-linejoin="round">
     <path class="arrow-halo" d="M248 174V180M243 175L248 180L253 175M752 174V180M747 175L752 180L757 175M480 311H520M512 303L520 311L512 319" stroke-width="5"/>
     <path class="arrow" d="M248 174V180M243 175L248 180L253 175M752 174V180M747 175L752 180L757 175M480 311H520M512 303L520 311L512 319" stroke-width="2"/>
