@@ -82,12 +82,19 @@ function checkModule(file, source, pkg, workspace, files) {
       error + ' instead of utils',
     );
     if (fileAccess) {
+      // Literal filesystem paths start at the working directory. Only a URL
+      // relative to the module gets the extra depth of the source directory.
+      const base =
+        callee === 'URL' && path.startsWith('.') ? dirname(file) : '.';
+      const parts = join(base, path).split('/');
       assert(
-        !/(?:^|\/)packages\/[^/]+\/|\/package\.json$/u.test(path) ||
-          path.startsWith('.'),
+        parts[0] !== '..' &&
+          !parts.includes('node_modules') &&
+          !parts.slice(0, -1).includes('packages') &&
+          !(parts.length > 1 && parts.at(-1) === 'package.json'),
         error,
       );
-      if (!path.startsWith('.')) continue;
+      continue;
     }
     if (path.startsWith('.')) {
       const local = join(dirname(file), decoded);
@@ -95,7 +102,6 @@ function checkModule(file, source, pkg, workspace, files) {
         !local.startsWith('../') && !local.includes('node_modules/'),
         error,
       );
-      if (fileAccess) continue;
       assert(files.has(local) && (test || local.startsWith('src/')), error);
       references.set(path, pkg.name + '/' + local);
       continue;

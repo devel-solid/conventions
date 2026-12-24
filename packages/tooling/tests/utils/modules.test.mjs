@@ -30,6 +30,8 @@ const inspect = (source, file = 'src/index.mjs') =>
 test('only declared public interfaces cross packages, including in tests', () => {
   inspect("import { read } from '@local/library'");
   inspect("import '@local/library/testing'", 'tests/index.test.mjs');
+  inspect("readFileSync('./package.json')");
+  inspect("new URL('../package.json', import.meta.url)");
   for (const source of [
     "import '@local/library/src/index.mjs'",
     "export * from '../../library/src/index.mjs'",
@@ -38,6 +40,9 @@ test('only declared public interfaces cross packages, including in tests', () =>
     "require.resolve('@local/library/package.json')",
     "new URL('../../library/src/file.md',import.meta.url)",
     "readFileSync('packages/library/src/file.md')",
+    "readFileSync('./packages/library/src/file.md')",
+    "readFileSync('../library/package.json')",
+    "readdirSync('../library/tests')",
     "import 'undeclared'",
   ]) {
     assert.throws(
