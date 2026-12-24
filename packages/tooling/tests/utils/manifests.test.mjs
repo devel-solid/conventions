@@ -1,6 +1,28 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkManifest } from '../../src/utils/manifests.mjs';
+import { checkManifest, checkRootCli } from '../../src/utils/manifests.mjs';
+
+test('the root owns a development link to the workspace CLI provider', () => {
+  const name = '@devel-solid/conventions';
+  const workspace = new Map([[name, { bin: { conventions: 'src/cli.mjs' } }]]);
+  const devDependencies = { [name]: 'workspace:*' };
+  checkRootCli({ devDependencies }, workspace);
+  for (const root of [
+    {},
+    { dependencies: devDependencies },
+    { dependencies: devDependencies, devDependencies },
+    { devDependencies: { [name]: '4.0.0' } },
+  ])
+    assert.throws(
+      () => checkRootCli(root, workspace),
+      /development dependency/,
+    );
+  workspace.set(name, { bin: { other: 'src/cli.mjs' } });
+  assert.throws(
+    () => checkRootCli({ devDependencies }, workspace),
+    /executable/,
+  );
+});
 
 const app = {
   name: 'app',

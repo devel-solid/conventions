@@ -10,7 +10,7 @@
   "homepage": "https://github.com/devel-solid/conventions#readme",
   "type": "module",
   "bin": {
-    "conventions": "dist/cli.js"
+    "conventions": "src/cli.mjs"
   },
   "files": [
     "dist/**/*.js",
@@ -19,6 +19,9 @@
     "README.md"
   ],
   "publishConfig": {
+    "bin": {
+      "conventions": "dist/cli.js"
+    },
     "access": "public"
   },
   "scripts": {

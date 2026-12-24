@@ -21,13 +21,14 @@ function requireFile(io, file) {
     throw new Error('Missing file: ' + file);
 }
 
-function inspectMetadata(pkg) {
+const bundledEntry = 'dist/cli.js';
+
+function inspectMetadata(pkg, entry) {
   if (
     pkg.name !== PACKAGE_NAME ||
     pkg.private === true ||
     pkg.license !== 'MIT' ||
-    pkg.bin?.[BINARY] !== 'dist/cli.js' ||
-    Object.keys(pkg.bin).length !== 1 ||
+    !isDeepStrictEqual(pkg.bin, { [BINARY]: entry }) ||
     !validPackageVersion(pkg.version)
   )
     throw new Error(
@@ -140,12 +141,14 @@ function inspectArchive(bytes, expected, root, io, canonical) {
     pkgEntry = files.get('package/package.json');
   if (!pkgEntry) throw new Error('Archive has no package metadata.');
   const pkg = JSON.parse(pkgEntry.bytes.toString('utf8'));
-  inspectMetadata(pkg);
+  inspectMetadata(pkg, bundledEntry);
   if (pkg.version !== expected.version)
     throw new Error('Archive identity does not match the reviewed candidate.');
   // pnpm's default packed manifest removes development package-manager metadata
   // and publication hooks, while retaining ordinary and install-time scripts.
   const published = structuredClone(expected);
+  published.bin = published.publishConfig.bin;
+  delete published.publishConfig.bin;
   delete published.packageManager;
   delete published.pnpm;
   for (const hook of [
@@ -236,7 +239,9 @@ export function validate(start, options = {}, io = createDisk()) {
   const file = resolve(root, 'package.json');
   requireFile(io, file);
   const pkg = JSON.parse(Buffer.from(io.read(file)).toString('utf8'));
-  inspectMetadata(pkg);
+  inspectMetadata(pkg, 'src/cli.mjs');
+  if (!isDeepStrictEqual(pkg.publishConfig?.bin, { [BINARY]: bundledEntry }))
+    throw new Error('Invalid publication executable override.');
   assertProjectTarget(io, root);
   if (Object.hasOwn(pkg, 'workspaces'))
     throw new Error('Expected a source package without workspaces.');

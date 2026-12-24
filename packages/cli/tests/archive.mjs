@@ -27,6 +27,7 @@ export function completeArchive() {
     type: 'module',
     license: 'MIT',
     bin: { conventions: 'dist/cli.js' },
+    publishConfig: { access: 'public' },
     files: ['dist'],
     os: ['linux', 'darwin'],
     engines: { node: '^22.0.0' },
@@ -38,7 +39,7 @@ export function completeArchive() {
     { name: 'package/dist/cli.js', body: '#!/usr/bin/env node\n', mode: 0o755 },
     {
       name: 'package/dist/assets/conventions/conventions-cli.md',
-      body: '---\ndefaultConvention: conventions-cli\ntrigger: [Read before updating skills.]\n---\n# Conventions CLI\n\nRun conventions install.\n',
+      body: '---\ndefaultConvention: conventions-cli\ntrigger: [Read before updating skills.]\n---\n# Conventions CLI\n\nRun pnpm exec conventions install.\n',
     },
     {
       name: 'package/dist/assets/conventions/conventions-usage.md',
@@ -68,5 +69,10 @@ export function completeArchive() {
         body: 'Test support.\n',
       });
   }
-  return { pkg, entries };
+  const source = {
+    ...pkg,
+    bin: { conventions: 'src/cli.mjs' },
+    publishConfig: { access: 'public', bin: pkg.bin },
+  };
+  return { pkg: source, entries };
 }

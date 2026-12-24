@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parse } from 'yaml';
 import { parsers } from 'prettier/plugins/markdown';
-import { checkManifest } from '../../utils/manifests.mjs';
+import { checkManifest, checkRootCli } from '../../utils/manifests.mjs';
 import { checkModules } from '../../utils/modules.mjs';
 import { checkInvocation } from '../../utils/invocations.mjs';
 
@@ -33,6 +33,7 @@ export async function run() {
     'Expected the private workspace root',
   );
   checkManifest(root, [], workspace);
+  checkRootCli(root, workspace);
   assert(
     !readdirSync('.').includes('tests'),
     'Place tests in the owning package',
