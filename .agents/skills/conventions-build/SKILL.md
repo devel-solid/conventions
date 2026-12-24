@@ -6,7 +6,7 @@ description: Validate authored conventions and update the AGENTS.md index in a
 license: MIT
 metadata:
   generatedBy: "@devel-solid/conventions"
-  generatorVersion: 3.0.2
+  generatorVersion: 3.0.3
 ---
 
 # Build project instructions

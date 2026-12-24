@@ -7,7 +7,7 @@ description: Select conventions by fingerprint, audit their responsibilities,
 license: MIT
 metadata:
   generatedBy: "@devel-solid/conventions"
-  generatorVersion: 3.0.2
+  generatorVersion: 3.0.3
 ---
 
 # Optimize convention responsibilities
