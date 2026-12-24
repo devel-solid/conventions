@@ -4,6 +4,13 @@ generatedBy: "@devel-solid/conventions"
 
 # AGENTS.md
 
+### Branches and commits
+
+File: `.conventions/branches-and-commits.md`
+
+- Read before choosing or creating a branch for a change.
+- Read before staging changes, creating a commit or amending one, even for local work.
+
 ### Checkout preparation
 
 File: `.conventions/checkout-preparation.md`

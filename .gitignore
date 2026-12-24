@@ -3,7 +3,11 @@ node_modules/
 dist/
 
 # Local tooling
-/openspec/changes/
+/openspec/changes/**
+!/openspec/changes/archive/
+!/openspec/changes/archive/.gitkeep
+/openspec/specs/*
+!/openspec/specs/.gitkeep
 /.codex
 !/.codex/
 .idea/
