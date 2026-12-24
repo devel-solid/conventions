@@ -1,17 +1,25 @@
 ---
 trigger:
-  - Read before preparing a new checkout or rerunning dependency setup.
-  - Read when changing dependency installation, frozen-lockfile enforcement, or Git hook setup.
-  - Read when deciding how checks should handle missing or stale dependencies.
+  - Read before preparing a fresh checkout or reinstalling workspace dependencies.
+  - Read when changing the frozen install, pinned tool checks or native Git hook setup.
+  - Read when deciding which operations can run with absent or stale dependencies.
 reviewedHash: '5374e51eeee96ad90ae813051b79269b0518440da2ada711f19d19732a749ba9'
 ---
 
 # Checkout preparation
 
-Use Git, Node.js from `.nvmrc` and pnpm from `engines.pnpm` in the root manifest. After cloning, `pnpm --config.verify-deps-before-run=false run dev:setup` installs dependencies including development tools from the frozen lockfile, enables the native Git pre-push hook, and runs the shared check gate. Keep the setup entrypoint runnable without installed project dependencies.
+Use Git, the exact Node.js version from `.nvmrc` and the exact pnpm version from `engines.pnpm` in the private root manifest. Reject even a Node.js patch mismatch before installing dependencies or changing hooks, including versions supported by the published CLI.
 
-Verify the executable project pre-push hook and its effective Git path. Preserve custom hook paths and existing hooks that activation would displace. Delivery preflight reports inactive hooks before preparation. Only explicit checkout setup or authorized local repair can change the configuration.
+From the repository root, run the dependency-free setup task.
 
-Keep dependency installation explicit. Limit the verification override to dependency-free startup. CI can verify pinned tools before installation. The native hook can classify pushes before checking dependencies. Both setup and the hook must restore normal verification before running `pnpm run dev:check`.
+```sh
+pnpm --config.verify-deps-before-run=false --filter @devel-solid/conventions-tooling --fail-if-no-match run dev:setup
+```
 
-For example, deleting a remote branch needs no installed tests. A push that also updates a branch requires validation. If dependencies are stale, fail that push and rerun explicit setup. Installing during a push would change the checkout under review.
+Setup checks prerequisites, installs development dependencies from the frozen lockfile, enables the native pre-push hook and runs `pnpm check`. Verify the executable hook and its effective Git path. Preserve custom hook paths and existing hooks that activation would displace. Delivery preflight reports inactive hooks. Only explicit setup or authorized local repair can change the configuration.
+
+Keep installation explicit. Limit dependency verification overrides to checkout setup, pinned tool verification and push classification. Restore normal verification before running the shared checks.
+
+Each CI job uses the shared setup action to verify the pinned tools and then run `pnpm ci --prod=false --ignore-scripts`. Scope the verification override to the tool check alone. Install from the frozen lockfile before invoking any CI binary, including version validation and publication planning.
+
+For example, deleting a remote branch needs no installed tests. A push that also updates a branch requires the full check. Stale dependencies block that push until explicit setup restores them. Installing during a push would change the checkout under review.

@@ -38,24 +38,37 @@ File: `conventions/rules/agents/sensitive-data.md`
 
 File: `conventions/rules/architecture/product-boundaries.md`
 
-- Read when organizing product entrypoints, commands, skills or shared modules under src/.
-- Read when counting production consumers or enforcing product import boundaries.
+- Read when assigning behavior to the CLI, skills, default conventions or shared utilities.
+- Read when designing package exports or reviewing cross-package imports and production consumers.
+- Read when choosing between private command or script logic, a package-local utility and a shared package export.
 
 ### Script boundaries
 
 File: `conventions/rules/architecture/script-boundaries.md`
 
-- Read when registering, renaming or running project commands or changing the runner.
-- Read when deciding where script logic belongs and which functions may be shared.
-- Read when registering a local skill or calling repository operations from skills, hooks or workflows.
+- Read when choosing between a package maintenance task and a command offered to callers.
+- Read when naming a tooling binary or checking which packages provide a recursive task.
+- Read when initializing a command or resolving paths relative to the invoking checkout.
+- Read when calling repository operations from the root, local skills, hooks, workflows or composite actions.
+- Read when deciding whether a command must run before dependencies are installed.
+
+### Utility modules
+
+File: `conventions/rules/architecture/utility-modules.md`
+
+- Read when checking import safety in utilities, declared library entry points and reusable fixtures.
+- Read when moving initialization between an entry point and an imported module.
+- Read when choosing utility exports, following re-exports or checking for state shared between callers.
 
 ### Workspace identity
 
 File: `conventions/rules/architecture/workspace-identity.md`
 
-- Read when changing package boundaries, package or binary identity, or workspace structure.
-- Read when choosing the implementation language, Node.js lines, direct dependency pins or dependency metadata.
-- Read when deciding which canonical and derived resources belong in the public package.
+- Read when defining a workspace package, its public identity or its dependencies.
+- Read when choosing entry points or directories for libraries, utilities, maintenance scripts and commands.
+- Read when exposing test support through a package subpath or importing it from another package.
+- Read when choosing the implementation language, Node.js lines, pnpm version or dependency pins.
+- Read when deciding which package and resources clients install.
 
 ### Convention examples
 
@@ -78,6 +91,7 @@ File: `conventions/rules/conventions/convention-format.md`
 
 File: `conventions/rules/conventions/convention-index.md`
 
+- Read when deciding how to assess ownership and freshness during installation, diagnosis or synchronization.
 - Read when changing the generated AGENTS.md header, convention blocks, ordering, or file paths.
 - Read when validating conventions or planning index synchronization beside handwritten root instructions.
 - Read when assessing whether convention edits or review metadata changes should alter the index.
@@ -110,6 +124,7 @@ File: `conventions/rules/conventions/conventions-usage.md`
 
 File: `conventions/rules/conventions/review-receipts.md`
 
+- Read when deciding which operation may select, record or invalidate convention reviews.
 - Read when selecting conventions for refactoring review or deciding whether a receipt permits skipping one.
 - Read when changing review hash inputs, review criteria, or the policy version.
 - Read before recording a completed review or handling stale content and policy expectations.
@@ -142,6 +157,8 @@ File: `conventions/rules/delivery/git-operations.md`
 File: `conventions/rules/delivery/release-verification.md`
 
 - Read before selecting a release identity or verifying the base, tag and npm archive.
+- Read when comparing the public package across revisions or selecting a workspace artifact for publication.
+- Read when changing workflow job or step names or checking evidence from past publication attempts.
 - Read when recovering an incomplete publication or updating the global CLI after publication.
 
 ### Versioning
@@ -150,23 +167,31 @@ File: `conventions/rules/delivery/versioning.md`
 
 - Read when assessing the release impact of a completed contract or resource-inventory change.
 - Read when choosing the CLI package version or deciding whether to promote a beta to production.
+- Read when deciding which workspace packages need a version change.
 
 ### Checkout preparation
 
 File: `conventions/rules/development/checkout-preparation.md`
 
-- Read before preparing a new checkout or rerunning dependency setup.
-- Read when changing dependency installation, frozen-lockfile enforcement, or Git hook setup.
-- Read when deciding how checks should handle missing or stale dependencies.
+- Read before preparing a fresh checkout or reinstalling workspace dependencies.
+- Read when changing the frozen install, pinned tool checks or native Git hook setup.
+- Read when deciding which operations can run with absent or stale dependencies.
 
 ### Checkout verification
 
 File: `conventions/rules/development/checkout-verification.md`
 
-- Read when changing behavior or choosing focused unit checks during implementation.
+- Read when changing behavior or choosing a package test or dependent test selection.
 - Read before reporting local changes ready for delivery.
-- Read when changing the shared check gate, pre-push checks, or CI validation.
-- Read when rebuilding canonical resources, refreshing installed skills, or checking convention and index freshness.
+- Read when changing root checks, pre-push verification or CI validation.
+- Read when rebuilding resources, refreshing managed skills or checking convention and index freshness.
+
+### External contributions
+
+File: `conventions/rules/development/external-contributions.md`
+
+- Read when writing or reviewing READMEs, package descriptions or public project documentation.
+- Read before adding repository templates, community files or workflows for external submissions.
 
 ### Technology version selection
 
@@ -195,9 +220,12 @@ File: `conventions/rules/development/text-encoding.md`
 
 File: `conventions/rules/development/unit-test-boundaries.md`
 
-- Read when naming, adding, moving or discovering tests for the CLI, skills or repository scripts.
-- Read when selecting test boundaries, injected adapters, or fixtures for filesystem, Git, npm, and archive behavior.
-- Read when considering subprocess, installation, network, integration, or end-to-end coverage.
+- Read when naming, moving or discovering tests and fixtures within a workspace package.
+- Read when assigning cases to their owning suites or removing duplicate coverage.
+- Read when checking test coverage for individual product skills.
+- Read when sharing fixture factories or testing import behavior and isolation between callers.
+- Read when selecting test boundaries, injected adapters or fixtures for filesystem, Git, npm and archive behavior.
+- Read when considering subprocess, installation, network, integration or end-to-end coverage.
 
 ### Unix execution
 
@@ -214,6 +242,7 @@ File: `conventions/rules/product/cli-surface.md`
 - Read when adding or changing public CLI commands, flags, help, or version output.
 - Read when deciding whether an agent operation belongs in the CLI or in a skill.
 - Read when changing installation, project health diagnostics or explicit repairs.
+- Read when classifying project health findings or setting command exit codes.
 
 ### Managed installation
 
@@ -221,7 +250,7 @@ File: `conventions/rules/product/managed-installation.md`
 
 - Read when changing which resources installation may replace and which authored inputs it must preserve.
 - Read when creating or restoring default conventions from packaged templates.
-- Read when recognizing an installation, recovering missing product skills, or replacing managed drift.
+- Read when recognizing an installation, recovering missing or incomplete product skills, or replacing managed drift.
 - Read when planning installation preflight, destination safety, or handling foreign and ambiguous collisions.
 
 ### Mechanical validation
@@ -245,9 +274,8 @@ File: `conventions/rules/product/operation-application.md`
 File: `conventions/rules/product/operation-checks.md`
 
 - Read when assigning a check to a skill operation or defining when its failures block continuation.
-- Read when classifying project health findings or setting command exit codes.
 - Read when separating input validation, authorized input repair, and index-ownership checks.
-- Read when deciding which operation may select, record, or invalidate convention review state.
+- Read when coordinating validation and a single final index sync after multiple authors finish.
 
 ### Resource discovery
 
@@ -268,7 +296,9 @@ File: `conventions/rules/product/resource-links.md`
 
 File: `conventions/rules/skills/skill-distribution.md`
 
-- Read when changing canonical skill templates, asset assembly, or the packaged executable and support inventory.
+- Read when changing the skills package, its assembly interface or the CLI's bundled skill inventory.
+- Read when verifying shared bundle options, production inputs and external imports in emitted files.
+- Read when locating canonical skill sources or deciding which files belong in a skill tree.
 - Read before editing, replacing, or otherwise changing an installed managed skill copy.
 - Read when installing or refreshing managed skill copies from the checkout CLI.
 - Read when adding runtime prerequisites or checking that distributed skills run offline with their complete support.
