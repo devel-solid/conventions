@@ -64,9 +64,6 @@ test('unknown, private, misplaced, duplicate, and incompatible options never dis
   const invalid = [
     [],
     ['unknown'],
-    ['init'],
-    ['update'],
-    ['build'],
     ['validate'],
     ['sync'],
     ['install', '--unknown'],
@@ -134,7 +131,13 @@ test('help and standalone version use no runtime or project writes', async () =>
     assert.match(response.stdout, /pnpm exec conventions install/);
     assert.match(response.stdout, /pnpm exec conventions doctor/);
     assert.match(response.stdout, /conventions-optimize/);
-    assert.doesNotMatch(response.stdout, /conventions-build/);
+    assert.match(response.stdout, /conventions-write/);
+    assert.deepEqual(
+      [...response.stdout.matchAll(/^  pnpm exec conventions (\S+)/gm)].map(
+        (match) => match[1],
+      ),
+      ['install', 'doctor', '--help', '--version'],
+    );
     assert.match(response.stdout, /AGENTS\.md once after authorized edits/);
     assert.match(response.stdout, /--fix \[--dry-run\]/);
     assert.ok(

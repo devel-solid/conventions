@@ -66,11 +66,12 @@ test('the usage template names the two editing skills and CLI health checks', ()
   const usage = getDefaultConventions()
     .find(({ id }) => id === 'conventions-usage')
     .bytes.toString('utf8');
-  assert.match(usage, /`conventions-write`/);
-  assert.match(usage, /`conventions-optimize`/);
   assert.match(usage, /`pnpm exec conventions doctor`/);
   assert.match(usage, /`pnpm exec conventions doctor --fix`/);
-  assert.doesNotMatch(usage, /conventions-build/);
+  assert.deepEqual([...new Set(usage.match(/`conventions-[a-z-]+`/g))].sort(), [
+    '`conventions-optimize`',
+    '`conventions-write`',
+  ]);
 });
 
 test('a new topic and rule are discovered without registration', () => {

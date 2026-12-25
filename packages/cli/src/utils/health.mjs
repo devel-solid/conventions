@@ -78,7 +78,7 @@ function installedEntry(io, root, id) {
       fields.metadata?.generatedBy === PACKAGE_NAME &&
       validPackageVersion(fields.metadata.generatorVersion)
     )
-      return { path, bytes, version: fields.metadata.generatorVersion };
+      return { version: fields.metadata.generatorVersion };
   } catch (error) {
     if (!(error instanceof EngineError)) throw error;
   }
@@ -91,16 +91,13 @@ function missingSupport(io, root, files, path) {
       (file) => !inspect(io, root, path + '/' + file, 'file'),
     );
   } catch (error) {
-    // The installer can replace obsolete file/directory layouts in owned trees.
+    // The installer can replace file/directory conflicts in owned trees.
     if (error instanceof EngineError && error.code === 'PATH_TYPE') return true;
     throw error;
   }
 }
 
-function inspectSkills(io, root, { version, skills: support }, install) {
-  const retired = install
-    ? installedEntry(io, root, 'conventions-build')
-    : undefined;
+function inspectSkills(io, root, { version, skills: support }) {
   const skills = Object.keys(support).map((id) => {
     const path = `.agents/skills/${id}`;
     const exists = inspect(io, root, path, 'directory');
@@ -112,7 +109,7 @@ function inspectSkills(io, root, { version, skills: support }, install) {
       issues: [],
     };
   });
-  const recognized = !!retired || skills.some(({ installed }) => !!installed);
+  const recognized = skills.some(({ installed }) => !!installed);
   for (const { id, path, exists, installed, issues } of skills) {
     if (
       installed === null ||
@@ -129,22 +126,22 @@ function inspectSkills(io, root, { version, skills: support }, install) {
         issues.push('SKILL_INCOMPLETE');
     }
   }
-  return { skills, recognized, retired };
+  return { skills, recognized };
 }
 
-export function inspectProject(repoRoot, dependencies, options) {
+export function inspectProject(repoRoot, dependencies) {
   const { io, root } = prepareProject(repoRoot, dependencies.io);
   const { resources } = dependencies;
   validateProductResources(resources);
-  return { io, root, resources, initial: assess(io, root, resources, options) };
+  return { io, root, resources, initial: assess(io, root, resources) };
 }
 
-export function assess(adapter, root, resources, { install = false } = {}) {
+export function assess(adapter, root, resources) {
   const io = createReadView(adapter);
   const diagnostics = [];
   const report = (code, path, message, severity = 'error') =>
     diagnostics.push({ code, path, message, severity });
-  const state = inspectSkills(io, root, resources.inventory, install);
+  const state = inspectSkills(io, root, resources.inventory);
   const hasConflict = (skill) => skill.issues.includes('SKILL_CONFLICT');
   for (const { issues, path } of state.skills.toSorted(
     (a, b) => Number(hasConflict(b)) - Number(hasConflict(a)),

@@ -65,10 +65,10 @@ test('a default filename occupied under another topic blocks copying on install 
   }
 });
 
-test('doctor diagnoses and repairs missing active skills without inspecting retired Build', async () => {
+test('doctor diagnoses and repairs missing active skills without inspecting unrelated links', async () => {
   const fs = await installed();
-  const legacy = '.agents/skills/conventions-build';
-  fs.put(legacy, '', { kind: 'link' });
+  const unrelated = '.agents/skills/custom';
+  fs.put(unrelated, '', { kind: 'link' });
   remove(fs, entry);
   const sync = '.agents/skills/conventions-write/scripts/sync.mjs';
   remove(fs, sync);
@@ -78,7 +78,7 @@ test('doctor diagnoses and repairs missing active skills without inspecting reti
     (await run(fs, 'doctor', { fix: true })).changes.map((c) => c.path),
     [sync, entry],
   );
-  assert.equal(fs.io.info(join(fs.root, legacy)).kind, 'link');
+  assert.equal(fs.io.info(join(fs.root, unrelated)).kind, 'link');
 });
 
 test('doctor combines outdated and incomplete skills and ignores unrelated trees', async () => {
@@ -111,7 +111,7 @@ test('doctor reports only exact product registrations and never discloses or cha
   const fs = await installed();
   for (const [text, expected, code] of [
     [
-      '{"skills":{"conventions-build":{},"conventions-optimize-extra":{},"other":{"name":"conventions-optimize"}}}',
+      '{"skills":{"custom":{},"conventions-optimize-extra":{},"other":{"name":"conventions-optimize"}}}',
       0,
     ],
     [
@@ -350,12 +350,12 @@ test('an outdated skill with missing support still reports an error', async () =
   );
 });
 
-test('interrupted upgrades keep the old skill version visible until all support is current', async () => {
+test('interrupted repairs preserve the version warning until all support is current', async () => {
   const resources = createResources();
   const fs = await installed();
   const support = '.agents/skills/conventions-optimize/scripts/lib/index.mjs';
   fs.put(entry, fs.text(entry).replace('2.1.0', '1.0.0'));
-  fs.put(support, 'previous runtime');
+  fs.put(support, 'incomplete runtime');
   const rename = fs.io.rename;
   fs.io.rename = (from, to) => {
     if (to === join(fs.root, support)) throw new Error('interrupted');

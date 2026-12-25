@@ -335,7 +335,6 @@ File: `conventions/rules/product/managed-installation.md`
 - Read when changing which resources installation may replace and which authored inputs it must preserve.
 - Read when creating or restoring default conventions from packaged templates.
 - Read when recognizing an installation, recovering missing or incomplete product skills, or replacing managed drift.
-- Read when retiring a managed skill during an upgrade.
 
 ### Mechanical validation
 

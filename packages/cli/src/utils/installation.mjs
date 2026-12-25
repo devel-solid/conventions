@@ -12,22 +12,6 @@ import {
 } from '@devel-solid/conventions-utils';
 import { assess, conventionInputs, healthResult } from './health.mjs';
 
-function retireTree(io, root, entry, effects) {
-  const directory = dirname(entry.path);
-  const directories = [];
-  for (const path of walk(io, root, directory, { directories }))
-    if (path !== entry.path)
-      effects.push({ path, action: 'delete', previous: read(io, root, path) });
-  for (const path of directories)
-    if (path !== directory)
-      effects.push({ path, action: 'delete', directory: true });
-  // Keep the verified entry until all support is gone so a retry can prove ownership.
-  effects.push(
-    { path: entry.path, action: 'delete', previous: entry.bytes },
-    { path: directory, action: 'delete', directory: true },
-  );
-}
-
 function replaceTree(io, root, { path: directory, issues }, files, effects) {
   const directories = [];
   const keep = new Set([directory]);
@@ -50,7 +34,7 @@ function replaceTree(io, root, { path: directory, issues }, files, effects) {
     removed.add(containedPath(root, path));
     effects.push({ path, action: 'delete', directory: true });
   }
-  // Inspection stops at the first missing parent, including a retired file.
+  // Inspection stops at the first missing parent, including a file marked for deletion.
   const prospective = removed.size
     ? createReadView({
         read: io.read,
@@ -82,10 +66,10 @@ function replaceTree(io, root, { path: directory, issues }, files, effects) {
     if (change?.action === 'create') creates.push(change);
     else if (change) effects.push(change);
   }
-  const upgrading = issues.includes('SKILL_OUTDATED');
-  if (entry && !upgrading) effects.push(entry);
+  const versionChanged = issues.includes('SKILL_OUTDATED');
+  if (entry && !versionChanged) effects.push(entry);
   effects.push(...creates);
-  if (entry && upgrading) effects.push(entry);
+  if (entry && versionChanged) effects.push(entry);
 }
 
 // Read pending effects through the same project checks used after application.
@@ -152,8 +136,6 @@ export function applyInstallation(
   for (const skill of initial.skills)
     if (!repair || skill.issues.length)
       replaceTree(current, root, skill, resources.skills[skill.id], effects);
-  if (!repair && initial.retired)
-    retireTree(current, root, initial.retired, effects);
   if (defaults.length) {
     const view = projected(io, root, defaults);
     const inputs = conventionInputs(view, root);

@@ -22,11 +22,11 @@ const support = (id) =>
 const source = (extra = '') =>
   `---\nname: conventions-write\ndescription: Write useful project instructions.\n${extra}---\nBody\n`;
 
-function sources(legacySkill) {
+function sources(misplacedSkill) {
   const state = memory();
   const { root, io, put } = state;
   for (const id of getProductSkills()) {
-    const path = (id === legacySkill ? 'src/' : 'src/skills/') + id;
+    const path = (id === misplacedSkill ? 'src/other/' : 'src/skills/') + id;
     put(path + '/SKILL.md', source().replace('conventions-write', id));
     put(path + '/references/example.md', 'Support content\n');
     for (const file of support(id)) put(path + '/' + file, 'Support\n');
@@ -185,7 +185,6 @@ test('discovery requires exactly the declared directories under src/skills', () 
     'check.mjs',
     'utils/module.mjs',
     'other/SKILL.md',
-    'conventions-build/SKILL.md',
   ]) {
     const { prepare, put } = sources();
     put('src/skills/' + file, 'Unexpected file');
@@ -256,7 +255,7 @@ test('operational assets require complete nonempty support before installation',
 test('derived assets validate inventory, identity, provenance and one release version', () => {
   const skills = bundledSkills();
   for (const incomplete of [
-    { ...skills, 'conventions-build': {} },
+    { ...skills, 'extra-skill': {} },
     { ...skills, 'conventions-optimize': undefined },
   ])
     assert.throws(() => validateBundle(incomplete), invalid);

@@ -138,7 +138,7 @@ test('only the checkout exposes the source CLI and overrides the packed executab
 test('only pnpm publication hooks and development metadata may disappear', () => {
   const { entries, pkg, inspect } = candidate();
   const packed = JSON.parse(entries[0].body);
-  const scripts = { build: 'build', prepublish: 'legacy' };
+  const scripts = { build: 'build', prepublish: 'unexpected' };
   const source = {
     ...pkg,
     packageManager: 'pnpm@12.23.0',
@@ -226,7 +226,6 @@ test('the inspected archive must contain exactly the prepared files and complete
     );
   for (const file of [
     'unknown-skill/SKILL.md',
-    'conventions-build/SKILL.md',
     'unknown-skill/scripts/check.mjs',
     'unowned.mjs',
     'conventions-write/scripts/extra.mjs',
