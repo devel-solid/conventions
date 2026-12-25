@@ -41,6 +41,14 @@ File: `conventions/rules/architecture/caller-data-isolation.md`
 - Read when checking for state shared between callers.
 - Read when setting up fixtures, sharing factories or testing isolation between callers.
 
+### Current contract only
+
+File: `conventions/rules/architecture/current-contract-only.md`
+
+- Read before changing an interface, input format, resource identity or workspace layout.
+- Read when considering backward compatibility, migration support or cleanup of retired resources.
+- Read when reviewing callers, tests, documentation or examples after a contract change.
+
 ### Import safety
 
 File: `conventions/rules/architecture/import-safety.md`
