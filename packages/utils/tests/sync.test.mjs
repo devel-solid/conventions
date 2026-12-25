@@ -19,7 +19,7 @@ import { parseMarkdown } from '../src/markdown.mjs';
 test('only rules under the public root enter the index, including new topics', async () => {
   const path = 'conventions/rules/billing/invoice-dates.md';
   const state = memory({
-    '.conventions/testing.md': convention(),
+    'notes/testing.md': convention(),
     'conventions/unrelated.md': 'Not a rule.',
   });
   await run(state);
@@ -28,7 +28,7 @@ test('only rules under the public root enter the index, including new topics', a
   await run(state);
   assert.ok(state.text('AGENTS.md').includes(`File: \`${path}\``));
   assert.doesNotMatch(state.text('AGENTS.md'), /Testing/);
-  assert.equal(state.text('.conventions/testing.md'), convention());
+  assert.equal(state.text('notes/testing.md'), convention());
 
   const moved = 'conventions/rules/accounting/invoice-dates.md';
   state.put(moved, state.text(path));
@@ -144,7 +144,7 @@ test('authored edits and deletions update only the index and are never recreated
 test('root ownership requires exact structural generatedBy frontmatter', async () => {
   for (const root of [
     '# Handwritten\n',
-    '---\ngeneratedBy: "@devel-solid/agentscli"\n---\n# AGENTS.md\n',
+    '---\ngeneratedBy: "@example/other"\n---\n# AGENTS.md\n',
     '---\ngeneratedBy: another-generator\n---\n# Other output\n',
     '---\ngeneratedBy: ["@devel-solid/conventions"]\n---\n',
     '---\ngeneratedBy: "@devel-solid/conventions"\ngeneratedBy: "@devel-solid/conventions"\n---\n',

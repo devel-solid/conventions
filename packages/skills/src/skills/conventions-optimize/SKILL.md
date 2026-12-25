@@ -30,9 +30,9 @@ For each convention, identify the recurring decision, the situation requiring it
 
 Use independent application as the main test: can a plausible task need or change one agreement without needing or changing the other? For example, fixing shared nested fixture state does not require controlling elapsed time. Those agreements deserve separate conventions and specific triggers. Replacing two paragraphs with two headings in the same broad file does not fix their discovery boundary.
 
-Keep a rule with the conditions needed to apply it. Canonical option spelling and a temporary alias exception can govern one compatibility decision; separating them can hide the exception from a caller. A long example, several cases, or the word "and" does not establish multiple responsibilities. A short file can still contain two independent agreements.
+Keep a rule with the conditions needed to apply it. A file size limit and its exemption for verified reports govern one acceptance decision. Separating them can hide the exemption from a reviewer. A long example, several cases, or the word "and" does not establish multiple responsibilities. A short file can still contain two independent agreements.
 
-Recommend a split only with source evidence and an independent-use scenario. Recommend consolidation only for the same decision with compatible conditions. Name the decision: `Fixture independence` says more than `Testing`, and `Migration immutability` says more than `Database`. Do not invent a target number of files, minimum length, uniform outline, score, or rule-per-bullet policy.
+Recommend a split only with source evidence and an independent-use scenario. Recommend consolidation only for the same decision with compatible conditions. Name the decision: `Fixture independence` says more than `Testing`, and `Report retention` says more than `Reports`. Do not invent a target number of files, minimum length, uniform outline, score, or rule-per-bullet policy.
 
 ## Present the plan
 

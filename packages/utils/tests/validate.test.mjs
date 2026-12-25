@@ -128,14 +128,16 @@ test('an explicitly scoped filename repair makes strict authorship validation us
   assert.equal(state.writes.length, writes);
 });
 
-test('legacy scalar triggers explain conversion and leave authored input unchanged', async () => {
+test('a scalar trigger fails the list requirement without changing the rule or index', async () => {
   const path = 'conventions/rules/testing/testing.md';
   const source = '---\ntrigger: Read when testing.\n---\n# Testing\n';
-  const state = memory({ [path]: source });
+  const files = { [path]: source, 'AGENTS.md': '# Authored instructions' };
+  const state = memory(files);
   for (const [cmd, opt] of validationModes()) {
     const error = await blocked(state, cmd, 'SOURCE_TRIGGER', opt);
-    assert.match(error.message, /Convert.*YAML list[\s\S]*trigger:\n  - /);
-    assert.equal(state.text(path), source);
+    assert.equal(error.path, path);
+    assert.match(error.message, /nonempty YAML list of nonempty strings/);
+    assertFiles(state, files);
   }
 });
 

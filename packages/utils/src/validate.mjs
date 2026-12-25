@@ -103,7 +103,7 @@ function parseConvention(header, path) {
   if (!Array.isArray(header.fields.trigger) || !header.fields.trigger.length)
     throw new EngineError(
       'SOURCE_TRIGGER',
-      `${path}: trigger must be a nonempty list of nonempty texts. Convert a single trigger to a YAML list, for example:\ntrigger:\n  - Read when changing tests.`,
+      `${path}: trigger must be a nonempty YAML list of nonempty strings.`,
       2,
       path,
     );

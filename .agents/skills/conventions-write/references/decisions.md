@@ -4,13 +4,13 @@
 
 When subagents are available and permitted, use them for a substantial batch of independent conventions or an independent semantic review whose ambiguity warrants another reader. Handle a small local edit directly. Complete the input check before delegation. Give each worker this skill, exact target paths, verified agreements and exceptions, relevant project context, and any approved refactoring contents and preservation mapping. Assign disjoint write targets; review-only workers return findings without edits. Workers report changed files, unresolved choices, and actual checks without expanding into neighboring responsibilities, receipt management, or index synchronization.
 
-The main agent reviews the combined text for consistency, contradictions, and useful examples, then follows the completion steps in SKILL.md once for the whole batch. For example, fixture independence and fixed test clocks can be drafted separately once their boundaries are settled; competing edits to the same alias rule and exception should stay with one writer.
+The main agent reviews the combined text for consistency, contradictions, and useful examples, then follows the completion steps in SKILL.md once for the whole batch. For example, fixture independence and fixed test clocks can be drafted separately once their boundaries are settled; competing edits to a file size limit and its exception should stay with one writer.
 
 ## Write applicable agreements
 
 Identify the recurring situation and the choice the team has made. Use the request and verified project facts to state the scope, criteria, rationale and exceptions. Resolve gaps with the user before introducing policy.
 
-Try two tasks. Can someone fixing a fixture mutation leak ignore elapsed time? If so, separate [fixture independence and fixed clocks](cases/09-mixed-decisions.md). Two headings in one file would still load both agreements for either task. Keep [an alias exception](cases/08-undefined-exception.md) beside the spelling rule because both govern the same choice.
+Try two tasks. Can someone fixing a fixture mutation leak ignore elapsed time? If so, separate [fixture independence and fixed clocks](cases/09-mixed-decisions.md). Two headings in one file would still load both agreements for either task. Keep [a generated report exemption](cases/08-undefined-exception.md) beside the file size limit because both govern the same choice.
 
 During ordinary edits, propose destinations for independent material. Discover conventions-optimize by identity for structural planning. Change neighboring files only within an approved scope.
 
@@ -24,7 +24,7 @@ Choose a form that reveals the answer. Compare alternatives in a table, show a t
 
 Use fictional situations that preserve the actual agreement. Replace incidental field, route, table and class names with only the facts needed to decide. Keep exact literals that define the choice, such as lowercase `.snap`. Readers should be able to apply the example without knowing the incident that inspired it.
 
-Suppose a prototype requires all internal consumers to use the current contract and preserve stored data. When a producer changes a value's representation, update its consumers and migrate existing values without loss. Retaining a fallback would keep the retired contract alive. The original endpoint and database schema add nothing to that distinction.
+Suppose a team exempts only signed reports from a file size limit. Compare two reports of the same size, one signed and one unsigned. Naming the export service adds no useful information. Showing how the reviewer verifies the signature tells them which report qualifies.
 
 ## Review and validate
 

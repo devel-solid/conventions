@@ -12,7 +12,7 @@ Use `conventions-write` to create, review or edit one convention. Each rule live
 
 Give the file one H1 and a YAML `trigger` list with at least one reading condition. The H1 determines the filename. For example, `# API errors` in the `backend` topic gives `conventions/rules/backend/api-errors.md`. A second `api-errors.md` in another topic would fail validation. Filenames must be unique across the collection, including the defaults.
 
-Keep one decision per file. A fix for shared test fixtures can ignore clock settings, so give those rules separate files. Keep a temporary alias with the naming rule it qualifies so a rename preserves compatibility.
+Keep one decision per file. A fix for shared test fixtures can ignore clock settings, so give those rules separate files. Keep a file size limit and its exemption for verified reports together so reviewers can decide whether to accept a file.
 
 Keep conventions self-contained. Avoid links to other conventions or skills. Use a `text` fence to show an invalid command literally. Never bypass the skills by editing rules or the generated index by hand.
 
