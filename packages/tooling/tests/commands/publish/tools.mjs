@@ -34,9 +34,15 @@ export function publisher(t) {
     'git ls-remote --exit-code': base + '\trefs/heads/main',
     'git branch --show-current': 'topic',
     'git rev-parse HEAD': head,
-    ['git show ' + base + ':package.json']: { name, version: '1.0.0' },
+    ['git show ' + base + ':package.json']: { private: true },
+    ['git show ' + head + ':package.json']: { private: true },
+    ['git show ' + merge + ':package.json']: { private: true },
+    ['git show ' + base + ':packages/cli/package.json']: {
+      name,
+      version: '1.0.0',
+    },
     'git show': { name, version: target },
-    'git ls-tree': 'package.json\0',
+    'git ls-tree': 'package.json\0packages/cli/package.json\0',
     ['pnpm --filter ' +
     name +
     ' --fail-if-no-match pkg get name version private license bin publishConfig --json']:

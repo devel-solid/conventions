@@ -56,7 +56,7 @@ function createVersionState() {
       oid + '\trefs/tags/' + tag.tag,
       head + '\trefs/tags/conventions-v1.9.10',
     ].join('\n'),
-    ['git show ' + base + ':package.json']: { name, version },
+    ['git show ' + base + ':packages/cli/package.json']: { name, version },
     [workflow]: { total_count: 1, workflow_runs: [run] },
     [jobs]: { total_count: 1, jobs: [job] },
     [api + 'git/tags/' + oid]: tag,

@@ -77,52 +77,70 @@ function history(revisions) {
   };
 }
 
+function workspace(pkg, directory = 'cli') {
+  return {
+    'package.json': { private: true, version: '99.0.0' },
+    [`packages/${directory}/package.json`]: pkg,
+  };
+}
+
 function compare(candidate, target, main = versions().pkg) {
   return checkVersion(
     [base, head, target],
     history({
-      [base]: { 'package.json': main },
-      [head]: { 'package.json': candidate },
+      [base]: workspace(main),
+      [head]: workspace(candidate),
     }),
   );
 }
 
-test('identify the public CLI across the former root and independently versioned workspaces', () => {
+test('release comparisons locate the CLI independently of the member directory', () => {
   const { pkg, next } = versions();
-  const root = { 'package.json': { private: true, version: '99.0.0' } };
-  const workspace = {
-    ...root,
-    'packages/component/package.json': {
-      name: 'component',
-      version: '8.1.2',
-      private: true,
+  const git = history({
+    [base]: workspace(pkg, 'component'),
+    [head]: {
+      ...workspace(next, 'product'),
+      'packages/component/package.json': {
+        name: 'component',
+        version: '8.1.2',
+        private: true,
+      },
+      'packages/component/tests/package.json': next,
     },
-    'packages/component/tests/package.json': next,
-    'packages/public/package.json': next,
-  };
-  const git = history({ [base]: { 'package.json': pkg }, [head]: workspace });
-  assert.equal(
-    checkVersion([base, head, next.version], git).after,
-    next.version,
-  );
-  const later = history({
-    [base]: { ...root, 'packages/renamed/package.json': pkg },
-    [head]: workspace,
   });
-  assert.equal(
-    checkVersion([base, head, next.version], later).before,
-    pkg.version,
-  );
+  assert.deepEqual(checkVersion([base, head, next.version], git), {
+    base,
+    head,
+    before: pkg.version,
+    after: next.version,
+  });
+});
+
+test('invalid workspace identities identify the affected revision', () => {
+  const { pkg } = versions();
+  const root = { 'package.json': { private: true } };
   for (const state of [
     root,
-    { ...workspace, 'package.json': pkg },
-    { ...root, 'packages/hidden/package.json': { ...pkg, private: true } },
+    { 'packages/cli/package.json': pkg },
+    { 'package.json': pkg },
+    { ...workspace(pkg), 'package.json': { private: false } },
+    { ...workspace(pkg), 'package.json': { ...pkg, private: true } },
+    workspace({ ...pkg, private: true }),
+    { ...workspace(pkg), 'packages/other/package.json': pkg },
+    {
+      ...workspace(pkg),
+      'packages/other/package.json': { ...pkg, private: true },
+    },
   ]) {
     assert.throws(
       () => versionAt(head, history({ [head]: state })),
-      /exactly one public CLI/,
+      new RegExp('Expected .* at ' + head),
     );
   }
+  assert.throws(
+    () => versionAt(base, () => 'package.json\0package.json\0'),
+    new RegExp('private workspace root .*' + base),
+  );
 });
 
 test('metadata changes require the same advancing target as product changes', () => {
@@ -144,7 +162,7 @@ test('metadata changes require the same advancing target as product changes', ()
 
 test('resuming a prepared worktree verifies the same target without a second bump', () => {
   const { pkg, next } = versions();
-  const git = history({ [base]: { 'package.json': pkg } });
+  const git = history({ [base]: workspace(pkg) });
   const current = (candidate) => (args) => {
     assert.deepEqual(args, [
       '--filter',

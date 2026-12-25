@@ -5,7 +5,7 @@ description: Preview, prepare, deliver or resume a release of devel-solid/conven
 
 # Publish Conventions
 
-Every merge to `main` publishes one version of `@devel-solid/conventions`, including documentation-only and internal changes. Keep private packages independent. Compare the public CLI by name at each revision, including a base with a public root package. If the request forbids publication, stop before delivery. A branch, manifest or open PR grants no authority. Authorized delivery includes cleaning up the dedicated branch after verification. Keep preview, local preparation and verification alone free of branch cleanup. Leave consumer projects and host installations untouched.
+Every merge to `main` publishes one version of `@devel-solid/conventions`, including documentation-only and internal changes. Keep private packages independent. Require a private root distinct from the CLI in each revision. Resolve exactly one public CLI by name among direct workspace members under `packages/*` in that revision. If the request forbids publication, stop before delivery. A branch, manifest or open PR grants no authority. Authorized delivery includes cleaning up the dedicated branch after verification. Keep preview, local preparation and verification alone free of branch cleanup. Leave consumer projects and host installations untouched.
 
 ## Start or resume
 

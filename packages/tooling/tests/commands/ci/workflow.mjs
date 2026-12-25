@@ -107,7 +107,7 @@ export function workflow(t) {
         ' --fail-if-no-match pkg get name version private license bin publishConfig --json']:
           { [name]: { ...manifest, version: release } },
         ['git ls-tree -r --name-only -z ' + base + ' -- package.json packages']:
-          'package.json\0',
+          'package.json\0packages/cli/package.json\0',
         ['git ls-tree -r --name-only -z ' +
         commit +
         ' -- package.json packages']:
@@ -119,7 +119,11 @@ export function workflow(t) {
           name,
           version: release,
         },
-        ['git show ' + base + ':package.json']: { name, version: prior },
+        ['git show ' + base + ':package.json']: { private: true },
+        ['git show ' + base + ':packages/cli/package.json']: {
+          name,
+          version: prior,
+        },
         ['git merge-base --is-ancestor ' + base + ' ' + commit]: '',
         registry,
         archive,

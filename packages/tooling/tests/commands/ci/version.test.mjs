@@ -130,7 +130,7 @@ test('recheck only a failed final verification against the original merge, artif
     'actions/workflows/publish.yml/runs?branch=main&event=push&head_sha=' +
     base]: page('workflow_runs', [run]),
     [jobs]: page('jobs', [plan, job]),
-    ['git show ' + base + ':package.json']: original,
+    ['git show ' + base + ':packages/cli/package.json']: original,
     ['git rev-parse ' + base + '^1']: parent,
     ['git rev-parse ' + base + '^{tree}']: tree,
     ['git merge-base --is-ancestor ' + parent + ' ' + base]: '',

@@ -103,7 +103,6 @@ export function livePackage(
 
 export function packageAt(revision, git) {
   assert.match(revision, sha, 'Expected a full commit SHA');
-  // Resolve the same public identity on both sides of the workspace migration.
   const files = git([
     'ls-tree',
     '-r',
@@ -114,10 +113,18 @@ export function packageAt(revision, git) {
     'package.json',
     'packages',
   ]);
-  const matches = files
-    .split('\0')
-    .filter((file) => /^(?:packages\/[^/]+\/)?package\.json$/u.test(file))
-    .map((file) => JSON.parse(git(['show', revision + ':' + file])))
+  const paths = files.split('\0');
+  const readManifest = (file) =>
+    JSON.parse(git(['show', revision + ':' + file]));
+  const roots = paths.filter((path) => path === 'package.json');
+  const root = roots.length === 1 && readManifest(roots[0]);
+  assert.ok(
+    root?.private === true && root.name !== PACKAGE_NAME,
+    'Expected a private workspace root distinct from the CLI at ' + revision,
+  );
+  const matches = paths
+    .filter((file) => /^packages\/[^/]+\/package\.json$/u.test(file))
+    .map(readManifest)
     .filter((pkg) => pkg?.name === PACKAGE_NAME);
   assert.ok(
     matches.length === 1 && !matches[0].private,
