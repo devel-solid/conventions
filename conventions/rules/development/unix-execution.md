@@ -1,6 +1,6 @@
 ---
 trigger:
-  - Read when choosing commands, shell syntax, or process launchers for development, CI, or release tools.
+  - Read when choosing commands, shell syntax, or process launchers for development, CI, or release scripts.
   - Read when changing path handling, generated line endings, or assumptions about the host filesystem.
   - Read when declaring platform support or changing native dependency selection, examples, or package contents.
 reviewedHash: 'e13a6ba42839491501058298aba6d3304e4fc17906cc0811f428ed8019dfedec'

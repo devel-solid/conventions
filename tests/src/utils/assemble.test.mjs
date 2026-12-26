@@ -42,7 +42,7 @@ test('assembly includes all declared trees and stamps derived metadata without e
   const input = source('license: MIT\nmetadata:\n  category: authoring\n');
   put(entry, input);
   put('src/other.mjs', 'Unrelated module');
-  put('tools/repository/check.mjs', 'Maintenance code');
+  put('scripts/dev/check.mjs', 'Maintenance code');
   put('src/utils/support.mjs', 'Utility code');
   put('tests/src/skills/conventions-write/example.test.mjs', 'test');
   const skills = prepare();
@@ -95,7 +95,7 @@ test('bundling rejects direct and transitive inputs from tests and other skills'
   const shared = 'src/utils/shared.mjs';
   for (const [file, imports, reason] of [
     [`tests/src/skills/${caller}/data.mjs`, [], 'Test-only bundle input'],
-    ['tools/index.mjs', [], 'Checkout-only bundle input'],
+    ['scripts/dev/build.mjs', [], 'Checkout-only bundle input'],
     ['../local.mjs', [], 'Checkout-only bundle input'],
     ['src/fixtures/data.mjs', [], 'Test-only bundle input'],
     ['src/bad.mjs', [{ path: 'node:test' }], 'Test-only bundle input'],

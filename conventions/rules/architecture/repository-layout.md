@@ -11,4 +11,4 @@ Keep one public package, `@devel-solid/conventions`, with one root manifest, ver
 
 Keep the product under `src/`. Use `src/cli.mjs` for the source executable, `src/commands/` for product commands and `src/utils/` for product utilities. Keep the templates for clients in `src/default-conventions/rules/` and `src/skills/`. For example, editing a rule under `conventions/rules/` changes this project's agreement. To change what a new project receives, edit the default template.
 
-Put internal automation under `tools/`. Use `tools/index.mjs` for dispatch, `tools/<group>/<operation>.mjs` for operations and `tools/utils/` for internal utilities. Keep fixtures and test support under `tests/`. Create directories only for roles the project needs.
+Put checkout programs in `scripts/<group>/<command>.mjs` and reusable functions in `scripts/utils/`. Mirror these paths under `tests/scripts/`. Keep fixtures and test support under `tests/`. Create directories only for roles the project needs.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { run } from '../tools/utils/run.mjs';
+import { run } from '../scripts/utils/run.mjs';
 
 const zero = '0'.repeat(40);
 const lines = readFileSync(0, 'utf8').split('\n');
@@ -24,7 +24,7 @@ for (const line of lines) {
 }
 if (hasContent) {
   try {
-    run('pnpm', ['tools', 'repository', 'check']);
+    run('pnpm', ['dev:check']);
   } catch (error) {
     if (!error.status) throw error;
     process.exitCode = error.status;

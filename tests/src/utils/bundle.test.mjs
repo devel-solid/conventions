@@ -53,7 +53,7 @@ test('bundle inputs admit injected metadata and exclude repository automation', 
     checkBundle({ inputs: { [input]: { imports: [] } }, outputs: {} });
   check('<define:__CONVENTIONS_RUNTIME__>');
   for (const file of [
-    'tools/utils/run.mjs',
+    'scripts/utils/run.mjs',
     'install',
     '.agents/skills/local/scripts/code.mjs',
   ])

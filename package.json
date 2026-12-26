@@ -28,7 +28,25 @@
     }
   },
   "scripts": {
-    "tools": "node tools/index.mjs"
+    "dev:build": "node scripts/dev/build.mjs",
+    "dev:test": "node --test 'tests/**/*.test.mjs'",
+    "dev:check": "node scripts/dev/check.mjs",
+    "dev:format": "prettier --write .",
+    "dev:check-format": "prettier --check .",
+    "dev:dogfood": "node scripts/dev/dogfood.mjs",
+    "dev:inspect": "node scripts/dev/inspect.mjs",
+    "ci:version": "node scripts/ci/version.mjs",
+    "ci:inspect": "node scripts/ci/inspect.mjs",
+    "ci:plan": "node scripts/ci/plan.mjs",
+    "ci:prepare": "node scripts/ci/prepare.mjs",
+    "ci:upload": "node scripts/ci/upload.mjs",
+    "ci:verify": "node scripts/ci/verify.mjs",
+    "release:start": "node scripts/release/start.mjs",
+    "release:versions": "node scripts/release/versions.mjs",
+    "release:prepare": "node scripts/release/prepare.mjs",
+    "release:check-merge": "node scripts/release/check-merge.mjs",
+    "release:verify": "node scripts/release/verify.mjs",
+    "release:cleanup": "node scripts/release/cleanup.mjs"
   },
   "os": [
     "linux",
@@ -39,7 +57,6 @@
     "pnpm": "12.23.0"
   },
   "devDependencies": {
-    "commander": "14.0.3",
     "esbuild": "0.28.2",
     "prettier": "3.9.10",
     "remark-parse": "11.0.0",

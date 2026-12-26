@@ -11,4 +11,4 @@ Each PR merged into `main` releases one new version of `@devel-solid/conventions
 
 Choose the highest completed impact across the PR. Internal work and compatible fixes take a patch, compatible additions a minor and breaking product changes a major in production. Major zero means beta. Choose beta releases by completed impact and decide promotion to production separately. Production starts at `1.0.0`.
 
-Changes to documentation or internal tools alone take a CLI patch. Adding an optional CLI flag in the same PR takes one minor release. Removing a supported flag in that PR raises the production release to major.
+Changes to documentation or internal automation alone take a CLI patch. Adding an optional CLI flag in the same PR takes one minor release. Removing a supported flag in that PR raises the production release to major.
