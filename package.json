@@ -1,21 +1,49 @@
 {
-  "name": "@devel-solid/conventions-workspace",
-  "private": true,
+  "name": "@devel-solid/conventions",
+  "version": "4.0.2",
+  "description": "Install skills for authoring and refactoring conventions and generating a project AGENTS.md index.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devel-solid/conventions.git"
+  },
+  "homepage": "https://github.com/devel-solid/conventions#readme",
   "type": "module",
+  "bin": {
+    "conventions": "src/cli.mjs"
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/assets/",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "bin": {
+      "conventions": "dist/cli.js"
+    },
+    "access": "public",
+    "engines": {
+      "node": "^22.0.0 || ^24.0.0 || ^26.0.0"
+    }
+  },
+  "scripts": {
+    "tools": "node tooling/index.mjs"
+  },
+  "os": [
+    "linux",
+    "darwin"
+  ],
   "engines": {
     "node": "^22.0.0 || ^24.0.0 || ^26.0.0",
     "pnpm": "12.23.0"
   },
-  "scripts": {
-    "build": "pnpm -r run build",
-    "test": "pnpm -r run test",
-    "check": "pnpm run format:check && pnpm -r run check && tooling repository check",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
-  },
   "devDependencies": {
-    "@devel-solid/conventions": "workspace:*",
-    "@devel-solid/conventions-tooling": "workspace:*",
-    "prettier": "catalog:"
+    "commander": "14.0.3",
+    "esbuild": "0.28.2",
+    "prettier": "3.9.10",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5",
+    "yaml": "2.9.1"
   }
 }

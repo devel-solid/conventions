@@ -9,26 +9,3 @@ ignoredOptionalDependencies:
 
 allowBuilds:
   esbuild: true
-
-packages:
-  - packages/*
-
-disallowWorkspaceCycles: true
-
-requiredScripts:
-  - test
-  - check
-
-catalogMode: strict
-catalog:
-  esbuild: 0.28.2
-  prettier: 3.9.10
-  remark-parse: 11.0.0
-  unified: 11.0.5
-  yaml: 2.9.1
-
-tasks:
-  test:
-    dependsOn: []
-  check:
-    dependsOn: [test]

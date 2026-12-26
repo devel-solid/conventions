@@ -4,90 +4,27 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-catalogs:
-  default:
-    esbuild:
-      specifier: 0.28.2
-      version: 0.28.2
-    prettier:
-      specifier: 3.9.10
-      version: 3.9.10
-    remark-parse:
-      specifier: 11.0.0
-      version: 11.0.0
-    unified:
-      specifier: 11.0.5
-      version: 11.0.5
-    yaml:
-      specifier: 2.9.1
-      version: 2.9.1
-
 importers:
 
   .:
     devDependencies:
-      '@devel-solid/conventions':
-        specifier: workspace:*
-        version: link:packages/cli
-      '@devel-solid/conventions-tooling':
-        specifier: workspace:*
-        version: link:packages/tooling
-      prettier:
-        specifier: 'catalog:'
-        version: 3.9.10
-
-  packages/cli:
-    devDependencies:
-      '@devel-solid/conventions-default-conventions':
-        specifier: workspace:*
-        version: link:../default-conventions
-      '@devel-solid/conventions-skills':
-        specifier: workspace:*
-        version: link:../skills
-      '@devel-solid/conventions-utils':
-        specifier: workspace:*
-        version: link:../utils
+      commander:
+        specifier: 14.0.3
+        version: 14.0.3
       esbuild:
-        specifier: 'catalog:'
+        specifier: 0.28.2
         version: 0.28.2
-
-  packages/default-conventions:
-    dependencies:
-      '@devel-solid/conventions-utils':
-        specifier: workspace:*
-        version: link:../utils
-
-  packages/skills:
-    dependencies:
-      '@devel-solid/conventions-utils':
-        specifier: workspace:*
-        version: link:../utils
-      esbuild:
-        specifier: 'catalog:'
-        version: 0.28.2
-      yaml:
-        specifier: 'catalog:'
-        version: 2.9.1
-
-  packages/tooling:
-    dependencies:
       prettier:
-        specifier: 'catalog:'
+        specifier: 3.9.10
         version: 3.9.10
-      yaml:
-        specifier: 'catalog:'
-        version: 2.9.1
-
-  packages/utils:
-    dependencies:
       remark-parse:
-        specifier: 'catalog:'
+        specifier: 11.0.0
         version: 11.0.0
       unified:
-        specifier: 'catalog:'
+        specifier: 11.0.5
         version: 11.0.5
       yaml:
-        specifier: 'catalog:'
+        specifier: 2.9.1
         version: 2.9.1
 
 packages:
@@ -175,6 +112,10 @@ packages:
 
   character-entities@2.0.2:
     resolution: {integrity: sha512-shx7oQ0Awen/BRIdkjkvz54PnEEI/EjwXDSIZp86/KKdbafHh1Df/RYGBhn4hbe2+uKC9FnT5UCEdyPz3ai9hQ==}
+
+  commander@14.0.3:
+    resolution: {integrity: sha512-H+y0Jo/T1RZ9qPP4Eh1pkcQcLRglraJaSLoyOtHxu6AapkjWVCy2Sit1QQ4x3Dng8qDlSsZEet7g5Pq06MvTgw==}
+    engines: {node: '>=20'}
 
   debug@4.4.3:
     resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
@@ -365,6 +306,8 @@ snapshots:
   bail@2.0.2: {}
 
   character-entities@2.0.2: {}
+
+  commander@14.0.3: {}
 
   debug@4.4.3:
     dependencies:
