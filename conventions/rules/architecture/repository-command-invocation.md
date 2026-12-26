@@ -2,18 +2,20 @@
 trigger:
   - Read when calling repository operations from the root, local skills, hooks, workflows or composite actions.
   - Read when deciding whether a command must run before dependencies are installed.
-  - Read when forwarding command arguments, streams or exit status.
+  - Read when passing arguments and options to tooling or handling output and exit status.
 reviewedHash: '7dfb2cb4f647687fbc38a89860e2a2e0a156e1f4728d2c1ec4d7b19de7bdb4b5'
 ---
 
 # Repository command invocation
 
-Keep root scripts for workspace operations. Avoid aliases that simply forward to one executable or package task. Root scripts can call installed binaries directly, as in `tooling repository check`. Use `pnpm exec` for standalone calls. For example, CI runs `pnpm exec tooling ci plan` from the workspace root after installing dependencies. Consumers must never depend on a command's implementation path.
+Call internal operations from the repository root with `pnpm tools <group> <operation> [arguments...]` or the explicit `pnpm run tools` form. Never launch an operation file as a standalone command. For example, the publication workflow uses `pnpm tools ci plan` after setup.
 
-Check both forms against executables exposed by declared dependencies. Keep the tooling group and operation literal so checks can verify the pair before execution. For example, `prepare` exists in both `ci` and `publish`. Checking the operation alone could also admit it under `repository`, where it does not exist.
+Keep the group and operation literal so repository checks can verify the pair against the same declarations that drive command help. For example, `prepare` exists under `ci` and `publish`. Checking the operation alone could also admit it under `repository`, where it does not exist.
 
-Reserve filtered tooling scripts for checkout setup, tool verification and push classification. Map `dev:setup`, `dev:verify-tools` and `git:pre-push` to checkout commands that work before installation. Select the exact package with `--filter @devel-solid/conventions-tooling --fail-if-no-match`. Use the invocation directory for checkout operations and pnpm's workspace-root option for root tasks.
+The root installer and native pre-push hook must be able to start without installed dependencies. Keep prerequisite checks, installation and hook activation in `./install`. Classify updates in the hook before deciding whether to invoke tooling. Run tooling with normal dependency verification.
 
-Forward the arguments after the group and operation unchanged. Preserve the working directory, environment, stdin, machine-readable stdout, diagnostics on stderr and operation exit status. Use silent execution when parsing JSON. Filtered pnpm commands report success or failure. Use the installed executable when a caller needs a specific exit code.
+Consult `--help` at the root, group or operation level for accepted inputs. Supply each option once and preserve each positional value as a single argument. For example, `pnpm --silent tools repository inspect "out/my package.tgz"` passes one archive path. Omitting the quotes splits it into two arguments and triggers a usage error.
 
-Keep repository-only skills, hooks and workflows focused on instructions, provisioning, permissions and forwarding inputs and outputs. Check the local publisher's commands and exclude unrelated third-party skills. Verify the command interfaces with `pnpm check`.
+Use silent pnpm execution when parsing JSON. Preserve the working directory, environment, stdin, machine-readable stdout, diagnostics on stderr and operation exit status. For example, an operation that fails with status 7 must reach the caller as 7. Reserve status 2 for usage errors in the parser.
+
+Check the installer, hook, workflows, composite actions and local publishing skill with `pnpm tools repository check`. Exclude unrelated third-party skills.

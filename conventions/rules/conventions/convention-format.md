@@ -8,7 +8,7 @@ reviewedHash: '1053c8d80547c02240cbdb23831d87cda6262fefff1b319411aec8f3e3dbfee7'
 
 # Convention format
 
-Write every convention, including each default, at `conventions/rules/<topic>/<unique-name>.md`. Choose exactly one project-defined topic directory. The title determines the filename, which must be unique across all topics. For example, if `api/errors.md` exists, naming a second rule `ui/errors.md` would cause a conflict. A rule titled “UI errors” can use `ui/ui-errors.md`.
+Write project conventions, including installed defaults, at `conventions/rules/<topic>/<unique-name>.md`. Keep the canonical templates for distribution at `src/default-conventions/rules/<topic>/<unique-name>.md`. Choose exactly one project-defined topic directory. The title determines the filename, which must be unique across all topics. For example, if `api/errors.md` exists, naming a second rule `ui/errors.md` would cause a conflict. A rule titled “UI errors” can use `ui/ui-errors.md`.
 
 Use English here. Other projects choose their language. Follow leading YAML frontmatter with one H1 matching the `.md` filename and a self-contained body. Headings in fenced examples count as literal data.
 

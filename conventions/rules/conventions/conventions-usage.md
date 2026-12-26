@@ -15,6 +15,6 @@ Use the project's installed Conventions skills for convention work. Never bypass
 - Use `conventions-write` to create, review or edit an individual rule.
 - Use `conventions-optimize` to review the collection for overlapping responsibilities and apply an approved reorganization.
 
-Both skills validate the rules and synchronize `AGENTS.md` once after all authorized edits unless synchronization is explicitly excluded. Use `pnpm exec conventions doctor` to check project health and index freshness without changing files. Reserve `pnpm exec conventions doctor --fix` for explicit repairs because it can also restore missing defaults.
+Both skills validate the rules and synchronize `AGENTS.md` once after all authorized edits unless synchronization is explicitly excluded. Use `node src/cli.mjs doctor` to check project health and index freshness without changing files. Reserve `node src/cli.mjs doctor --fix` for explicit repairs because it can also restore missing defaults.
 
 For example, to change when agents read a rule, update its triggers through `conventions-write`. The skill updates the index automatically. A change made only in the index disappears the next time it is generated.

@@ -45,15 +45,21 @@ File: `conventions/rules/architecture/caller-data-isolation.md`
 
 File: `conventions/rules/architecture/current-contract-only.md`
 
-- Read before changing an interface, input format, resource identity or workspace layout.
+- Read before changing an interface, input format, resource identity or repository layout.
 - Read when considering backward compatibility, migration support or cleanup of retired resources.
 - Read when reviewing callers, tests, documentation or examples after a contract change.
+
+### Dependency pins
+
+File: `conventions/rules/architecture/dependency-pins.md`
+
+- Read when declaring package dependencies or pinning Node.js, pnpm or external versions.
 
 ### Import safety
 
 File: `conventions/rules/architecture/import-safety.md`
 
-- Read when checking import safety in utilities, declared library entry points and reusable fixtures.
+- Read when checking import safety in utilities, tooling operations and reusable fixtures.
 - Read when moving initialization between an entry point and an imported module.
 - Read when testing import behavior.
 
@@ -62,8 +68,8 @@ File: `conventions/rules/architecture/import-safety.md`
 File: `conventions/rules/architecture/product-boundaries.md`
 
 - Read when assigning behavior to the CLI, skills, default conventions or shared utilities.
-- Read when designing package exports or reviewing cross-package imports and production consumers.
-- Read when choosing between private command or script logic, a package-local utility and a shared package export.
+- Read when reviewing dependencies between product modules, tests and repository automation.
+- Read when deciding whether logic belongs to a single caller or a shared utility.
 
 ### Published package
 
@@ -78,13 +84,21 @@ File: `conventions/rules/architecture/repository-command-invocation.md`
 
 - Read when calling repository operations from the root, local skills, hooks, workflows or composite actions.
 - Read when deciding whether a command must run before dependencies are installed.
-- Read when forwarding command arguments, streams or exit status.
+- Read when passing arguments and options to tooling or handling output and exit status.
+
+### Repository layout
+
+File: `conventions/rules/architecture/repository-layout.md`
+
+- Read when choosing where to put product code, resource templates or repository automation.
+- Read when changing the root package, its entry points or the implementation language.
 
 ### Tooling commands
 
 File: `conventions/rules/architecture/tooling-commands.md`
 
 - Read when exposing, naming or verifying tooling subcommands.
+- Read when declaring tooling arguments, options, help or usage errors.
 - Read when initializing a command or resolving paths relative to the invoking checkout.
 
 ### Utility exports
@@ -92,27 +106,6 @@ File: `conventions/rules/architecture/tooling-commands.md`
 File: `conventions/rules/architecture/utility-exports.md`
 
 - Read when choosing utility imports, exports, aliases or re-exports.
-
-### Workspace dependencies
-
-File: `conventions/rules/architecture/workspace-dependencies.md`
-
-- Read when declaring package dependencies or pinning Node.js, pnpm or external versions.
-
-### Workspace identity
-
-File: `conventions/rules/architecture/workspace-identity.md`
-
-- Read when defining a workspace package or choosing its implementation language.
-- Read when choosing entry points or directories for libraries, utilities, maintenance scripts and commands.
-- Read when exposing test support through a package subpath or importing it from another package.
-
-### Workspace tasks
-
-File: `conventions/rules/architecture/workspace-tasks.md`
-
-- Read when choosing between a package maintenance task and a command offered to callers.
-- Read when checking which packages provide a recursive task.
 
 ### Convention examples
 
@@ -224,7 +217,7 @@ File: `conventions/rules/delivery/publication-workflow-evidence.md`
 File: `conventions/rules/delivery/release-verification.md`
 
 - Read before selecting a release identity or verifying the base, tag and npm archive.
-- Read when comparing the public package across revisions or selecting a workspace artifact for publication.
+- Read when comparing the public package across revisions or selecting an approved artifact for publication.
 - Read when recovering the original identity and archive of an incomplete release.
 
 ### Versioning
@@ -233,13 +226,12 @@ File: `conventions/rules/delivery/versioning.md`
 
 - Read when assessing the release impact of a completed contract or resource-inventory change.
 - Read when choosing the CLI package version or deciding whether to promote a beta to production.
-- Read when deciding which workspace packages need a version change.
 
 ### Checkout preparation
 
 File: `conventions/rules/development/checkout-preparation.md`
 
-- Read before preparing a fresh checkout or reinstalling workspace dependencies.
+- Read before preparing a fresh checkout or reinstalling development dependencies.
 - Read when changing the frozen install, pinned tool checks or native Git hook setup.
 - Read when deciding which operations can run with absent or stale dependencies.
 
@@ -247,7 +239,7 @@ File: `conventions/rules/development/checkout-preparation.md`
 
 File: `conventions/rules/development/checkout-verification.md`
 
-- Read when changing behavior or choosing a package test or dependent test selection.
+- Read when changing behavior or selecting tests for affected modules.
 - Read before reporting local changes ready for delivery.
 - Read when changing root checks, pre-push verification or CI validation.
 - Read when rebuilding resources, refreshing managed skills or checking convention and index freshness.
@@ -279,7 +271,7 @@ File: `conventions/rules/development/temporary-artifacts.md`
 
 File: `conventions/rules/development/test-suite-ownership.md`
 
-- Read when naming or moving tests and fixtures within a workspace package.
+- Read when naming or moving tests and fixtures for product code or automation.
 - Read when assigning cases to their owning suites or removing duplicate coverage.
 - Read when checking test coverage for individual product skills.
 
@@ -294,7 +286,7 @@ File: `conventions/rules/development/text-encoding.md`
 
 File: `conventions/rules/development/unit-test-boundaries.md`
 
-- Read when discovering or running a package's unit tests.
+- Read when discovering or running unit tests.
 - Read when selecting test boundaries, injected adapters or fixtures for filesystem, Git, npm and archive behavior.
 - Read when considering subprocess, installation, network, integration or end-to-end coverage.
 
@@ -393,7 +385,7 @@ File: `conventions/rules/skills/managed-skill-copies.md`
 
 File: `conventions/rules/skills/skill-distribution.md`
 
-- Read when changing the skills package, its assembly interface or the CLI's bundled skill inventory.
+- Read when changing product skill assembly or the CLI's bundled skill inventory.
 - Read when verifying shared bundle options, production inputs and external imports in emitted files.
 - Read when locating canonical skill sources or deciding which files belong in a skill tree.
 - Read when adding runtime prerequisites or checking that distributed skills run offline with their complete support.

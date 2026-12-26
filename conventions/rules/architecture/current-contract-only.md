@@ -1,6 +1,6 @@
 ---
 trigger:
-  - Read before changing an interface, input format, resource identity or workspace layout.
+  - Read before changing an interface, input format, resource identity or repository layout.
   - Read when considering backward compatibility, migration support or cleanup of retired resources.
   - Read when reviewing callers, tests, documentation or examples after a contract change.
 ---
