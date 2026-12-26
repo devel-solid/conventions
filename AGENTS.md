@@ -61,6 +61,7 @@ File: `conventions/rules/architecture/current-contract-only.md`
 File: `conventions/rules/architecture/dependency-pins.md`
 
 - Read when declaring package dependencies or pinning Node.js, pnpm or external versions.
+- Read when updating external GitHub Actions or the standalone pnpm archive used in CI.
 
 ### Import safety
 
@@ -91,6 +92,7 @@ File: `conventions/rules/architecture/repository-command-invocation.md`
 
 - Read when calling checkout scripts from programs, tests, local skills, hooks, workflows or composite actions.
 - Read when deciding whether a command must run before dependencies are installed.
+- Read when deciding which prerequisites a command must verify at execution time.
 - Read when forwarding arguments, environment, streams or exit status between processes.
 
 ### Repository layout
@@ -218,6 +220,7 @@ File: `conventions/rules/delivery/release-verification.md`
 - Read before selecting a release identity or verifying the base, tag and npm archive.
 - Read when comparing the public package across revisions or selecting an approved artifact for publication.
 - Read when recovering the original identity and archive of an incomplete release.
+- Read when verifying npm latest or assessing a missing or expired PR artifact after publication.
 
 ### Versioning
 
@@ -241,6 +244,7 @@ File: `conventions/rules/development/checkout-verification.md`
 - Read when changing behavior or selecting tests for affected modules.
 - Read before reporting local changes ready for delivery.
 - Read when changing root checks, pre-push verification or CI validation.
+- Read when configuring workflow concurrency or cancellation for PR validation and publication.
 - Read when rebuilding resources, refreshing managed skills or checking convention and index freshness.
 
 ### External contributions
