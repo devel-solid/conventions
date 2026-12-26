@@ -4,7 +4,7 @@ import {
   artifactName,
   checkTag,
   integrityOf,
-} from '../../../tooling/utils/ci.mjs';
+} from '../../../tools/utils/ci.mjs';
 const version = '1.0.2',
   commit = 'a'.repeat(40),
   tree = 'b'.repeat(40),

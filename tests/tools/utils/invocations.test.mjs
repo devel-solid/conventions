@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   checkInvocation,
   checkBootstrap,
-} from '../../../tooling/utils/invocations.mjs';
+} from '../../../tools/utils/invocations.mjs';
 
 test('facade selectors are checked in workflows and publisher examples', () => {
   for (const selectors of [
@@ -33,22 +33,23 @@ test('retired scripts, binaries, filters and direct module paths fail', () => {
   for (const command of [
     'pnpm run check',
     'pnpm build',
-    'pnpm tooling ci plan',
-    'pnpm run tooling ci plan',
-    'pnpm --silent tooling ci plan',
-    'pnpm --silent run tooling ci plan',
-    'pnpm exec tooling ci plan',
+    'pnpm tasks ci plan',
+    'pnpm run tasks ci plan',
+    'pnpm --silent tasks ci plan',
+    'pnpm --silent run tasks ci plan',
+    'pnpm exec tasks ci plan',
     'pnpm exec tools ci plan',
     'pnpm --filter app run tools ci plan',
     'pnpm -r run check',
-    'tooling ci plan',
+    'tasks ci plan',
     'tools ci plan',
     'exec tools ci plan',
+    'echo "$(tools ci plan)"',
     'tools; pnpm tools ci plan',
-    'node ./tooling/index.mjs ci plan',
-    'node tooling/ci/plan.mjs',
-    './tooling/repository/check.mjs',
-    'node packages/tooling/src/cli.mjs',
+    'node ./tools/index.mjs ci plan',
+    'node tools/ci/plan.mjs',
+    './tools/repository/check.mjs',
+    'node packages/tools/src/cli.mjs',
   ])
     assert.throws(
       () => checkInvocation(command, 'hook'),
@@ -111,10 +112,10 @@ test('installer and hook argument arrays must use the same literal facade select
     checkBootstrap("run('pnpm',['run','tools','ci','plan'])", file);
     checkBootstrap("run('pnpm',['--silent','tools','ci','plan'])", file);
     for (const call of [
-      "run('pnpm',['tooling','ci','plan'])",
-      "run('pnpm',['run','tooling','ci','plan'])",
+      "run('pnpm',['tasks','ci','plan'])",
+      "run('pnpm',['run','tasks','ci','plan'])",
       "run('pnpm',['exec','tools','ci','plan'])",
-      "run('tooling',['repository','check'])",
+      "run('tasks',['repository','check'])",
       "run('pnpm',['tools','repository','prepare'])",
       'run(`pnpm`, [`tools`, `repository`, `prepare`])',
       "execSync('pnpm tools repository prepare')",
@@ -123,9 +124,9 @@ test('installer and hook argument arrays must use the same literal facade select
       "run('pnpm',['run','check'])",
       "run('tools',['repository','check'])",
       "spawnSync('pnpm',args)",
-      "spawnSync(process.execPath,['tooling/ci/plan.mjs'])",
-      'import(`./tooling/ci/plan.mjs`)',
-      "import './tooling/repository/check.mjs'",
+      "spawnSync(process.execPath,['tools/ci/plan.mjs'])",
+      'import(`./tools/ci/plan.mjs`)',
+      "import './tools/repository/check.mjs'",
     ])
       assert.throws(
         () => checkBootstrap(call, file),

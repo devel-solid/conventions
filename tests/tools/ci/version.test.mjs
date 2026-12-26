@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { page, validation } from '../archive.mjs';
-import { integrityOf } from '../../../tooling/utils/ci.mjs';
+import { integrityOf } from '../../../tools/utils/ci.mjs';
 import { workflow, base, oid, prior, version, api, head } from './workflow.mjs';
 
 test('a PR needs a verified base and an unoccupied numeric increase', (t) => {

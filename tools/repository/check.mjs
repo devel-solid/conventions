@@ -49,12 +49,12 @@ async function checkCallers() {
 export async function run() {
   const pkg = livePackage();
   checkManifest(pkg, parse(read('pnpm-lock.yaml')));
-  const files = new Set(['src', 'tooling', 'tests'].flatMap(filesIn));
+  const files = new Set(['src', 'tools', 'tests'].flatMap(filesIn));
   checkSkillTests(files, getProductSkills());
   checkModules(pkg, files, read);
   // The source parser also accepts syntax outside Node's ESM grammar.
   for (const file of files)
-    if (/^(?:src|tooling)\/utils\/.*\.mjs$/u.test(file))
+    if (/^(?:src|tools)\/utils\/.*\.mjs$/u.test(file))
       execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
   await checkCallers();
   await format({ check: true });

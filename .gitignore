@@ -2,7 +2,7 @@
 node_modules/
 dist/
 
-# Local tooling
+# Development environment
 /openspec/changes/**
 !/openspec/changes/archive/
 !/openspec/changes/archive/.gitkeep

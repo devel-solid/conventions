@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createProgram } from '../../tooling/utils/commands.mjs';
+import { createProgram } from '../../tools/utils/commands.mjs';
 import { fixture } from './fixture.mjs';
 
 function isolatedCli(t) {
@@ -8,7 +8,7 @@ function isolatedCli(t) {
   for (const group of createProgram().commands) {
     for (const command of group.commands) {
       project.write(
-        `tooling/${group.name()}/${command.name()}.mjs`,
+        `tools/${group.name()}/${command.name()}.mjs`,
         "throw new Error('Unexpected command import');",
       );
     }
@@ -102,7 +102,7 @@ test('close misspellings suggest a correction without executing it', (t) => {
 test('the facade loads only the selected command and preserves arguments, streams and status', (t) => {
   const { root, write, run } = isolatedCli(t);
   write(
-    'tooling/publish/versions.mjs',
+    'tools/publish/versions.mjs',
     `
     import {readFileSync} from 'node:fs';
     export async function run(...args) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { join } from 'node:path';
 import { page } from '../archive.mjs';
-import { integrityOf } from '../../../tooling/utils/ci.mjs';
+import { integrityOf } from '../../../tools/utils/ci.mjs';
 import {
   workflow,
   version,

@@ -59,7 +59,7 @@ File: `conventions/rules/architecture/dependency-pins.md`
 
 File: `conventions/rules/architecture/import-safety.md`
 
-- Read when checking import safety in utilities, tooling operations and reusable fixtures.
+- Read when checking import safety in utilities, repository operations and reusable fixtures.
 - Read when moving initialization between an entry point and an imported module.
 - Read when testing import behavior.
 
@@ -84,7 +84,7 @@ File: `conventions/rules/architecture/repository-command-invocation.md`
 
 - Read when calling repository operations from the root, local skills, hooks, workflows or composite actions.
 - Read when deciding whether a command must run before dependencies are installed.
-- Read when passing arguments and options to tooling or handling output and exit status.
+- Read when passing arguments and options to `pnpm tools` or handling output and exit status.
 
 ### Repository layout
 
@@ -93,12 +93,12 @@ File: `conventions/rules/architecture/repository-layout.md`
 - Read when choosing where to put product code, resource templates or repository automation.
 - Read when changing the root package, its entry points or the implementation language.
 
-### Tooling commands
+### Tools commands
 
-File: `conventions/rules/architecture/tooling-commands.md`
+File: `conventions/rules/architecture/tools-commands.md`
 
-- Read when exposing, naming or verifying tooling subcommands.
-- Read when declaring tooling arguments, options, help or usage errors.
+- Read when exposing, naming or verifying `pnpm tools` subcommands.
+- Read when declaring `pnpm tools` arguments, options, help or usage errors.
 - Read when initializing a command or resolving paths relative to the invoking checkout.
 
 ### Utility exports
@@ -203,7 +203,7 @@ File: `conventions/rules/delivery/delivery-authorization.md`
 
 File: `conventions/rules/delivery/git-operations.md`
 
-- Read when implementing tooling that inspects Git repositories or publishes repository changes.
+- Read when implementing tools that inspect Git repositories or publish repository changes.
 - Read when deciding whether an operation needs native Git, authentication, or an injected Git adapter.
 
 ### Publication workflow evidence
@@ -294,7 +294,7 @@ File: `conventions/rules/development/unit-test-boundaries.md`
 
 File: `conventions/rules/development/unix-execution.md`
 
-- Read when choosing commands, shell syntax, or process launchers for development, CI, or release tooling.
+- Read when choosing commands, shell syntax, or process launchers for development, CI, or release tools.
 - Read when changing path handling, generated line endings, or assumptions about the host filesystem.
 - Read when declaring platform support or changing native dependency selection, examples, or package contents.
 

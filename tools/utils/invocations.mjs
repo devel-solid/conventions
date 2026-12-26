@@ -2,6 +2,21 @@ import assert from 'node:assert/strict';
 import { createProgram } from './commands.mjs';
 import { moduleNodes } from './modules.mjs';
 
+function findGroup(name) {
+  return createProgram().commands.find((item) => item.name() === name);
+}
+
+function checkExecutable(name, [group, operation], at) {
+  if (name === 'pnpm') return;
+  const message = at + ' must use pnpm tools';
+  assert(!/^tools(?:-|$)/u.test(name), message);
+  if (group && operation)
+    assert(
+      !findGroup(group)?.commands.some((item) => item.name() === operation),
+      message,
+    );
+}
+
 function checkPnpm(args, at) {
   let offset = args[0] === '--silent' ? 1 : 0;
   if (['ci', 'version', '--version'].includes(args[offset])) return;
@@ -9,9 +24,7 @@ function checkPnpm(args, at) {
   const [script, group, operation, extra] = args.slice(offset);
   assert.equal(script, 'tools', at + ' must use pnpm tools');
   if (group === '--help' && !operation) return;
-  const selected = createProgram().commands.find(
-    (item) => item.name() === group,
-  );
+  const selected = findGroup(group);
   if (operation === '--help' && !extra && selected) return;
   const command = [script, group, operation].filter(Boolean).join(' ');
   assert(
@@ -22,17 +35,17 @@ function checkPnpm(args, at) {
 
 function checkPaths(text, at) {
   assert(
-    !/\b(?:tooling\/(?!utils\/)|packages\/|scripts\/)[^\s]*\.mjs\b/u.test(text),
+    !/\b(?:tools\/(?!utils\/)|packages\/|scripts\/)[^\s]*\.mjs\b/u.test(text),
     at + ' must use pnpm tools',
   );
 }
 
 export function checkInvocation(text, at) {
   checkPaths(text, at);
-  assert(
-    !/(?:^|[;&|(])\s*(?:exec\s+)?(?:tools|tooling)(?:[\s;&|)-]|$)/mu.test(text),
-    at + ' must use pnpm tools',
-  );
+  for (const [, name, args] of text.matchAll(
+    /(?:^|[;&|(])\s*(?:exec\s+)?([\w-]+)(?=[\s;&|)]|$)(?=([^\n;&|)]*))/gmu,
+  ))
+    checkExecutable(name, args.trim().split(/\s+/u), at);
   // A lookahead also finds nested pnpm calls in command substitutions.
   for (const [, args] of text.matchAll(
     /(?:^|[\s;&|(])pnpm[ \t]+(?=([^\n;&|)]*))/gu,
@@ -61,11 +74,10 @@ export function checkBootstrap(text, file) {
       )
     )
       checkInvocation(command, at);
-    assert(
-      !['tools', 'tooling'].includes(command),
-      at + ' must use pnpm tools',
-    );
-    if (command !== 'pnpm') continue;
+    if (command !== 'pnpm') {
+      checkExecutable(command, args?.elements?.map(argument) ?? [], at);
+      continue;
+    }
     assert.equal(
       args?.type,
       'ArrayExpression',

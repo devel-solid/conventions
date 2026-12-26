@@ -28,7 +28,7 @@
     }
   },
   "scripts": {
-    "tools": "node tooling/index.mjs"
+    "tools": "node tools/index.mjs"
   },
   "os": [
     "linux",

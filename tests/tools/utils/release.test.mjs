@@ -6,7 +6,7 @@ import {
   versionAt,
   increases,
   requireUnused,
-} from '../../../tooling/utils/release.mjs';
+} from '../../../tools/utils/release.mjs';
 
 test('live release identity belongs only to the public root', () => {
   const pkg = { ...versions().pkg, bin: { conventions: 'src/cli.mjs' } };

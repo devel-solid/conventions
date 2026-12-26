@@ -12,6 +12,6 @@ The CLI parses arguments and dispatches directly to install or doctor. Both comm
 
 Allow repository automation to call product code for assembly and inspection. Keep product code independent of automation, tests and fixtures. Keep operations callable with injected adapters.
 
-Keep discovery, assembly and internal filenames with the resource owner. Skill assembly supplies complete installable trees. Default discovery supplies each rule's identity, destination and original bytes. A parallel list of filenames in the CLI or release tooling would need a separate update every time a default changes.
+Keep discovery, assembly and internal filenames with the resource owner. Skill assembly supplies complete installable trees. Default discovery supplies each rule's identity, destination and original bytes. A parallel list of filenames in the CLI or release tools would need a separate update every time a default changes.
 
 Use named local imports to share behavior between independent production callers. For example, the editing skills and doctor share index planning. Count actual callers behind aliases and re-exports. Tests, generated copies and repeated uses by one caller do not justify sharing. Keep single-consumer details with their owner.

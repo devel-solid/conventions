@@ -45,8 +45,8 @@ function checkModule(file, source, pkg, files) {
   const at = pkg.name + '/' + file;
   if (file.endsWith('.test.mjs')) {
     assert(
-      /^tests\/(?:src|tooling)\//u.test(file),
-      at + ' belongs in tests/src/ or tests/tooling/',
+      /^tests\/(?:src|tools)\//u.test(file),
+      at + ' belongs in tests/src/ or tests/tools/',
     );
     const target = file
       .replace(/^tests\//u, '')
@@ -100,7 +100,7 @@ function checkModule(file, source, pkg, files) {
       const parts = join(base, path).split('/');
       assert(
         parts[0] !== '..' &&
-          (!product || parts[0] !== 'tooling') &&
+          (!product || parts[0] !== 'tools') &&
           (test || parts[0] !== 'tests') &&
           !parts.includes('node_modules') &&
           !parts.slice(0, -1).includes('packages') &&
@@ -119,7 +119,7 @@ function checkModule(file, source, pkg, files) {
         files.has(local) &&
           (test ||
             local.startsWith('src/') ||
-            (!product && local.startsWith('tooling/'))),
+            (!product && local.startsWith('tools/'))),
         error,
       );
       references.set(path, pkg.name + '/' + local);
@@ -139,7 +139,7 @@ function checkModule(file, source, pkg, files) {
     );
   }
   const utility =
-    (file.startsWith('tooling/') && file !== 'tooling/index.mjs') ||
+    (file.startsWith('tools/') && file !== 'tools/index.mjs') ||
     file.startsWith('src/utils/') ||
     file === 'src/default-conventions/index.mjs' ||
     (test &&

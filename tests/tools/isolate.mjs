@@ -5,7 +5,7 @@ if (
   process.argv[1]?.startsWith(root + '/') &&
   !process.argv[1].startsWith(root + '/bin/')
 ) {
-  process.env.PATH = root + '/tools';
+  process.env.PATH = root + '/mock-bin';
   globalThis.fetch = () => {
     throw new Error('Unexpected network request');
   };

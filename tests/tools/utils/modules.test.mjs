@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   checkModules,
   checkSkillTests,
-} from '../../../tooling/utils/modules.mjs';
+} from '../../../tools/utils/modules.mjs';
 
 const app = {
   name: 'app',
@@ -17,25 +17,25 @@ function inspectFiles(files) {
 function inspect(source, file = 'src/index.mjs') {
   inspectFiles({
     'src/index.mjs': '',
-    'tooling/index.mjs': '',
+    'tools/index.mjs': '',
     'tests/src/fixture.mjs': '',
     [file]: source,
   });
 }
 
-test('product stays independent of tooling and tests while tooling can consume the product', () => {
+test('product stays independent of tools and tests while tools can consume the product', () => {
   inspect("import { parsers } from 'prettier/plugins/babel'");
-  inspect("import '../src/index.mjs'", 'tooling/index.mjs');
-  inspect("import '../../tooling/index.mjs'", 'tests/tooling/index.test.mjs');
+  inspect("import '../src/index.mjs'", 'tools/index.mjs');
+  inspect("import '../../tools/index.mjs'", 'tests/tools/index.test.mjs');
   inspect("readFileSync('./package.json')");
   inspect("new URL('../package.json', import.meta.url)");
   for (const source of [
     "import '@devel-solid/conventions-utils'",
-    "export * from '../tooling/index.mjs'",
+    "export * from '../tools/index.mjs'",
     "import('../tests/src/fixture.mjs')",
-    "import.meta.resolve('../tooling/index.mjs')",
-    "require.resolve('../tooling/index.mjs')",
-    "new URL('../tooling/index.mjs',import.meta.url)",
+    "import.meta.resolve('../tools/index.mjs')",
+    "require.resolve('../tools/index.mjs')",
+    "new URL('../tools/index.mjs',import.meta.url)",
     "readFileSync('packages/library/src/file.md')",
     "readFileSync('./packages/library/src/file.md')",
     "readFileSync('../library/package.json')",
@@ -46,7 +46,7 @@ test('product stays independent of tooling and tests while tooling can consume t
     assert.throws(() => inspect(source), /app\/src\/index.mjs:1 references/);
   }
   assert.throws(
-    () => inspect("import '../tests/src/fixture.mjs'", 'tooling/index.mjs'),
+    () => inspect("import '../tests/src/fixture.mjs'", 'tools/index.mjs'),
     /references/,
   );
   assert.throws(
@@ -61,17 +61,14 @@ test('product stays independent of tooling and tests while tooling can consume t
 
 test('module suites mirror source, fixtures and named resource tests are distinct', () => {
   inspect('', 'tests/src/index.test.mjs');
-  inspect('', 'tests/tooling/index.test.mjs');
+  inspect('', 'tests/tools/index.test.mjs');
   inspect('', 'tests/src/fixture.mjs');
   inspect(
     '// Resource test: documentation examples',
-    'tests/tooling/examples.test.mjs',
+    'tests/tools/examples.test.mjs',
   );
   assert.throws(() => inspect('', 'tests/src/sub/index.test.mjs'), /mirror/);
-  assert.throws(
-    () => inspect('', 'tests/tooling/sub/index.test.mjs'),
-    /mirror/,
-  );
+  assert.throws(() => inspect('', 'tests/tools/sub/index.test.mjs'), /mirror/);
   assert.throws(() => inspect('', 'tests/index.test.mjs'), /belongs in tests/);
   assert.throws(() => inspect('', 'src/index.test.mjs'), /belongs in tests/);
 });
@@ -231,11 +228,11 @@ test('named imports, aliases and re-exports resolve across local modules and cyc
   });
 });
 
-test('tooling utilities and reusable fixtures obey the same rules', () => {
+test('repository utilities and reusable fixtures obey the same rules', () => {
   for (const file of [
-    'tooling/utils/example.mjs',
+    'tools/utils/example.mjs',
     'tests/src/archive.mjs',
-    'tests/tooling/ci/workflow.mjs',
+    'tests/tools/ci/workflow.mjs',
     'tests/src/utils/setup.mjs',
   ])
     assert.throws(
@@ -244,10 +241,10 @@ test('tooling utilities and reusable fixtures obey the same rules', () => {
     );
 });
 
-test('tooling operations defer side effects to run, including those in imports', () => {
+test('repository operations defer side effects to run, including those in imports', () => {
   const files = {
-    'tooling/index.mjs': 'console.log("dispatch")',
-    'tooling/ci/upload.mjs':
+    'tools/index.mjs': 'console.log("dispatch")',
+    'tools/ci/upload.mjs':
       "import { read } from '../../src/event.mjs'; export function run() { read() }",
     'src/event.mjs':
       "import { readFileSync } from 'node:fs'; export function read() { readFileSync(process.env.GITHUB_EVENT_PATH) }",
@@ -294,7 +291,7 @@ test('utility imports follow dependencies but explicit calls and entry points re
     'src/commands/run.mjs': "import { run } from '../utils/io.mjs'; run()",
     'tests/src/utils/io.test.mjs':
       "import { test } from 'node:test'; test('suite', () => {})",
-    'tests/tooling/preload.mjs': 'process.on("exit", handler)',
+    'tests/tools/preload.mjs': 'process.on("exit", handler)',
   };
   inspectFiles(files);
   files['src/utils/api.mjs'] = "export { run } from '../commands/run.mjs'";

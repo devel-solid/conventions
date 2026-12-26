@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { discover } from '../../../tooling/utils/preflight.mjs';
+import { discover } from '../../../tools/utils/preflight.mjs';
 
 test('discovery retries transient reads with bounded backoff and a two minute deadline', async () => {
   const waits = [];

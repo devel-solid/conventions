@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 export function checkManifest(pkg, lock) {
   assert.deepEqual(
     pkg.scripts,
-    { tools: 'node tooling/index.mjs' },
+    { tools: 'node tools/index.mjs' },
     'package.json must register only the tools script',
   );
   assert.deepEqual(pkg.bin, { conventions: 'src/cli.mjs' });

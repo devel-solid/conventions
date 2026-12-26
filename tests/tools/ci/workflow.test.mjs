@@ -13,7 +13,7 @@ import {
   UPLOAD_STEP,
   REJECTION_STEP,
   VERIFY_STEP,
-} from '../../../tooling/utils/workflow-labels.mjs';
+} from '../../../tools/utils/workflow-labels.mjs';
 
 function checkEvidence(jobs) {
   for (const [id, name] of [

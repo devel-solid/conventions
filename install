@@ -5,8 +5,8 @@ import {
   checkNode,
   checkPnpm,
   git,
-} from './tooling/utils/checkout.mjs';
-import { run } from './tooling/utils/run.mjs';
+} from './tools/utils/checkout.mjs';
+import { run } from './tools/utils/run.mjs';
 
 process.chdir(import.meta.dirname);
 

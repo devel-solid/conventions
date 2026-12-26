@@ -1,14 +1,14 @@
 ---
 trigger:
-  - Read when exposing, naming or verifying tooling subcommands.
-  - Read when declaring tooling arguments, options, help or usage errors.
+  - Read when exposing, naming or verifying `pnpm tools` subcommands.
+  - Read when declaring `pnpm tools` arguments, options, help or usage errors.
   - Read when initializing a command or resolving paths relative to the invoking checkout.
 reviewedHash: 'ceb919e97923eee36f0149305c3eb7016429b5c686430156a7284ecc587bea82'
 ---
 
-# Tooling commands
+# Tools commands
 
-Keep `install` and `doctor` on the product CLI. Expose internal operations through the single root script `"tools": "node tooling/index.mjs"`. Register each operation under `repository`, `ci` or `publish`. Use lowercase names with hyphens and put the verb before its object, as in `check-merge`. Migrate callers together and retire the old spelling when renaming a command.
+Keep `install` and `doctor` on the product CLI. Expose internal operations through the single root script `"tools": "node tools/index.mjs"`. Register each operation under `repository`, `ci` or `publish`. Use lowercase names with hyphens and put the verb before its object, as in `check-merge`. Migrate callers together and retire the old spelling when renaming a command.
 
 Build a fresh Commander tree for each caller so parsed options cannot leak between calls. Declare each command's description, arguments, options and literal lazy loader once. Derive dispatch, help and repository invocation checks from the tree. Never construct an import path from user input.
 

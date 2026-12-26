@@ -27,7 +27,7 @@ export function fixture(t, { installed = true } = {}) {
     'package.json',
     '.nvmrc',
     '.githooks',
-    'tooling',
+    'tools',
     'install',
   ])
     cpSync(join(getWorkspace(), file), join(root, file), { recursive: true });

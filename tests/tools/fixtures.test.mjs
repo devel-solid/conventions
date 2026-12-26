@@ -1,11 +1,11 @@
-// Resource test: tooling command fixtures
+// Resource test: repository command fixtures
 import assert from 'node:assert/strict';
 import child from 'node:child_process';
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { test } from 'node:test';
 
-test('importing command fixtures neither discovers tools nor reads the tooling manifest', async (t) => {
+test('importing command fixtures neither discovers tools nor reads the root manifest', async (t) => {
   const unexpected = () =>
     assert.fail('Unexpected fixture setup during import');
   t.mock.method(child, 'execFileSync', unexpected);

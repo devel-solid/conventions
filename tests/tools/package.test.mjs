@@ -9,7 +9,7 @@ test('the root owns the only lockfile importer, product bin and internal script'
     readFileSync('package.json', 'utf8'),
   );
   assert.deepEqual(bin, { conventions: 'src/cli.mjs' });
-  assert.deepEqual(scripts, { tools: 'node tooling/index.mjs' });
+  assert.deepEqual(scripts, { tools: 'node tools/index.mjs' });
   const lock = parse(readFileSync('pnpm-lock.yaml', 'utf8'));
   assert.deepEqual(Object.keys(lock.importers), ['.']);
   assert.equal(lock.catalogs, undefined);

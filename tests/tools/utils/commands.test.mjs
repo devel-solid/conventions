@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createProgram } from '../../../tooling/utils/commands.mjs';
+import { createProgram } from '../../../tools/utils/commands.mjs';
 
 test('the facade declares the exact supported signatures', () => {
   const inventory = {};
@@ -68,7 +68,7 @@ test('operation modules remain inactive on import', async (t) => {
   for (const group of createProgram().commands) {
     for (const command of group.commands) {
       const module = await import(
-        `../../../tooling/${group.name()}/${command.name()}.mjs`
+        `../../../tools/${group.name()}/${command.name()}.mjs`
       );
       assert.equal(typeof module.run, 'function');
       assert.equal(process.cwd(), cwd);

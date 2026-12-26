@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { validation } from '../archive.mjs';
-import { artifactName } from '../../../tooling/utils/ci.mjs';
+import { artifactName } from '../../../tools/utils/ci.mjs';
 import {
   workflow,
   version,

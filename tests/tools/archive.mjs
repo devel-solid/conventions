@@ -1,4 +1,4 @@
-import { artifactName } from '../../tooling/utils/ci.mjs';
+import { artifactName } from '../../tools/utils/ci.mjs';
 export const page = (key, items) => ({
   [key]: structuredClone(items),
   total_count: items.length,

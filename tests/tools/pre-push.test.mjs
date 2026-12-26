@@ -50,9 +50,9 @@ test('hook forwards stdin and checks ordinary and mixed updates', (t) => {
 
 test('only pushes needing the gate fail on stale dependencies', (t) => {
   const { root, write, run } = fixture(t, { installed: false });
-  write('tools/.keep', '');
-  symlinkSync(root + '/bin/pnpm', root + '/tools/pnpm');
-  symlinkSync(root + '/bin/node', root + '/tools/node');
+  write('mock-bin/.keep', '');
+  symlinkSync(root + '/bin/pnpm', root + '/mock-bin/pnpm');
+  symlinkSync(root + '/bin/node', root + '/mock-bin/node');
   const hook = (input) =>
     run('./.githooks/pre-push', remoteArgs(), {
       input,
