@@ -73,6 +73,19 @@ function workflows() {
   };
 }
 
+test('only PR validation cancels superseded runs for the same PR', () => {
+  const { node, release } = workflows();
+  assert.deepEqual(node.concurrency, {
+    group: 'node-checks-pr-${{ github.event.pull_request.number }}',
+    'cancel-in-progress': true,
+  });
+  assert.equal(release.concurrency, undefined);
+  assert.deepEqual(release.jobs.publish.concurrency, {
+    group: 'publish-conventions',
+    queue: 'max',
+  });
+});
+
 test('external actions use full commit SHAs', () => {
   const { node, release, action } = workflows();
   for (const job of [
