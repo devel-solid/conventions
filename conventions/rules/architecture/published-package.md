@@ -2,7 +2,7 @@
 trigger:
   - Read when defining the public package identity or selecting CLI assembly dependencies.
   - Read when deciding which package and resources clients install.
-reviewedHash: '2e17e747bd6ff8c6c321de964b4a75b4d0e5b5c9f6ba19d774a6c8da7d8af454'
+reviewedHash: '5bac0004adcf7fa36d0cd320813363a76146044e5c0372d805f818b934377064'
 ---
 
 # Published package

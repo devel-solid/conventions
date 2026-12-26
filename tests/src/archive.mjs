@@ -28,7 +28,7 @@ export function completeArchive() {
     license: 'MIT',
     bin: { conventions: 'dist/cli.js' },
     publishConfig: { access: 'public' },
-    scripts: { tools: 'node tooling/index.mjs' },
+    scripts: { 'dev:build': 'node scripts/dev/build.mjs' },
     files: ['dist'],
     os: ['linux', 'darwin'],
     engines: { node: '^22.0.0' },

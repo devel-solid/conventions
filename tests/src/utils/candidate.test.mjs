@@ -172,8 +172,8 @@ test('the packed manifest preserves Node support without requiring the checkout 
     { engines: pkg.engines },
     { engines: { node: '>=26' } },
     { scripts: { ...pkg.scripts, prepack: 'build' } },
-    { scripts: { tooling: pkg.scripts.tools } },
-    { scripts: { tools: 'changed' } },
+    { scripts: { 'dev:alias': pkg.scripts['dev:build'] } },
+    { scripts: { 'dev:build': 'changed' } },
     { scripts: { ...pkg.scripts, postinstall: 'extra' } },
     { packageManager: 'pnpm@12.23.0' },
     { pnpm: { overrides: { dependency: 'other' } } },
@@ -183,7 +183,7 @@ test('the packed manifest preserves Node support without requiring the checkout 
   }
   for (const file of [
     'install',
-    'tooling/index.mjs',
+    'scripts/dev/build.mjs',
     'src/cli.mjs',
     '.githooks/pre-push',
   ]) {

@@ -19,17 +19,17 @@ jobs:
     outputs:
       artifact: ${{ steps.plan.outputs.artifact }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/setup-tools
+      - uses: ./.github/actions/setup-checkout
       - id: plan
         name: Check the version change, merged PR and validation attempt
         env:
           GH_TOKEN: ${{ github.token }}
-        run: pnpm tools ci plan
+        run: pnpm ci:plan
 
   publish:
     name: Publish to npm
@@ -47,11 +47,11 @@ jobs:
     env:
       PNPM_CONFIG_REGISTRY: https://registry.npmjs.org/
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
-      - uses: ./.github/actions/setup-tools
+      - uses: ./.github/actions/setup-checkout
       - name: Download the approved PR tarball
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -66,14 +66,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_ARTIFACT: ${{ needs.plan.outputs.artifact }}
-        run: pnpm tools ci prepare
+        run: pnpm ci:prepare
       - name: Upload if authorized
         id: upload
         env:
           UPLOAD_ALLOWED: ${{ steps.prepare.outputs.upload }}
-        run: pnpm tools ci upload
+        run: pnpm ci:upload
       - name: Confirm rejected upload
         if: failure() && steps.upload.outputs.rejected == 'true'
         run: echo "npm rejected the upload. Check Trusted Publishing before retrying."
       - name: Verify registry metadata, downloaded bytes and remote tag
-        run: pnpm tools ci verify
+        run: pnpm ci:verify

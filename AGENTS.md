@@ -26,7 +26,7 @@ File: `conventions/rules/agents/integrated-browser-preference.md`
 
 - Read before selecting a browser for opening or interacting with a web page.
 - Read when an integrated browser is unavailable, fails, or lacks a needed capability.
-- Read before switching to a host browser or inferring permission for fallback from missing session tools.
+- Read before switching to a host browser or inferring permission for fallback from missing session capabilities.
 
 ### Sensitive data
 
@@ -41,6 +41,13 @@ File: `conventions/rules/architecture/caller-data-isolation.md`
 - Read when checking for state shared between callers.
 - Read when setting up fixtures, sharing factories or testing isolation between callers.
 
+### Checkout commands
+
+File: `conventions/rules/architecture/checkout-commands.md`
+
+- Read when naming, registering or validating checkout scripts in package.json.
+- Read when handling command arguments, usage errors or checkout paths.
+
 ### Current contract only
 
 File: `conventions/rules/architecture/current-contract-only.md`
@@ -54,12 +61,13 @@ File: `conventions/rules/architecture/current-contract-only.md`
 File: `conventions/rules/architecture/dependency-pins.md`
 
 - Read when declaring package dependencies or pinning Node.js, pnpm or external versions.
+- Read when updating external GitHub Actions or the standalone pnpm archive used in CI.
 
 ### Import safety
 
 File: `conventions/rules/architecture/import-safety.md`
 
-- Read when checking import safety in utilities, tooling operations and reusable fixtures.
+- Read when checking import safety in utilities, checkout programs and reusable fixtures.
 - Read when moving initialization between an entry point and an imported module.
 - Read when testing import behavior.
 
@@ -82,9 +90,10 @@ File: `conventions/rules/architecture/published-package.md`
 
 File: `conventions/rules/architecture/repository-command-invocation.md`
 
-- Read when calling repository operations from the root, local skills, hooks, workflows or composite actions.
+- Read when calling checkout scripts from programs, tests, local skills, hooks, workflows or composite actions.
 - Read when deciding whether a command must run before dependencies are installed.
-- Read when passing arguments and options to tooling or handling output and exit status.
+- Read when deciding which prerequisites a command must verify at execution time.
+- Read when forwarding arguments, environment, streams or exit status between processes.
 
 ### Repository layout
 
@@ -92,14 +101,6 @@ File: `conventions/rules/architecture/repository-layout.md`
 
 - Read when choosing where to put product code, resource templates or repository automation.
 - Read when changing the root package, its entry points or the implementation language.
-
-### Tooling commands
-
-File: `conventions/rules/architecture/tooling-commands.md`
-
-- Read when exposing, naming or verifying tooling subcommands.
-- Read when declaring tooling arguments, options, help or usage errors.
-- Read when initializing a command or resolving paths relative to the invoking checkout.
 
 ### Utility exports
 
@@ -203,7 +204,7 @@ File: `conventions/rules/delivery/delivery-authorization.md`
 
 File: `conventions/rules/delivery/git-operations.md`
 
-- Read when implementing tooling that inspects Git repositories or publishes repository changes.
+- Read when implementing scripts that inspect Git repositories or publish repository changes.
 - Read when deciding whether an operation needs native Git, authentication, or an injected Git adapter.
 
 ### Publication workflow evidence
@@ -219,6 +220,7 @@ File: `conventions/rules/delivery/release-verification.md`
 - Read before selecting a release identity or verifying the base, tag and npm archive.
 - Read when comparing the public package across revisions or selecting an approved artifact for publication.
 - Read when recovering the original identity and archive of an incomplete release.
+- Read when verifying npm latest or assessing a missing or expired PR artifact after publication.
 
 ### Versioning
 
@@ -242,6 +244,7 @@ File: `conventions/rules/development/checkout-verification.md`
 - Read when changing behavior or selecting tests for affected modules.
 - Read before reporting local changes ready for delivery.
 - Read when changing root checks, pre-push verification or CI validation.
+- Read when configuring workflow concurrency or cancellation for PR validation and publication.
 - Read when rebuilding resources, refreshing managed skills or checking convention and index freshness.
 
 ### External contributions
@@ -294,7 +297,7 @@ File: `conventions/rules/development/unit-test-boundaries.md`
 
 File: `conventions/rules/development/unix-execution.md`
 
-- Read when choosing commands, shell syntax, or process launchers for development, CI, or release tooling.
+- Read when choosing commands, shell syntax, or process launchers for development, CI, or release scripts.
 - Read when changing path handling, generated line endings, or assumptions about the host filesystem.
 - Read when declaring platform support or changing native dependency selection, examples, or package contents.
 

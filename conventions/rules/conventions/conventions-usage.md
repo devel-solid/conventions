@@ -5,7 +5,7 @@ trigger:
   - Read before auditing or reorganizing the convention collection.
   - Read before validating conventions or checking the freshness of AGENTS.md.
   - Read before synchronizing the AGENTS.md index after convention edits.
-reviewedHash: 'c28e4db7baa3fed81f02dc8395f2844d5b2e358d61071407bfb8a0bda53f47ee'
+reviewedHash: 'cbb082eaef554808d245e8ab7e1abeeda53851e89f72571d8d73d7df739b9ce3'
 ---
 
 # Conventions usage

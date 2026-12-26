@@ -5,8 +5,8 @@ import {
   checkNode,
   checkPnpm,
   git,
-} from './tooling/utils/checkout.mjs';
-import { run } from './tooling/utils/run.mjs';
+} from './scripts/utils/checkout.mjs';
+import { run } from './scripts/utils/run.mjs';
 
 process.chdir(import.meta.dirname);
 
@@ -43,7 +43,7 @@ try {
     run('git', ['config', '--local', 'core.hooksPath', '.githooks']);
     checkHooks(process.cwd(), git);
     failure = 'Dependencies installed and hook configured, but checks failed.';
-    run('pnpm', ['tools', 'repository', 'check']);
+    run('pnpm', ['dev:check']);
     console.log(
       'Setup complete. Dependencies installed, hook configured and checks passed.',
     );
