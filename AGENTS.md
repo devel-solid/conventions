@@ -26,7 +26,7 @@ File: `conventions/rules/agents/integrated-browser-preference.md`
 
 - Read before selecting a browser for opening or interacting with a web page.
 - Read when an integrated browser is unavailable, fails, or lacks a needed capability.
-- Read before switching to a host browser or inferring permission for fallback from missing session tools.
+- Read before switching to a host browser or inferring permission for fallback from missing session capabilities.
 
 ### Sensitive data
 
