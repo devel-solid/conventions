@@ -1,12 +1,39 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { git } from '../scripts/utils/checkout.mjs';
 import { run } from '../scripts/utils/run.mjs';
+
+function treeOf(revision) {
+  try {
+    return git(['rev-parse', '--verify', revision + '^{tree}']);
+  } catch (error) {
+    throw Object.assign(new Error(`Cannot resolve the tree for ${revision}.`), {
+      status: error.status,
+    });
+  }
+}
+
+function cleanTree() {
+  const tree = treeOf('HEAD');
+  const changes = git([
+    '--no-optional-locks',
+    'status',
+    '--porcelain=v1',
+    '--untracked-files=normal',
+    '--ignore-submodules=none',
+  ]);
+  assert.ok(
+    !changes,
+    'Local changes would affect push validation. Check git status and commit or stash them before pushing.',
+  );
+  return tree;
+}
 
 const zero = '0'.repeat(40);
 const lines = readFileSync(0, 'utf8').split('\n');
 if (lines.at(-1) === '') lines.pop();
-let hasContent = false;
+const revisions = new Set();
 for (const line of lines) {
   const parts = line.split(' ');
   const [local, oid, remote, previous] = parts;
@@ -20,13 +47,25 @@ for (const line of lines) {
       !(oid === zero && previous === zero),
     'Invalid pre-push update',
   );
-  if (oid !== zero) hasContent = true;
+  if (oid !== zero) revisions.add(oid);
 }
-if (hasContent) {
+if (revisions.size) {
   try {
+    const tree = cleanTree();
+    for (const oid of revisions)
+      assert.equal(
+        treeOf(oid),
+        tree,
+        `Revision ${oid} differs from the checkout. Push it from a matching checkout.`,
+      );
     run('pnpm', ['dev:check']);
+    assert.equal(
+      cleanTree(),
+      tree,
+      'Checkout changed during validation. Retry the push.',
+    );
   } catch (error) {
-    if (!error.status) throw error;
-    process.exitCode = error.status;
+    console.error(error.message);
+    process.exitCode = error.status || 1;
   }
 }
