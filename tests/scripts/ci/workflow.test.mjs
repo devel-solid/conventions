@@ -62,14 +62,31 @@ test('release recovery can identify each publication job and step unambiguously'
   );
 });
 
-test('each job installs dependencies before running CI subcommands and only the PR builds the CLI', () => {
+function workflows() {
   const workspace = getWorkspace();
   const read = (file) =>
-    parse(
-      readFileSync(workspace + '/.github/workflows/' + file + '.yml', 'utf8'),
-    );
-  const node = read('node'),
-    release = read('publish');
+    parse(readFileSync(workspace + '/.github/' + file, 'utf8'));
+  return {
+    node: read('workflows/node.yml'),
+    release: read('workflows/publish.yml'),
+    action: read('actions/setup-checkout/action.yml'),
+  };
+}
+
+test('external actions use full commit SHAs', () => {
+  const { node, release, action } = workflows();
+  for (const job of [
+    ...Object.values(node.jobs),
+    ...Object.values(release.jobs),
+    action.runs,
+  ]) {
+    for (const { uses } of job.steps)
+      if (uses && !uses.startsWith('./')) assert.match(uses, /@[0-9a-f]{40}$/u);
+  }
+});
+
+test('each job installs dependencies before running CI subcommands and only the PR builds the CLI', () => {
+  const { node, release, action } = workflows();
   const { package: build } = node.jobs,
     { plan, publish } = release.jobs;
   assert.deepEqual(Object.keys(node.jobs), ['package']);
@@ -114,12 +131,6 @@ test('each job installs dependencies before running CI subcommands and only the 
   assert.match(
     storage.run,
     /test -n "\$ARTIFACT_ID"\s+test -n "\$EXPECTED"\s+test "\$STORED" = "\$EXPECTED"/,
-  );
-  const action = parse(
-    readFileSync(
-      workspace + '/.github/actions/setup-checkout/action.yml',
-      'utf8',
-    ),
   );
   assert.equal(action.runs.steps.at(-1).run, './install --ci');
   const key = 'PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN';
