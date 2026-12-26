@@ -2,15 +2,9 @@
 
 See the [README](../README.md) for installation and a complete convention example.
 
-## Switch from a global CLI
+## Project setup
 
-Run `pnpm add -D @devel-solid/conventions` in the project that owns the rules. To add the dependency to the root of a pnpm workspace, use `pnpm add -Dw @devel-solid/conventions`. Commit the manifest and lockfile. Install development dependencies in each checkout before using the CLI. An existing global installation can stay in place.
-
-Check the selected version with `pnpm exec conventions --version`. If upgrading from 3.x, [migrate the rules](#migrate-rules-from-3x) before refreshing skills. Otherwise [refresh the installed skills](#update-the-installed-skills). Replace bare CLI calls in scripts and CI with project-local commands.
-
-Reinstallation preserves authored rules. Ask the agent to update old instructions too.
-
-> Use conventions-write to update the conventions-cli and conventions-usage rules to use the project's development dependency. Run the CLI with `pnpm exec conventions`. Keep each defaultConvention identifier and all project-specific guidance.
+Run `pnpm add -D @devel-solid/conventions` in the project that owns the rules. At a pnpm workspace root, use `pnpm add -Dw @devel-solid/conventions`. Commit the manifest and lockfile and install development dependencies in each checkout. Check the selected version with `pnpm exec conventions --version`.
 
 ## Authoring
 
@@ -18,7 +12,7 @@ Use `conventions-write` to create, review or edit one convention. Each rule live
 
 Give the file one H1 and a YAML `trigger` list with at least one reading condition. The H1 determines the filename. For example, `# API errors` in the `backend` topic gives `conventions/rules/backend/api-errors.md`. A second `api-errors.md` in another topic would fail validation. Filenames must be unique across the collection, including the defaults.
 
-Keep one decision per file. A fix for shared test fixtures can ignore clock settings, so give those rules separate files. Keep a temporary alias with the naming rule it qualifies so a rename preserves compatibility.
+Keep one decision per file. A fix for shared test fixtures can ignore clock settings, so give those rules separate files. Keep a file size limit and its exemption for verified reports together so reviewers can decide whether to accept a file.
 
 Keep conventions self-contained. Avoid links to other conventions or skills. Use a `text` fence to show an invalid command literally. Never bypass the skills by editing rules or the generated index by hand.
 
@@ -51,31 +45,11 @@ Every `pnpm exec conventions install` checks the final convention collection. Wi
 
 If the project has a handwritten or foreign `AGENTS.md`, the first installation still adds the skills and missing defaults. It preserves the existing file and reports a warning. To adopt a generated index, move the original to a safe location and ask `conventions-write` to capture its rules as conventions. With the root path free, Write generates the index after those edits.
 
-## Migrate rules from 3.x
-
-Version 4 reads only `conventions/rules/<topic>/<unique-name>.md`. Running `pnpm exec conventions install` or `pnpm exec conventions doctor --fix` can replace the generated index even if every rule is still in `.conventions/`. Those files stay on disk, but agents lose their index entries.
-
-1. Save a copy of the old rules and index. Before refreshing the skills, ask your agent to move each Markdown rule into one topic without changing its contents. For example, move `.conventions/test-focus.md` to `conventions/rules/testing/test-focus.md`. Resolve duplicate filenames without overwriting either rule. Each filename must match its heading.
-2. Preview with `pnpm exec conventions install --dry-run`. Check any input errors, then run `pnpm exec conventions install` and compare the new index with the saved one. If you already upgraded, recover the rules from `.conventions/` and repeat this step.
-3. Run `pnpm exec conventions doctor`. A recognized installation keeps missing defaults absent, including defaults introduced in version 4. To add them, review `pnpm exec conventions doctor --fix --dry-run` and apply `pnpm exec conventions doctor --fix`. Check that all migrated rules and both defaults appear in the generated index.
-
 ## Update the installed skills
-
-For projects that still use `.conventions/`, [migrate the rules first](#migrate-rules-from-3x).
 
 After updating the development dependency with `pnpm update @devel-solid/conventions`, preview with `pnpm exec conventions install --dry-run`, then run `pnpm exec conventions install` to refresh all skills distributed by that package. Never edit managed skills by hand. Installation replaces their entire contents. Never use skills.sh for these skills, even with `--no-lockfile`, or register them in `skills-lock.json`. Other skills keep their own management workflow.
 
-One recognized product skill is enough to identify an existing installation. Reinstallation restores missing skills, preserves edited conventions and reports missing defaults without recreating them. If all product entrypoints are gone and their directories are absent or empty, the CLI treats the project as a first installation. A foreign skill at a managed destination blocks writes.
-
-### Migrate from conventions-build
-
-Only `pnpm exec conventions install` removes the retired `.agents/skills/conventions-build` tree. Review the planned deletions with `pnpm exec conventions install --dry-run` and save any local edits before applying them. Installation verifies ownership and path safety before removal. Even if Build is the only recognized skill left, installation treats this as an upgrade. Doctor neither requires nor restores Build.
-
-Installation preserves existing conventions, including older usage instructions. After upgrading, ask your agent to update the rule in place.
-
-> Use `conventions-write` to update the rule with `defaultConvention: conventions-usage`. Preserve its identifier and our custom guidance. Remove the Build steps. Explain that Write and Optimize automatically update the index after edits and that `pnpm exec conventions doctor` checks project health.
-
-Remove standalone Build steps from automation. There is no index-only CLI command. For CI, use the project check below and account for findings beyond index freshness. Avoid substituting `doctor --fix` for an index update because it can also restore deleted defaults and replace skills.
+The CLI recognizes an existing installation through a verified copy of `conventions-write` or `conventions-optimize`. Other skills stay untouched. Reinstallation restores missing skills, preserves edited conventions and reports missing defaults without recreating them. If all product entrypoints are gone and their directories are absent or empty, the CLI treats the project as a first installation. A foreign skill at a managed destination blocks writes.
 
 ## Check project health
 

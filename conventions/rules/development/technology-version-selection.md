@@ -9,7 +9,7 @@ reviewedHash: 'd0c935e6fc103c7a3373d7cccaea7e8292747c498d312eeb086dc8b36b0ea11e'
 
 # Technology version selection
 
-Choose a maintenance line, then a stable version within it. Limit research and selection to technologies and direct dependencies declared in project or workspace manifests or runtime configuration. Include development dependencies. Exclude the CLI's own release number.
+Choose a maintenance line, then a stable version within it. Limit research and selection to technologies and direct dependencies declared in the root manifest or runtime configuration. Include development dependencies. Exclude the CLI's own release number.
 
 If declared package A depends on B, evaluate B separately only when directly declared. Lockfiles and audits do not expand scope. For an advisory affecting A through B, seek a corrected release of A and report any remaining blocker. Adding B or forcing its version through overrides or resolutions falls outside this policy.
 
@@ -35,4 +35,4 @@ For example, if an applicable advisory covers every stable release on the chosen
 
 ## Decision
 
-If no line qualifies, explain why and report any unresolved security blocker. During authorized updates, reevaluate the selection when support, security or dependency requirements change. Check consumer compatibility before migrating. Record selected versions in the responsible manifests and configuration files. Keep version inventories out of instructions.
+If no line qualifies, explain why and report any unresolved security blocker. During authorized updates, reevaluate the selection when support, security or dependency requirements change. Check consumer compatibility before migrating. Record selected versions in the root manifest and applicable configuration files. Keep version inventories out of instructions.

@@ -10,9 +10,7 @@ Keep team conventions in Markdown and give coding agents an `AGENTS.md` index th
 
 Use **Linux or macOS** with **Node.js 22, 24, or 26**, [pnpm](https://pnpm.io/installation), and a coding agent that can use project skills under `.agents/skills/`.
 
-**Already have an `AGENTS.md`?** Installation refreshes a Conventions-generated index. It preserves handwritten instructions and files owned by another generator. See [adopting an existing project](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#adopting-an-existing-project).
-
-**Upgrading from 3.x?** [Move your rules out of `.conventions/`](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#migrate-rules-from-3x) before running `pnpm exec conventions install`. The new index includes only rules under `conventions/rules/`.
+**Already have an `AGENTS.md`?** Installation replaces a Conventions-generated index with entries for rules under `conventions/rules/`. It preserves handwritten instructions and files owned by another generator. See [adopting an existing project](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#adopting-an-existing-project).
 
 ### 1. Add the CLI as a development dependency
 
@@ -22,7 +20,7 @@ Run this command from your project root.
 pnpm add -D @devel-solid/conventions
 ```
 
-Commit the updated manifest and lockfile so the team uses the same CLI version. If you previously used a global CLI, [switch existing instructions to local commands](docs/usage.md#switch-from-a-global-cli).
+Commit the updated manifest and lockfile so the team uses the same CLI version.
 
 ### 2. Install the skills and default conventions
 
@@ -104,9 +102,9 @@ For a read-only review, ask the agent to leave all files untouched.
 
 ## Project files and existing installations
 
-After updating the development dependency with `pnpm update @devel-solid/conventions`, preview with `pnpm exec conventions install --dry-run`, then run `pnpm exec conventions install`. Only installation removes a verified managed copy of the retired `conventions-build` skill. Existing conventions stay intact. If your usage rule still mentions Build, [ask Write to update it](https://github.com/devel-solid/conventions/blob/main/docs/usage.md#migrate-from-conventions-build).
+After updating the development dependency with `pnpm update @devel-solid/conventions`, preview with `pnpm exec conventions install --dry-run`, then run `pnpm exec conventions install`. Existing conventions stay intact.
 
-Reinstallation reports missing defaults and leaves them absent. Preview repairs with `pnpm exec conventions doctor --fix --dry-run` before applying them with `pnpm exec conventions doctor --fix`. Repairs can restore missing defaults, replace skills and update the index.
+With at least one verified active skill, reinstallation reports missing defaults and leaves them absent. Preview repairs with `pnpm exec conventions doctor --fix --dry-run` before applying them with `pnpm exec conventions doctor --fix`. Repairs can restore missing defaults, replace skills and update the index.
 
 - Use the installed skills for all convention changes. The next index includes added rules and drops deleted ones.
 - `install` replaces the complete contents of managed skill directories, including local edits, and removes obsolete files there. Keep custom rules in conventions.

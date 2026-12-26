@@ -1,0 +1,115 @@
+// Resource test: CI workflows and composite action
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { getWorkspace } from '../fixture.mjs';
+import { parse } from 'yaml';
+import {
+  VALIDATION_JOB,
+  PLAN_JOB,
+  PUBLISH_JOB,
+  DOWNLOAD_STEP,
+  PREPARE_STEP,
+  UPLOAD_STEP,
+  REJECTION_STEP,
+  VERIFY_STEP,
+} from '../../../tooling/utils/workflow-labels.mjs';
+
+function checkEvidence(jobs) {
+  for (const [id, name] of [
+    ['plan', PLAN_JOB],
+    ['publish', PUBLISH_JOB],
+  ]) {
+    const matches = Object.keys(jobs).filter(
+      (key) => (jobs[key].name ?? key) === name,
+    );
+    assert.deepEqual(matches, [id], 'Expected one job named ' + name);
+  }
+  function step(name) {
+    const matches = jobs.publish.steps.filter((item) => item.name === name);
+    assert.equal(matches.length, 1, 'Expected one publish step named ' + name);
+    return matches[0];
+  }
+  assert.match(step(DOWNLOAD_STEP).uses, /^actions\/download-artifact@/u);
+  assert.equal(step(PREPARE_STEP).run, 'pnpm tools ci prepare');
+  assert.equal(step(UPLOAD_STEP).run, 'pnpm tools ci upload');
+  assert.match(step(REJECTION_STEP).if, /steps\.upload\.outputs\.rejected/u);
+  assert.equal(step(VERIFY_STEP).run, 'pnpm tools ci verify');
+}
+
+test('release recovery can identify each publication job and step unambiguously', () => {
+  const { jobs } = parse(
+    readFileSync(getWorkspace() + '/.github/workflows/publish.yml', 'utf8'),
+  );
+  checkEvidence(jobs);
+  const upload = jobs.publish.steps.find((step) => step.name === UPLOAD_STEP);
+  for (const replacement of [
+    [],
+    [{ ...upload, name: 'Renamed' }],
+    [upload, upload],
+  ]) {
+    const steps = jobs.publish.steps.flatMap((step) =>
+      step === upload ? replacement : [step],
+    );
+    assert.throws(
+      () => checkEvidence({ ...jobs, publish: { ...jobs.publish, steps } }),
+      /Expected one publish step named Upload if authorized/u,
+    );
+  }
+  assert.throws(
+    () => checkEvidence({ ...jobs, duplicate: jobs.publish }),
+    /Expected one job/,
+  );
+});
+
+test('each job installs dependencies before running CI subcommands and only the PR builds the CLI', () => {
+  const workspace = getWorkspace();
+  const read = (file) =>
+    parse(
+      readFileSync(workspace + '/.github/workflows/' + file + '.yml', 'utf8'),
+    );
+  const node = read('node'),
+    release = read('publish');
+  const { package: build } = node.jobs,
+    { plan, publish } = release.jobs;
+  assert.deepEqual(Object.keys(node.jobs), ['package']);
+  assert.equal(build.name, VALIDATION_JOB);
+  assert.equal(build.if, undefined);
+  const storage = build.steps.at(-1);
+  assert.deepEqual(storage.env, {
+    ARTIFACT_ID: '${{ steps.store.outputs.artifact-id }}',
+    STORED: '${{ steps.store.outputs.artifact-digest }}',
+    EXPECTED: '${{ steps.inspect.outputs.digest }}',
+  });
+  assert.match(
+    storage.run,
+    /test -n "\$ARTIFACT_ID"\s+test -n "\$EXPECTED"\s+test "\$STORED" = "\$EXPECTED"/,
+  );
+  const action = parse(
+    readFileSync(workspace + '/.github/actions/setup-tools/action.yml', 'utf8'),
+  );
+  assert.equal(action.runs.steps.at(-1).run, './install --ci');
+  const key = 'PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN';
+  for (const scope of [...action.runs.steps, action, node, release])
+    assert.equal(scope.env?.[key], undefined);
+  function commands(job) {
+    assert.equal(job.steps[1].uses, './.github/actions/setup-tools');
+    for (const scope of [job, ...job.steps])
+      assert.equal(scope.env?.[key], undefined);
+    return job.steps
+      .flatMap((step) => step.run?.split('\n') ?? [])
+      .filter((line) => line.startsWith('pnpm '));
+  }
+  assert.deepEqual(commands(build), [
+    'pnpm tools ci version',
+    'pnpm tools repository check',
+    'pnpm tools repository build',
+    'pnpm tools ci inspect',
+  ]);
+  assert.deepEqual(commands(plan), ['pnpm tools ci plan']);
+  assert.deepEqual(commands(publish), [
+    'pnpm tools ci prepare',
+    'pnpm tools ci upload',
+    'pnpm tools ci verify',
+  ]);
+});

@@ -58,48 +58,37 @@ Preservation map: fresh outer and nested objects stay in `fixture-independence.m
 
 ## Keep a rule with its exception
 
-The fictional compatibility agreement chooses canonical public option spellings but preserves supported callers for a bounded period. Before, `public-option-aliases.md`:
+A team keeps its limit and exemption together in `file-size-limit.md`.
 
 ```markdown
 ---
 trigger:
-  - Read when renaming public command options or adding aliases.
-  - Read when deciding whether a shipped alias must remain for supported callers or can be removed.
-  - Read when updating documentation or callers to the canonical option spelling.
+  - Read when checking the size of a file submitted for review.
+  - Read when deciding whether a generated report qualifies for an exemption.
 ---
 
-# Public option aliases
+# File size limit
 
-Use one canonical spelling in documentation and newly changed callers.
-Retain an old spelling only if it shipped in a supported release and a maintained
-caller still uses it. Remove that alias in the next major version.
+Accept files up to and including 5 MiB. For a larger file, accept only a generated report whose signature the export service verifies.
 ```
 
-An inadequate split puts the first sentence in `canonical-options.md` and the remaining sentences in `legacy-options.md`. A rename task reading only the first file can remove an alias still required by the second.
-
-After: keep the same file and add decision examples where useful:
+Splitting this into separate size and signature rules could lead a reviewer to reject every large file after reading only the size rule. Keep the same file and show where the exception ends.
 
 ```markdown
 ---
 trigger:
-  - Read when renaming public command options or adding aliases.
-  - Read when deciding whether a shipped alias must remain for supported callers or can be removed.
-  - Read when updating documentation or callers to the canonical option spelling.
+  - Read when checking the size of a file submitted for review.
+  - Read when deciding whether a generated report qualifies for an exemption.
 ---
 
-# Public option aliases
+# File size limit
 
-Use one canonical spelling in documentation and newly changed callers.
-Retain an old spelling only if it shipped in a supported release and a maintained
-caller still uses it. Remove that alias in the next major version.
+Accept files up to and including 5 MiB. For a larger file, accept only a generated report whose signature the export service verifies.
 
-If version 2.6 replaces `--destination` with `--output-dir` and supported 2.5
-callers still use the old spelling, keep it through version 2 and remove it in 3.
-An unpublished prototype's `--dest` does not qualify. New documentation uses
-`--output-dir` in both situations.
+Accept an 8 MiB report when its signature verifies. Reject a copy edited after signing because the service cannot verify the changed bytes. A 4 MiB file already meets the limit and needs no exemption.
 ```
 
-The exception controls the same decision as the rule. A keep recommendation is successful auditing; more files would make the agreement harder to apply.
+Both conditions answer the same question about a single file. The additional example makes the boundary explicit without changing the policy.
 
 ## Consolidate duplicate ownership
 
@@ -153,40 +142,36 @@ After the audit: show both source passages and ask which limit controls. Leave t
 
 ## Separate a convention from a procedure
 
-Before, a fictional migration file contains:
+A fictional `report-retention.md` mixes a retention decision with the steps to produce a report.
 
 ```markdown
 ---
 trigger:
-  - Read before changing a migration that may have run in a shared environment.
-  - Read when correcting schema changes introduced by an applied migration.
-  - Read when preparing or verifying a migration deployment.
+  - Read when setting retention for monthly reports.
+  - Read when exporting a monthly report.
 ---
 
-# Migration immutability
+# Report retention
 
-Never edit a migration applied to a shared environment; add a new migration.
-Then select production, take a backup, run the deployment, and check its health.
+Keep each report for 30 days from the successful export time in UTC.
+
+Select the month, export the CSV, verify the row count and record the successful export time in UTC.
 ```
 
-The first agreement controls whether a file can change. The last sentence is an operational procedure with separate authorization and verification needs. A proposed after-version is:
+Someone changing the expiry calculation needs the start time and duration. The export operator also needs the steps for producing and checking the CSV. Propose keeping the following rule and assigning those steps to the export runbook.
 
 ```markdown
 ---
 trigger:
-  - Read before changing a migration that may have run in a shared environment.
-  - Read when correcting schema changes introduced by an applied migration.
+  - Read when setting or checking the expiry of a monthly report.
 ---
 
-# Migration immutability
+# Report retention
 
-Never edit a migration applied to a shared environment; add a new migration.
-If an applied column addition needs a wider type, preserve the original file and
-introduce a later widening migration. Rewriting the original would give a fresh
-environment a different history from the one already applied.
+Keep each monthly report for 30 days from the successful export time in UTC. A June report exported on 2 July at 10:00 UTC expires on 1 August at 10:00 UTC. Counting from the end of June would shorten its retention period.
 ```
 
-The proposal must separately identify the removed procedure and its intended owner. If relocation or deletion is not authorized, retain the original and flag the blocked part. Do not silently discard the deployment obligations or create a deployment skill from an audit request.
+Verify that the runbook covers month selection, export, row counts and timestamp recording. If a step lacks an owner or permission to move it, retain the original and report the unresolved step.
 
 ## Approval is about concrete effects
 

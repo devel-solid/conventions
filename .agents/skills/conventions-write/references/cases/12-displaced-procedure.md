@@ -1,72 +1,50 @@
 # Displaced procedure
 
-Naming a migration and deciding whether to edit an applied file need separate entries. The existing runbook owns backups, deployment and verification. Adding a file grants no authority to deploy. If a real project lacks an owner for displaced steps, flag them and obtain approval before relocating or removing them.
+Naming a report and deciding when it expires are independent decisions. The team's existing export runbook already covers the three operational steps below. Removing the duplicate leaves both agreements discoverable. If nobody owns the displaced procedure, identify the gap and obtain approval before moving or removing it.
 
-## Before `migration-history.md`
+## Before `monthly-reports.md`
 
-````markdown inadequate/migration-history.md
+```markdown inadequate/monthly-reports.md
 ---
 trigger:
-  - Read when naming a new SQL migration file.
-  - Read when deciding whether to edit a migration already applied to a shared environment.
-  - Read when applying migrations to a shared environment or checking the deployed schema.
+  - Read when naming monthly reports.
+  - Read when setting retention for monthly reports.
+  - Read when exporting a monthly report.
 ---
 
-# Migration history
+# Monthly reports
 
-Name SQL migration files with a UTC creation identifier in `YYYYMMDDHHmmss` form, followed by a hyphen, a lowercase hyphenated description, and `.sql`. For example, use `20260714093000-add-shelf-code.sql`.
+Name each report using its reporting month in `YYYY-MM.csv` format. Keep it for 30 days from the time the export succeeds.
 
-Do not change a migration after it has been applied to a shared environment. A later database change needs a new migration so environments share the same history.
+## Export a report
 
-## Apply the migration
-
-1. Select the shared environment for the deployment and take its database backup.
-2. Inspect the pending migrations:
-
-   ```sh
-   db-step plan --environment staging
-   ```
-
-3. Apply the inspected plan:
-
-   ```sh
-   db-step apply --environment staging
-   ```
-
-4. Check the application's health page and compare the resulting schema with the deployment's expected schema.
-
-Run these steps whenever a change adds a migration, so the file and the deployed database stay aligned.
-````
-
-## After `migration-identifiers.md`
-
-```markdown corrected/migration-identifiers.md
----
-trigger:
-  - Read when choosing or reviewing a new SQL migration filename.
----
-
-# Migration identifiers
-
-Name SQL migration files with a UTC creation identifier in `YYYYMMDDHHmmss` form, followed by a hyphen, a lowercase hyphenated description, and `.sql`.
-
-A migration created at 09:30:00 UTC on 14 July 2026 can be named `20260714093000-add-shelf-code.sql`. `add_shelf_code.sql` omits the identifier and uses another description convention. The agreed name does not depend on the creator's local timezone.
+1. Select the reporting month.
+2. Export the CSV and check the row count against the source.
+3. Record the successful export time in UTC.
 ```
 
-## After `migration-immutability.md`
+## After `report-filenames.md`
 
-```markdown corrected/migration-immutability.md
+```markdown corrected/report-filenames.md
 ---
 trigger:
-  - Read before editing a migration already applied to a shared environment.
-  - Read when correcting the database effect of a migration already applied to a shared environment.
+  - Read when choosing or reviewing a monthly report filename.
 ---
 
-# Migration immutability
+# Report filenames
 
-Once a migration has been applied to a shared environment, keep that file unchanged. Express a later database change in a new migration.
+Use the reporting month in `YYYY-MM.csv` format. A June report exported on 2 July 2026 is `2026-06.csv`. Using `2026-07.csv` would put it in the wrong reporting period.
+```
 
-Suppose `20260714093000-add-shelf-code.sql` has already added a column that now needs a wider type. Preserve that file and add a later widening migration. Editing the original would give a fresh database a different history from the environment that already applied it.
+## After `report-retention.md`
 
-This agreement decides whether a file can change. It does not authorize executing a deployment.
+```markdown corrected/report-retention.md
+---
+trigger:
+  - Read when setting or checking the expiry of a monthly report.
+---
+
+# Report retention
+
+Keep each monthly report for 30 days from the successful export time in UTC. A June report exported on 2 July at 10:00 UTC expires on 1 August at 10:00 UTC. Counting from the end of June would shorten its retention period.
 ```

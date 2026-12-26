@@ -1,5 +1,5 @@
 name: Set up Conventions tools
-description: Verify pinned Node and pnpm versions and install workspace dependencies
+description: Verify pinned Node and pnpm versions and install project dependencies
 runs:
   using: composite
   steps:
@@ -16,11 +16,6 @@ runs:
         sh "$RUNNER_TEMP/install-pnpm.sh"
         echo "PNPM_HOME=$HOME/.local/share/pnpm" >> "$GITHUB_ENV"
         echo "$HOME/.local/share/pnpm/bin" >> "$GITHUB_PATH"
-    - name: Verify pinned tools
+    - name: Install project dependencies
       shell: bash
-      env:
-        PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: 'false'
-      run: pnpm --filter @devel-solid/conventions-tooling --fail-if-no-match run dev:verify-tools
-    - name: Install workspace dependencies
-      shell: bash
-      run: pnpm ci --prod=false --ignore-scripts
+      run: ./install --ci

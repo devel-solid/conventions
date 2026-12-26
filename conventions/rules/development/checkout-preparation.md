@@ -1,6 +1,6 @@
 ---
 trigger:
-  - Read before preparing a fresh checkout or reinstalling workspace dependencies.
+  - Read before preparing a fresh checkout or reinstalling development dependencies.
   - Read when changing the frozen install, pinned tool checks or native Git hook setup.
   - Read when deciding which operations can run with absent or stale dependencies.
 reviewedHash: '2ab52d3aa799de4dc121a430e120d831e27ed2a8c7aee43be9798a3394548584'
@@ -8,18 +8,10 @@ reviewedHash: '2ab52d3aa799de4dc121a430e120d831e27ed2a8c7aee43be9798a3394548584'
 
 # Checkout preparation
 
-Use Git, the exact Node.js version from `.nvmrc` and the exact pnpm version from `engines.pnpm` in the private root manifest. Reject even a Node.js patch mismatch before installing dependencies or changing hooks, including versions supported by the published CLI.
+Run `./install` from the repository root to prepare a local checkout. This executable Node.js file must work before dependency installation. Check Git, the exact Node.js version from `.nvmrc` and the exact pnpm version from the root `engines.pnpm` before changing dependencies or hooks. Reject even a Node.js patch mismatch within the supported client range.
 
-From the repository root, run the dependency-free setup task.
+Check for hook conflicts before installing. Preserve custom hook paths and existing hooks that activation would displace. Install development dependencies with `pnpm ci --prod=false`, enable the native pre-push hook, verify its executable bit and effective Git path, then run `pnpm tools repository check`. Stop on failure and report completed effects and pending work. Delivery preflight reports inactive hooks. Only explicit setup or authorized local repair can change the configuration.
 
-```sh
-pnpm --config.verify-deps-before-run=false --filter @devel-solid/conventions-tooling --fail-if-no-match run dev:setup
-```
+Each CI job uses the shared setup action to provision pinned tools and run `./install --ci`. This mode checks the prerequisites and runs `pnpm ci --prod=false --ignore-scripts`. Leave hook configuration untouched and let the job choose the subsequent checks.
 
-Setup checks prerequisites, installs development dependencies from the frozen lockfile, enables the native pre-push hook and runs `pnpm check`. Verify the executable hook and its effective Git path. Preserve custom hook paths and existing hooks that activation would displace. Delivery preflight reports inactive hooks. Only explicit setup or authorized local repair can change the configuration.
-
-Keep installation explicit. Limit dependency verification overrides to checkout setup, pinned tool verification and push classification. Restore normal verification before running the shared checks.
-
-Each CI job uses the shared setup action to verify the pinned tools through the filtered `dev:verify-tools` script and then run `pnpm ci --prod=false --ignore-scripts`. Scope the verification override to the tool check alone. Run `pnpm exec tooling ci <operation>` only after this frozen install. Even version validation and publication planning need the installed executable.
-
-For example, deleting a remote branch needs no installed tests. A push that also updates a branch requires the full check. Stale dependencies block that push until explicit setup restores them. Installing during a push would change the checkout under review.
+Keep dependency installation explicit. The hook validates every update from stdin and rejects malformed input. Empty input or valid deletions alone need no installed tools beyond Node.js and Git. For example, a push that deletes one branch and updates another requires the full check once. Stale dependencies block it until explicit setup restores them. Never install dependencies during a push.

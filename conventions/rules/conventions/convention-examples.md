@@ -13,7 +13,7 @@ Use examples wherever readers could plausibly misapply an agreement, especially 
 
 Base rules and exceptions on established project agreements. Choose a hypothetical situation that exposes the specific ambiguity. Replace incident details and project identifiers with enough generic facts to decide the case. Preserve the policy and any literals that define it, such as option spellings.
 
-- Suppose internal consumers must adopt the current contract and preserve stored data. When a producer changes a value's representation, update consumers and migrate existing values without loss. A fallback would keep the retired contract alive. The original endpoint and field names add nothing to that decision.
+- Suppose a team accepts files over 5 MiB only for generated reports with a verified signature. Compare two 8 MiB reports with the same name. Accept the one whose signature verifies and reject the copy modified after signing. The filename cannot establish which bytes the service signed.
 - “Keep fixtures independent” leaves shallow copies ambiguous. Create two parcels with empty checkpoint arrays. Append a checkpoint to one and verify the other stays empty. Copying only the outer object shares the array, a defect that cleanup after the test cannot fix.
 - “Use safe archive paths” leaves containment unclear. Under `/bundle`, `images/../index.txt` resolves inside the root. A prefix check would also accept `../bundle-old/index.txt` because `/bundle-old/index.txt` starts with `/bundle` even though it escapes the root.
 
