@@ -46,6 +46,8 @@ globalThis.fetch = async (url, options) => {
   const status = data.errors?.shift() ?? 200;
   if (typeof status === 'string')
     throw new Error('Transport error', { cause: { code: status } });
-  return Response.json(data.registry, { status });
+  return Response.json(data.registryReads?.shift() ?? data.registry, {
+    status,
+  });
 };
 syncBuiltinESMExports();

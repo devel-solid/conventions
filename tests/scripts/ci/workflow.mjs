@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixture } from '../fixture.mjs';
-import { integrityOf } from '../../../scripts/utils/ci.mjs';
+import { integrityOf } from '../../../scripts/utils/release.mjs';
 
 export const version = '1.0.2',
   prior = '1.0.1',

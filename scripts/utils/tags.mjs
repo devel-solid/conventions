@@ -1,4 +1,10 @@
 import assert from 'node:assert/strict';
+import { components, validateIntegrity } from './release.mjs';
+
+export function releaseTag(version) {
+  components(version);
+  return 'conventions-v' + version;
+}
 
 export function remoteTags(git, base) {
   const refs = git([
@@ -24,28 +30,80 @@ export function remoteTags(git, base) {
   return tags;
 }
 
-export function verifyAnnotation(base, main, oid, integrity, tag) {
-  assert.ok(
-    tag.sha === oid &&
-      tag.tag === 'conventions-v' + main &&
-      tag.object?.type === 'commit' &&
-      tag.object.sha === base,
-    `Expected annotated release tag for ${main} at ${base}`,
-  );
-  assert.deepEqual(
-    tag.message.split('\n').filter((line) => line.startsWith('Integrity:')),
-    ['Integrity: ' + integrity],
-    'Tag and npm integrity differ',
-  );
-  return { commit: base, tag: tag.tag, integrity };
+export function annotationMessage({ version, integrity, evidence }) {
+  components(version);
+  validateIntegrity(integrity);
+  const record = JSON.stringify(validateReleaseEvidence(evidence));
+  return `Conventions ${version}\n\nIntegrity: ${integrity}\nRelease: ${record}`;
 }
 
-export function releaseEvidence(message) {
-  const lines = message
-    .split('\n')
-    .filter((line) => line.startsWith('Release:'));
-  assert.equal(lines.length, 1, 'Expected one Release record on the tag');
-  return validateReleaseEvidence(JSON.parse(lines[0].slice('Release:'.length)));
+function parseAnnotation(message, requireEvidence = true) {
+  const lines = message.split('\n');
+  const releases = lines.filter((line) => line.startsWith('Release:'));
+  // Historical base tags may predate the PR evidence record.
+  let evidence;
+  if (requireEvidence || releases.length) {
+    assert.equal(releases.length, 1, 'Expected one Release record on the tag');
+    evidence = validateReleaseEvidence(
+      JSON.parse(releases[0].slice('Release:'.length)),
+    );
+  }
+  const hashes = lines.filter((line) => line.startsWith('Integrity:'));
+  assert.equal(hashes.length, 1, 'Expected one integrity record on the tag');
+  assert.ok(hashes[0].startsWith('Integrity: '), 'Invalid tag integrity');
+  const integrity = hashes[0].slice('Integrity: '.length);
+  validateIntegrity(integrity);
+  return { integrity, evidence };
+}
+
+export function readReleaseTag(github, commit, version, { baseOid } = {}) {
+  const tag = releaseTag(version);
+  let oid = baseOid;
+  if (oid === undefined) {
+    const { object } = github('git/ref/tags/' + tag);
+    assert.equal(object.type, 'tag', 'Expected annotated tag');
+    oid = object.sha;
+  }
+  assert.match(oid, /^[0-9a-f]{40}$/u, 'Invalid annotated tag object');
+  const annotation = github('git/tags/' + oid);
+  assert.ok(
+    annotation.sha === oid &&
+      annotation.tag === tag &&
+      annotation.object?.type === 'commit' &&
+      annotation.object.sha === commit,
+    `Expected annotated release tag for ${version} at ${commit}`,
+  );
+  return { tag, ...parseAnnotation(annotation.message, baseOid === undefined) };
+}
+
+export function checkTag({ version, commit, integrity, evidence }, git) {
+  const tag = releaseTag(version);
+  assert.match(commit, /^[a-f0-9]{40}$/u);
+  validateIntegrity(integrity);
+  const tags = remoteTags(git);
+  const oid = tags.get(version);
+  if (oid) {
+    // Read the advertised object, independent of local ref names.
+    const raw = git(['cat-file', 'tag', oid]);
+    const separator = raw.indexOf('\n\n');
+    assert.ok(
+      separator !== -1 &&
+        raw.startsWith(`object ${commit}\ntype commit\ntag ${tag}\n`),
+      'Release tag must identify this exact commit and version',
+    );
+    const annotation = parseAnnotation(raw.slice(separator + 2));
+    assert.equal(
+      annotation.integrity,
+      integrity,
+      'Release tag integrity differs',
+    );
+    assert.deepEqual(
+      annotation.evidence,
+      evidence,
+      'Release tag differs from the validated PR artifact',
+    );
+  }
+  return { exists: Boolean(oid), versions: [...tags.keys()] };
 }
 
 export function validateReleaseEvidence(data) {

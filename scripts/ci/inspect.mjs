@@ -4,7 +4,8 @@ import { run, reportFailure } from '../utils/run.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync, renameSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { workflow, artifactName, integrityOf } from '../utils/ci.mjs';
+import { workflow } from '../utils/ci.mjs';
+import { artifactName, integrityOf } from '../utils/release.mjs';
 
 readArgs();
 const { env, event, candidate: source, git, output, summary } = workflow();

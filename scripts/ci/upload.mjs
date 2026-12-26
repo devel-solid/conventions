@@ -2,7 +2,8 @@ import { readArgs } from '../utils/arguments.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { workflow, integrityOf } from '../utils/ci.mjs';
+import { workflow } from '../utils/ci.mjs';
+import { integrityOf } from '../utils/release.mjs';
 
 readArgs();
 const { env, candidate, output } = workflow();

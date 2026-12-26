@@ -1,17 +1,13 @@
 import assert from 'node:assert/strict';
-import { checkVersion, PACKAGE_NAME } from './release.mjs';
-import { verifyAnnotation, releaseEvidence } from './tags.mjs';
+import { checkVersion } from './release.mjs';
+import { publishedIntegrity } from './registry.mjs';
+import { readReleaseTag } from './tags.mjs';
 import { access, discover, assertPullRequest } from './preflight.mjs';
-import { requirePublication } from './publication.mjs';
 import {
-  DOWNLOAD_STEP,
-  PLAN_JOB,
-  PREPARE_STEP,
-  PUBLISH_JOB,
-  REJECTION_STEP,
-  UPLOAD_STEP,
-  VERIFY_STEP,
-} from './workflow-labels.mjs';
+  requirePublication,
+  requirePublicationResult,
+} from './publication.mjs';
+import { PUBLISH_JOB } from './workflow-labels.mjs';
 
 function discoverPush(io, merge) {
   const { runFields } = io;
@@ -109,29 +105,13 @@ async function followPush(io, merge) {
   throw new Error(context + ' still pending. Resume observation.');
 }
 
-function requireConclusion(items, name, conclusion = 'success') {
-  const matches = items.filter((j) => j.name === name);
-  assert.ok(
-    matches.length === 1 && matches[0].conclusion === conclusion,
-    'Expected ' + name + ' ' + conclusion,
+function verifyRelease(io, pr, base, merge, version) {
+  const { tag, integrity, evidence } = readReleaseTag(
+    io.github,
+    merge,
+    version,
   );
-  return matches[0];
-}
-
-function verifyRelease(io, publish, pr, base, merge, version) {
-  for (const step of [DOWNLOAD_STEP, PREPARE_STEP, UPLOAD_STEP])
-    requireConclusion(publish.steps, step);
-  requireConclusion(publish.steps, REJECTION_STEP, 'skipped');
-
-  const tag = 'conventions-v' + version;
-  const { object } = io.github('git/ref/tags/' + tag);
-  assert.ok(
-    object.type === 'tag' && io.sha.test(object.sha),
-    'Expected annotated tag',
-  );
-  const annotation = io.github('git/tags/' + object.sha);
-  const { runId, attempt, artifactId, digest, tree, ...source } =
-    releaseEvidence(annotation.message);
+  const { runId, attempt, artifactId, digest, tree, ...source } = evidence;
   assert.deepEqual(
     source,
     { pr: pr.number, base, head: pr.headRefOid },
@@ -157,24 +137,11 @@ function verifyRelease(io, publish, pr, base, merge, version) {
     'Mismatched PR validation attempt',
   );
 
-  const metadata = JSON.parse(
-    io.pnpm([
-      'view',
-      PACKAGE_NAME + '@' + version,
-      '--json',
-      '--registry',
-      'https://registry.npmjs.org/',
-    ]),
-  );
-  assert.equal(metadata.name, PACKAGE_NAME);
-  assert.equal(metadata.version, version);
-  const integrity = metadata.dist?.integrity;
-  assert.match(
+  assert.equal(
+    publishedIntegrity(io.pnpm, version),
     integrity,
-    /^sha512-[A-Za-z0-9+/]{86}==$/u,
-    'Missing npm integrity',
+    'Tag and npm integrity differ',
   );
-  verifyAnnotation(merge, version, object.sha, integrity, annotation);
   return {
     validation: { run: runId, attempt, url: validation.html_url, tree },
     artifactId,
@@ -208,10 +175,8 @@ export async function outcome(io, request) {
   );
   checkVersion({ base, head: merge, target }, io.git);
   const run = await followPush(io, merge);
-  requireConclusion(run.jobs, PLAN_JOB);
-  const publish = requireConclusion(run.jobs, PUBLISH_JOB, run.conclusion);
-  requireConclusion(publish.steps, VERIFY_STEP, run.conclusion);
-  const release = verifyRelease(io, publish, pr, base, merge, target);
+  requirePublicationResult(run.jobs, run.conclusion);
+  const release = verifyRelease(io, pr, base, merge, target);
   if (run.recovery) {
     assert.equal(run.recovery.artifactId, release.artifactId);
     assert.equal(run.recovery.integrity, release.integrity);
@@ -229,6 +194,6 @@ export async function outcome(io, request) {
     attempt: run.attempt,
     url: run.url,
     workflowConclusion: run.conclusion,
-    npm: run.recovery ? 'reverified' : publish.conclusion,
+    npm: run.recovery ? 'reverified' : run.conclusion,
   };
 }

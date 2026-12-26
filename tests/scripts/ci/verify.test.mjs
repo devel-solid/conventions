@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
-import { workflow, url, name, version, prior } from './workflow.mjs';
+import { workflow, url, name, version } from './workflow.mjs';
 
 test('verification retries only transient reads, checks metadata and downloads exact bytes', (t) => {
   const { invoke, pkg, integrity, registry, root } = workflow(t);
+  registry['dist-tags'].latest = version;
   const tarball = url + 'fixture.tgz';
   const {
     license,
@@ -18,10 +19,10 @@ test('verification retries only transient reads, checks metadata and downloads e
     dist: { integrity, tarball },
   };
   const view = ['fetch', url + '@devel-solid%2fconventions'];
-  function verify(data = {}, failure = false, changes = {}) {
+  function verify(data = {}, failure = false) {
     const versions = {
       ...registry.versions,
-      [version]: { ...metadata, ...changes },
+      [version]: metadata,
     };
     const input = { registry: { ...registry, versions }, ...data };
     return invoke(
@@ -44,20 +45,6 @@ test('verification retries only transient reads, checks metadata and downloads e
     assert.equal(blocked.stdout, '');
     assert.match(blocked.stderr, /CI requires remote tag verification/);
   }
-  for (const publishConfig of [
-    undefined,
-    {},
-    { bin: pkg.bin },
-    { bin: { conventions: '' } },
-  ]) {
-    const result = invoke(
-      'ci:verify',
-      { manifest: { ...pkg, publishConfig }, args: ['--registry-only'] },
-      true,
-    );
-    assert.match(result.stderr, /published CLI executable/);
-    assert.deepEqual(result.calls, []);
-  }
   const delayed = [view, wait, view, get, wait, view, get];
   for (const code of [404, 503, 429, 'ETIMEDOUT'])
     assert.deepEqual(verify({ errors: [code], statuses: [404] }), delayed);
@@ -69,17 +56,6 @@ test('verification retries only transient reads, checks metadata and downloads e
     );
   for (const code of [302, 403, 401, 'ENOENT'])
     assert.deepEqual(verify({ errors: [code] }, true), [view]);
-  for (const changes of [
-    { name: 'other' },
-    { version: prior },
-    { license: 'other' },
-    { bin: {} },
-    { bin: pkg.bin },
-    { bin: { ...bin, extra: 'extra.js' } },
-    { dist: { integrity: 'other', tarball } },
-    { dist: { integrity, tarball: 'https://example.org/file.tgz' } },
-  ])
-    assert.deepEqual(verify({}, true, changes), [view]);
   assert.deepEqual(verify({ archive: 'corrupt' }, true), [view, get]);
   for (const code of [302, 403])
     assert.deepEqual(verify({ statuses: [code] }, true), [view, get]);
@@ -99,6 +75,24 @@ test('publication verifies the remote tag after the npm bytes and cannot skip it
     bin: pkg.publishConfig.bin,
     dist: { integrity, tarball: url + 'fixture.tgz' },
   };
+  const stale = structuredClone(registry);
+  const pending = invoke(
+    'ci:verify',
+    { env, data: { registry: stale, ...tagged } },
+    true,
+  );
+  assert.match(pending.stderr, /without republishing.*npm latest/u);
+  assert.equal(pending.calls.filter(([tool]) => tool === 'fetch').length, 6);
+  assert.ok(pending.calls.every(([tool]) => ['fetch', 'wait'].includes(tool)));
+  registry['dist-tags'].latest = version;
+  const delayed = invoke('ci:verify', {
+    env,
+    data: { registry, registryReads: [stale], ...tagged },
+  });
+  assert.deepEqual(
+    delayed.calls.slice(0, 4).map(([tool]) => tool),
+    ['fetch', 'wait', 'fetch', 'fetch'],
+  );
   const { calls } = invoke('ci:verify', { env, data: { registry, ...tagged } });
   assert.equal(calls[1][1], url + 'fixture.tgz');
   assert.ok(

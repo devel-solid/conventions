@@ -66,7 +66,8 @@ test('preview checks a prepared target without writes, hook activation or write 
 });
 
 test('reject shallow or moved main, incomplete publication and inconsistent tags', (t) => {
-  const { state, data, tag, run, job, workflow, jobs } = createVersionState();
+  const { state, data, tag, run, plan, job, workflow, jobs } =
+    createVersionState();
   const { invoke } = publisher(t);
   const reject = (patch, error) =>
     invoke('release:versions', [base], { ...state, ...patch }, error).calls;
@@ -124,7 +125,10 @@ test('reject shallow or moved main, incomplete publication and inconsistent tags
     { conclusion: 'skipped' },
     { conclusion: 'failure' },
   ])
-    rejectPublication(jobs, { total_count: 1, jobs: [{ ...job, ...patch }] });
+    rejectPublication(jobs, {
+      total_count: 2,
+      jobs: [plan, { ...job, ...patch }],
+    });
 });
 
 test('check committed version and current HEAD before push', (t) => {

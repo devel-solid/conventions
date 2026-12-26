@@ -1,5 +1,5 @@
 import { globSync, readFileSync } from 'node:fs';
-import { verifyAnnotation } from './tags.mjs';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 
 export const PACKAGE_NAME = '@devel-solid/conventions';
@@ -30,23 +30,27 @@ export function increases(before, after) {
   return delta > 0;
 }
 
-export async function registryRead(url) {
-  assert.equal(
-    new URL(url).origin,
-    'https://registry.npmjs.org',
-    'Unexpected registry',
+export function integrityOf(bytes) {
+  return 'sha512-' + createHash('sha512').update(bytes).digest('base64');
+}
+
+export function validateIntegrity(integrity) {
+  assert.match(
+    integrity,
+    /^sha512-[A-Za-z0-9+/]{86}==$/u,
+    'Invalid release integrity',
   );
-  const response = await fetch(url, {
-    redirect: 'error',
-    cache: 'no-store',
-    signal: AbortSignal.timeout(20000),
-  });
-  if (response.ok) return response;
-  await response.body?.cancel();
-  const { status } = response;
-  throw Object.assign(new Error(`Registry request failed (${status})`), {
-    retryable: [404, 429].includes(status) || status >= 500,
-  });
+}
+
+export function artifactName({ attempt, version, base, tree, integrity }) {
+  components(version);
+  assert.ok(Number.isSafeInteger(attempt) && attempt > 0);
+  for (const sha of [base, tree]) assert.match(sha, /^[a-f0-9]{40}$/u);
+  validateIntegrity(integrity);
+  const digest = Buffer.from(integrity.slice(7), 'base64').toString(
+    'base64url',
+  );
+  return `conventions-${attempt}-${version}-${base}-${tree}-${digest}.tgz`;
 }
 
 export function requireUnused(version, registry, tagged) {
@@ -132,25 +136,4 @@ export function checkVersion({ base, head, target }, git, worktree) {
   assert.ok(increases(before, after), 'Release must advance main');
   assert.equal(after, target, `Expected release ${target}, found ${after}`);
   return { base, head, before, after };
-}
-
-export function verifyBase(base, main, oid, latest, integrity, github) {
-  assert.equal(
-    main,
-    latest,
-    'Main and npm latest differ. Reconcile the pending release first.',
-  );
-  assert.match(
-    integrity,
-    /^sha512-[A-Za-z0-9+/]{86}==$/u,
-    'Missing npm integrity',
-  );
-  assert.match(oid, sha, 'Missing remote release tag. Reconcile delivery.');
-  return verifyAnnotation(
-    base,
-    main,
-    oid,
-    integrity,
-    github('git/tags/' + oid),
-  );
 }

@@ -9,7 +9,7 @@ import {
   openRequest,
   prArtifact,
 } from '../utils/preflight.mjs';
-import { checkVersion, PACKAGE_NAME } from '../utils/release.mjs';
+import { checkVersion } from '../utils/release.mjs';
 import { releaseState, requireAvailable } from '../utils/publication.mjs';
 
 async function checkMerge(io, request) {
@@ -38,7 +38,7 @@ async function checkMerge(io, request) {
     );
   }
 
-  const state = await releaseState(io, base, PACKAGE_NAME);
+  const state = await releaseState(io, base);
   requireAvailable(state.main, state.data, state.tags, target);
   deliveryAccess(io);
   const { branch, main } = revisions(io);

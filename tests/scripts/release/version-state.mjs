@@ -1,3 +1,4 @@
+import { publicationJobs } from '../publication.mjs';
 import {
   repo,
   base,
@@ -31,14 +32,11 @@ export function createVersionState(version = '1.9.9') {
     object: { type: 'commit', sha: base },
     message: 'Integrity: ' + integrity + '\n',
   };
-  const job = {
-    name: 'Publish to npm',
+  const { plan, job } = publicationJobs(base);
+  const run = {
     head_sha: base,
     status: 'completed',
     conclusion: 'success',
-  };
-  const run = {
-    ...job,
     id: 41,
     run_attempt: 2,
     path: '.github/workflows/publish.yml',
@@ -54,7 +52,7 @@ export function createVersionState(version = '1.9.9') {
     ].join('\n'),
     ['git show ' + base + ':packages/cli/package.json']: { name, version },
     [workflow]: { total_count: 1, workflow_runs: [run] },
-    [jobs]: { total_count: 1, jobs: [job] },
+    [jobs]: { total_count: 2, jobs: [plan, job] },
     [api + 'git/tags/' + oid]: tag,
     'pnpm view': data,
     'git merge-base': base,
@@ -64,5 +62,5 @@ export function createVersionState(version = '1.9.9') {
     'git ls-files': 'new file \0',
   };
 
-  return { state, data, tag, run, job, workflow, jobs };
+  return { state, data, tag, run, plan, job, workflow, jobs };
 }

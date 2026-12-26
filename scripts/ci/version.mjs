@@ -1,13 +1,10 @@
 import { readArgs } from '../utils/arguments.mjs';
-import { requirePublication } from '../utils/publication.mjs';
+import { requirePublication, verifyBase } from '../utils/publication.mjs';
 import assert from 'node:assert/strict';
-import { workflow, registryState } from '../utils/ci.mjs';
-import {
-  increases,
-  requireUnused,
-  versionAt,
-  verifyBase,
-} from '../utils/release.mjs';
+import { workflow } from '../utils/ci.mjs';
+import { registryState } from '../utils/registry.mjs';
+import { releaseTag } from '../utils/tags.mjs';
+import { increases, requireUnused, versionAt } from '../utils/release.mjs';
 
 readArgs();
 const { env, event, candidate, git, github, output } = workflow();
@@ -28,7 +25,7 @@ assert.ok(increases(main, version), 'Release must advance main');
 const recovery = await requirePublication(base, github, git);
 if (recovery) console.log('Reverified published base', recovery);
 const registry = await registryState();
-const oid = git(['rev-parse', 'refs/tags/conventions-v' + main]);
+const oid = git(['rev-parse', 'refs/tags/' + releaseTag(main)]);
 verifyBase(
   base,
   main,
@@ -37,6 +34,6 @@ verifyBase(
   registry.versions?.[main]?.dist?.integrity,
   github,
 );
-const tag = git(['tag', '--list', 'conventions-v' + version]);
+const tag = git(['tag', '--list', releaseTag(version)]);
 requireUnused(version, registry, Boolean(tag));
 output('RELEASE_VERSION', version, env.GITHUB_ENV);

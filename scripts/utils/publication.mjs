@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mergedArtifact } from './preflight.mjs';
+import { verifyRecordedArtifact } from './preflight.mjs';
 import {
   packageAt,
   increases,
   requireUnused,
-  verifyBase,
+  validateIntegrity,
   versionAt,
 } from './release.mjs';
-import { verifyRegistryPackage } from './ci.mjs';
-import { releaseEvidence, remoteTags, verifyAnnotation } from './tags.mjs';
+import { registrySummary, verifyRegistryPackage } from './registry.mjs';
+import { readReleaseTag, remoteTags } from './tags.mjs';
 import {
   DOWNLOAD_STEP,
   PLAN_JOB,
@@ -20,8 +20,72 @@ import {
   VERIFY_STEP,
 } from './workflow-labels.mjs';
 
+// REST jobs carry their own SHA. The CLI binds the entire job list to the
+// verified run and attempt instead. Both must describe the same workflow.
+export function publicationEvidence(jobs, commit) {
+  if (
+    !Array.isArray(jobs) ||
+    jobs.length !== 2 ||
+    !jobs.every(
+      (job) =>
+        job?.status === 'completed' &&
+        (commit === undefined || job.head_sha === commit),
+    )
+  )
+    return;
+  const plan = jobs.find((job) => job.name === PLAN_JOB);
+  const publish = jobs.find((job) => job.name === PUBLISH_JOB);
+  if (plan?.conclusion !== 'success' || !Array.isArray(publish?.steps)) return;
+
+  const names = [
+    DOWNLOAD_STEP,
+    PREPARE_STEP,
+    UPLOAD_STEP,
+    REJECTION_STEP,
+    VERIFY_STEP,
+  ];
+  const steps = publish.steps.filter((step) => names.includes(step?.name));
+  if (
+    steps.length !== names.length ||
+    !steps.every(
+      (step, index) =>
+        step.name === names[index] &&
+        step.status === 'completed' &&
+        ['success', 'failure', 'skipped', 'cancelled'].includes(
+          step.conclusion,
+        ),
+    )
+  )
+    return;
+  const [download, prepare, upload, rejection, verify] = steps;
+  return { publish, download, prepare, upload, rejection, verify };
+}
+
+export function requirePublicationResult(jobs, conclusion, commit) {
+  const evidence = publicationEvidence(jobs, commit);
+  assert.ok(
+    evidence,
+    'Incomplete or ambiguous publication evidence. Resume delivery first.',
+  );
+  const { publish, rejection, verify } = evidence;
+  assert.ok(
+    ['success', 'failure'].includes(conclusion) &&
+      publish.conclusion === conclusion &&
+      verify.conclusion === conclusion &&
+      rejection.conclusion === 'skipped' &&
+      publish.steps.every(
+        (step) =>
+          step.status === 'completed' &&
+          (step === verify ||
+            step === rejection ||
+            step.conclusion === 'success'),
+      ),
+    'Unexpected publication result. Resume delivery first.',
+  );
+}
+
 // The tag exists before upload. Check the exact push attempt before reading npm.
-export async function requirePublication(base, github, git) {
+export async function requirePublication(base, github, git, request) {
   assert.match(base, /^[0-9a-f]{40}$/u);
   const runs = github(
     `actions/workflows/publish.yml/runs?branch=main&event=push&head_sha=${base}`,
@@ -45,73 +109,30 @@ export async function requirePublication(base, github, git) {
   const { jobs, total_count } = github(
     `actions/runs/${run.id}/attempts/${run.run_attempt}/jobs`,
   );
-  const publish = jobs.filter((job) => job.name === PUBLISH_JOB);
-  assert.ok(
-    jobs.length === total_count &&
-      publish.length === 1 &&
-      publish[0].head_sha === base &&
-      publish[0].status === 'completed' &&
-      publish[0].conclusion === run.conclusion,
-    `Inconsistent npm publication for main at ${base}. Resume delivery first.`,
+  assert.equal(
+    jobs.length,
+    total_count,
+    'Incomplete job history. Resume delivery first.',
   );
+  requirePublicationResult(jobs, run.conclusion, base);
   if (run.conclusion === 'success') return;
 
-  // Only the final read-only verification may be repeated. Never infer
-  // acceptance from an upload step, a tag or registry metadata alone.
-  const plan = jobs.filter((job) => job.name === PLAN_JOB);
-  assert.ok(
-    jobs.length === 2 &&
-      plan.length === 1 &&
-      plan[0].head_sha === base &&
-      plan[0].status === 'completed' &&
-      plan[0].conclusion === 'success',
-    'Incomplete release plan. Resume delivery first.',
-  );
-  const { steps } = publish[0];
-  const required = [
-    [DOWNLOAD_STEP, 'success'],
-    [PREPARE_STEP, 'success'],
-    [UPLOAD_STEP, 'success'],
-    [REJECTION_STEP, 'skipped'],
-    [VERIFY_STEP, 'failure'],
-  ];
-  assert.deepEqual(
-    steps
-      .filter((step) => required.some(([name]) => name === step.name))
-      .map((step) => [step.name, step.conclusion]),
-    required,
-    'Unexpected publication steps. Resume delivery first.',
-  );
-  assert.ok(
-    steps.every(
-      (step) =>
-        step.status === 'completed' &&
-        (step.name === VERIFY_STEP ||
-          step.name === REJECTION_STEP ||
-          step.conclusion === 'success'),
-    ),
-    'Only the final verification may fail. Resume delivery first.',
-  );
-
+  // Only the final read-only verification may be repeated.
   const pkg = packageAt(base, git);
   const { version } = pkg;
-  const { integrity, ...evidence } = mergedArtifact(github, git, {
-    repository: 'devel-solid/conventions',
-    version,
-    commit: base,
-    base: git(['rev-parse', base + '^1']),
-  });
-  const { object } = github('git/ref/tags/conventions-v' + version);
-  assert.equal(object.type, 'tag');
-  assert.match(object.sha, /^[0-9a-f]{40}$/u);
-  const tag = github('git/tags/' + object.sha);
-  verifyAnnotation(base, version, object.sha, integrity, tag);
-  assert.deepEqual(
-    releaseEvidence(tag.message),
-    evidence,
-    'Tag differs from approved artifact',
+  const { integrity, evidence } = readReleaseTag(github, base, version);
+  verifyRecordedArtifact(
+    github,
+    git,
+    {
+      repository: 'devel-solid/conventions',
+      version,
+      commit: base,
+      base: git(['rev-parse', base + '^1']),
+    },
+    { ...evidence, integrity },
   );
-  const bytes = await verifyRegistryPackage(pkg, integrity);
+  const bytes = await verifyRegistryPackage(pkg, integrity, request);
   assert.equal(
     'sha256:' + createHash('sha256').update(bytes).digest('hex'),
     evidence.digest,
@@ -125,7 +146,24 @@ export async function requirePublication(base, github, git) {
   };
 }
 
-export async function releaseState(io, base, name) {
+export function verifyBase(base, main, oid, latest, integrity, github) {
+  assert.equal(
+    main,
+    latest,
+    'Main and npm latest differ. Reconcile the pending release first.',
+  );
+  validateIntegrity(integrity);
+  assert.match(
+    oid,
+    /^[0-9a-f]{40}$/u,
+    'Missing remote release tag. Reconcile delivery.',
+  );
+  const annotation = readReleaseTag(github, base, main, { baseOid: oid });
+  assert.equal(annotation.integrity, integrity, 'Tag and npm integrity differ');
+  return { commit: base, tag: annotation.tag, integrity };
+}
+
+export async function releaseState(io, base) {
   const { git, github } = io;
   assert.equal(
     git(['rev-parse', '--is-shallow-repository']),
@@ -136,29 +174,7 @@ export async function releaseState(io, base, name) {
   const tags = remoteTags(git, base);
   const main = versionAt(base, git);
   const recovery = await requirePublication(base, github, git);
-  const data = JSON.parse(
-    io.pnpm([
-      'view',
-      name,
-      'name',
-      'version',
-      'versions',
-      'dist-tags',
-      'dist.integrity',
-      '--json',
-      '--registry',
-      'https://registry.npmjs.org/',
-    ]),
-  );
-  const latest = data['dist-tags']?.latest;
-  const integrity = data['dist.integrity'] ?? data.dist?.integrity;
-  assert.ok(
-    data.name === name &&
-      data.version === latest &&
-      Array.isArray(data.versions) &&
-      data.versions.includes(latest),
-    'Incomplete npm release metadata',
-  );
+  const { data, latest, integrity } = registrySummary(io.pnpm);
   const release = verifyBase(
     base,
     main,

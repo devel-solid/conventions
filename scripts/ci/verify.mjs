@@ -1,9 +1,14 @@
 import { readArgs, usage } from '../utils/arguments.mjs';
 import assert from 'node:assert/strict';
 import { setTimeout } from 'node:timers/promises';
-import { verifyRegistryPackage, workflow, checkTag } from '../utils/ci.mjs';
-import { validateReleaseEvidence } from '../utils/tags.mjs';
-import { livePackage } from '../utils/release.mjs';
+import { workflow } from '../utils/ci.mjs';
+import { NPM_REGISTRY, verifyRegistryPackage } from '../utils/registry.mjs';
+import {
+  checkTag,
+  releaseTag,
+  validateReleaseEvidence,
+} from '../utils/tags.mjs';
+import { livePackage, validateIntegrity } from '../utils/release.mjs';
 
 const { values } = readArgs(0, { 'registry-only': { type: 'boolean' } });
 const registryOnly = values['registry-only'];
@@ -17,8 +22,8 @@ const {
   RELEASE_VERSION,
 } = process.env;
 assert.equal(pkg.version, RELEASE_VERSION);
-assert.equal(registry, 'https://registry.npmjs.org/');
-assert.match(integrity, /^sha512-[A-Za-z0-9+/]{86}==$/u);
+assert.equal(registry, NPM_REGISTRY);
+validateIntegrity(integrity);
 let evidence;
 if (!registryOnly) {
   assert.ok(RELEASE_EVIDENCE, 'Missing release evidence');
@@ -57,5 +62,5 @@ else {
     checkTag(candidate, git).exists,
     'Missing remote tag after verification',
   );
-  summary(`Verified conventions-v${candidate.version} at ${candidate.commit}.`);
+  summary(`Verified ${releaseTag(candidate.version)} at ${candidate.commit}.`);
 }

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  artifactName,
+  integrityOf,
   checkVersion,
   livePackage,
   versionAt,
@@ -204,4 +206,26 @@ test('unknown revisions and invalid manifests cannot authorize publication', () 
       ),
     new RegExp('Expected .* at ' + base),
   );
+});
+
+test('artifact names bind version, attempt, base, tree and integrity', () => {
+  const version = '1.0.2',
+    tree = 'c'.repeat(40),
+    integrity = integrityOf('inspected');
+  const candidate = { version, attempt: 2, base, tree, integrity };
+  const name = artifactName(candidate);
+  assert.match(
+    name,
+    /^conventions-2-1\.0\.2-[a-f0-9]{40}-[a-f0-9]{40}-[A-Za-z0-9_-]{86}\.tgz$/u,
+  );
+  for (const key of Object.keys(candidate))
+    assert.throws(() => artifactName({ ...candidate, [key]: undefined }));
+  for (const change of [
+    { version: '1.0.3' },
+    { attempt: 3 },
+    { base: tree },
+    { tree: base },
+    { integrity: integrityOf('other') },
+  ])
+    assert.notEqual(artifactName({ ...candidate, ...change }), name);
 });

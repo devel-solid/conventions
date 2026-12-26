@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { artifactName, integrityOf } from '../../../scripts/utils/ci.mjs';
+import { artifactName, integrityOf } from '../../../scripts/utils/release.mjs';
 import {
   workflow,
   version as release,

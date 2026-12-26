@@ -1,4 +1,4 @@
-import { artifactName } from './ci.mjs';
+import { artifactName } from './release.mjs';
 import { VALIDATION_JOB } from './workflow-labels.mjs';
 import { requireCheckout } from './publisher.mjs';
 import assert from 'node:assert/strict';
@@ -114,9 +114,10 @@ export function openRequest(io, { number, base, head }, options) {
   };
 }
 
-export function prArtifact(
+function validation(
   github,
-  { repository, number, base, head, version, tree, mergedAt, check },
+  { repository, number, base, head, tree, mergedAt, check },
+  recorded,
 ) {
   function list(path, key) {
     const response = github(path);
@@ -134,16 +135,27 @@ export function prArtifact(
   }
   assert.match(head, /^[a-f0-9]{40}$/u);
   const title = `Validate PR ${id(number)}`;
-  const runs = list(
-    `actions/workflows/node.yml/runs?event=pull_request&head_sha=${head}&per_page=100`,
-    'workflow_runs',
-  ).filter((r) => r.display_title === title);
-  // Never fall back to a previous success.
-  const [run, previous] = runs.sort((a, b) => b.run_number - a.run_number);
-  assert.ok(
-    run && id(run.run_number) !== previous?.run_number,
-    'Missing or ambiguous PR validation',
-  );
+  let run;
+  if (recorded) {
+    // Only read-only recovery uses a historical attempt from the release tag.
+    assert.ok(mergedAt);
+    run = github(`actions/runs/${recorded.runId}/attempts/${recorded.attempt}`);
+    assert.equal(run.id, recorded.runId);
+    assert.equal(run.run_attempt, recorded.attempt);
+    assert.equal(run.display_title, title);
+  } else {
+    const runs = list(
+      `actions/workflows/node.yml/runs?event=pull_request&head_sha=${head}&per_page=100`,
+      'workflow_runs',
+    ).filter((r) => r.display_title === title);
+    // Never fall back to a previous success.
+    runs.sort((a, b) => b.run_number - a.run_number);
+    run = runs[0];
+    assert.ok(
+      run && id(run.run_number) !== runs[1]?.run_number,
+      'Missing or ambiguous PR validation',
+    );
+  }
   assert.equal(run.repository.full_name, repository);
   assert.equal(run.head_repository.full_name, repository);
   assert.equal(run.path, '.github/workflows/node.yml');
@@ -175,50 +187,54 @@ export function prArtifact(
       `https://github.com/${repository}/${path}/job/${id(job.id)}`,
       'Missing matching validation check',
     );
-  const artifacts = list(`${path}/artifacts?per_page=100`, 'artifacts').filter(
-    (item) => item.name.startsWith(`conventions-${attempt}-`),
-  );
-  const [artifact] = artifacts;
-  if (artifacts.length !== 1 || artifact.expired !== false)
-    throw new Error(
-      'Require one unexpired artifact. Refresh validation before merge.',
+  else
+    assert.ok(
+      Date.parse(job.completed_at) <= Date.parse(mergedAt),
+      'Validation must finish before merge',
     );
+  const identity = { pr: number, base, head, tree, runId, attempt };
+  const artifacts = list(`${path}/artifacts?per_page=100`, 'artifacts').filter(
+    (item) =>
+      item.name.startsWith(`conventions-${attempt}-`) ||
+      (recorded && item.id === recorded.artifactId),
+  );
+  if (recorded && !artifacts.length) return { identity };
+  assert.equal(artifacts.length, 1, 'Expected one matching PR artifact');
+  const [artifact] = artifacts;
+  id(artifact.id);
+  assert.equal(typeof artifact.expired, 'boolean');
   assert.equal(artifact.workflow_run.id, runId);
   assert.equal(artifact.workflow_run.head_sha, head);
   if (mergedAt)
-    for (const date of [job.completed_at, artifact.created_at])
-      assert.ok(
-        Date.parse(date) <= Date.parse(mergedAt),
-        'Validation and storage must finish before merge',
-      );
+    assert.ok(
+      Date.parse(artifact.created_at) <= Date.parse(mergedAt),
+      'Storage must finish before merge',
+    );
   assert.match(artifact.digest, /^sha256:[0-9a-f]{64}$/u);
+  return { identity, artifact };
+}
+
+export function prArtifact(github, request) {
+  const { identity, artifact } = validation(github, request);
+  assert.ok(!artifact.expired, 'Expected an unexpired PR artifact.');
   const suffix = artifact.name.match(/-([A-Za-z0-9_-]{86})\.tgz$/u);
   assert.ok(suffix, 'Missing PR integrity');
   const integrity =
     'sha512-' + Buffer.from(suffix[1], 'base64url').toString('base64');
   assert.equal(
     artifact.name,
-    artifactName({ attempt, version, base, tree, integrity }),
+    artifactName({ ...identity, version: request.version, integrity }),
     'PR version, base or tree differs',
   );
   return {
-    pr: number,
-    base,
-    head,
-    tree,
-    runId,
-    attempt,
-    artifactId: id(artifact.id),
+    ...identity,
+    artifactId: artifact.id,
     digest: artifact.digest,
     integrity,
   };
 }
 
-export function mergedArtifact(
-  github,
-  git,
-  { base, commit, version, repository },
-) {
+function mergedRequest(github, git, { base, commit, version, repository }) {
   const pulls = github(`commits/${commit}/pulls`).filter(
     (pr) =>
       pr.merged_at &&
@@ -234,7 +250,7 @@ export function mergedArtifact(
   const [pr] = pulls;
   assert.equal(pr.head.repo.full_name, repository);
   git(['merge-base', '--is-ancestor', base, commit]);
-  return prArtifact(github, {
+  return {
     repository,
     number: pr.number,
     base,
@@ -242,5 +258,36 @@ export function mergedArtifact(
     version,
     tree: git(['rev-parse', commit + '^{tree}']),
     mergedAt: pr.merged_at,
-  });
+  };
+}
+
+export function mergedArtifact(github, git, release) {
+  return prArtifact(github, mergedRequest(github, git, release));
+}
+
+export function verifyRecordedArtifact(github, git, release, recorded) {
+  const request = mergedRequest(github, git, release);
+  const { identity, artifact } = validation(github, request, recorded);
+  const { artifactId, digest, integrity, ...source } = recorded;
+  assert.deepEqual(identity, source, 'Tag differs from the validated merge');
+
+  // Only the original validation and tag survive artifact expiration.
+  // Check any retained metadata without using it to select another archive.
+  if (artifact) {
+    assert.equal(
+      artifact.id,
+      artifactId,
+      'PR artifact ID differs from the tag',
+    );
+    assert.equal(
+      artifact.digest,
+      digest,
+      'PR artifact digest differs from the tag',
+    );
+    assert.equal(
+      artifact.name,
+      artifactName({ ...identity, version: release.version, integrity }),
+      'PR artifact name differs from the tagged release',
+    );
+  }
 }

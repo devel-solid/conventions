@@ -9,19 +9,16 @@ import {
   realpathSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { workflow } from '../utils/ci.mjs';
+import { registryState } from '../utils/registry.mjs';
+import { increases, integrityOf, requireUnused } from '../utils/release.mjs';
 import {
-  workflow,
-  integrityOf,
-  registryState,
+  annotationMessage,
   checkTag,
-} from '../utils/ci.mjs';
-import { increases, requireUnused } from '../utils/release.mjs';
-import { validateReleaseEvidence } from '../utils/tags.mjs';
-import {
-  PUBLISH_JOB,
-  REJECTION_STEP,
-  UPLOAD_STEP,
-} from '../utils/workflow-labels.mjs';
+  releaseTag,
+  validateReleaseEvidence,
+} from '../utils/tags.mjs';
+import { publicationEvidence } from '../utils/publication.mjs';
 
 readArgs();
 const { env, event, candidate, git, github, output, summary } = workflow();
@@ -73,7 +70,7 @@ function ensureTag() {
   for (const prior of versions)
     if (prior !== version) increases(prior, version);
   if (exists) return;
-  const tag = 'conventions-v' + version;
+  const tag = releaseTag(version);
   git([
     '-c',
     'user.name=github-actions[bot]',
@@ -84,7 +81,7 @@ function ensureTag() {
     tag,
     commit,
     '-m',
-    `Conventions ${version}\n\nIntegrity: ${integrity}\nRelease: ${record}`,
+    annotationMessage(candidate),
   ]);
   git(['push', 'origin', 'refs/tags/' + tag]);
   assert.ok(checkTag(candidate, git).exists, 'Remote tag creation unconfirmed');
@@ -95,18 +92,22 @@ function uploadRuledOut(attempt) {
   const { jobs, total_count } = github(
     `actions/runs/${env.GITHUB_RUN_ID}/attempts/${attempt}/jobs`,
   );
-  if (jobs.length !== total_count) return false;
-  const publish = jobs.filter((job) => job.name === PUBLISH_JOB);
-  if (publish.length !== 1 || publish[0].head_sha !== commit) return false;
-  const [{ steps = [], conclusion }] = publish;
-  const uploads = steps.filter((step) => step.name === UPLOAD_STEP);
-  if (!steps.length) return conclusion === 'skipped';
-  const rejected = steps.filter((step) => step.name === REJECTION_STEP);
-  if (uploads.length !== 1 || rejected.length !== 1) return false;
-  if (uploads[0].conclusion === 'skipped')
-    return rejected[0].conclusion === 'skipped';
+  if (jobs?.length !== total_count) return false;
+  const evidence = publicationEvidence(jobs, commit);
+  if (!evidence) return false;
+  const { publish, download, prepare, upload, rejection, verify } = evidence;
+  if (verify.conclusion !== 'skipped') return false;
+  if (upload.conclusion === 'skipped')
+    return (
+      ['failure', 'cancelled'].includes(publish.conclusion) &&
+      rejection.conclusion === 'skipped'
+    );
   return (
-    uploads[0].conclusion === 'failure' && rejected[0].conclusion === 'success'
+    publish.conclusion === 'failure' &&
+    download.conclusion === 'success' &&
+    prepare.conclusion === 'success' &&
+    upload.conclusion === 'failure' &&
+    rejection.conclusion === 'success'
   );
 }
 

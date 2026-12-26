@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { join } from 'node:path';
+import { publicationJobs } from '../publication.mjs';
 import { page } from '../archive.mjs';
-import { integrityOf } from '../../../scripts/utils/ci.mjs';
+import { integrityOf } from '../../../scripts/utils/release.mjs';
 import {
   workflow,
   version,
@@ -84,18 +85,12 @@ test('recovery needs proof that every earlier attempt skipped or rejected upload
   const { invoke, write, tagged, registry } = workflow(t);
   write('pr-release/devel-solid-conventions-' + version + '.tgz', archive);
   function history(conclusion, rejected = false, prepare = 'success') {
-    const steps = [
-      {
-        name: 'Verify downloaded bytes, reconcile npm and bind the tag',
-        conclusion: prepare,
-      },
-      { name: 'Upload if authorized', conclusion },
-      {
-        name: 'Confirm rejected upload',
-        conclusion: rejected ? 'success' : 'skipped',
-      },
-    ];
-    return page('jobs', [{ name: 'Publish to npm', head_sha: commit, steps }]);
+    const { plan, job, steps } = publicationJobs(commit, 'failure');
+    steps[1].conclusion = prepare;
+    steps[2].conclusion = conclusion;
+    steps[3].conclusion = rejected ? 'success' : 'skipped';
+    steps[4].conclusion = 'skipped';
+    return page('jobs', [plan, job]);
   }
   function resume(attempts = [], data = {}, failure = false) {
     const responses = { ...tagged, ...data };
@@ -108,31 +103,29 @@ test('recovery needs proof that every earlier attempt skipped or rejected upload
     assert.ok(result.calls.every(([, op]) => !['-c', 'push'].includes(op)));
     return result.output;
   }
-  const skipped = history('skipped'),
-    accepted = history('success');
+  const skipped = history('skipped');
   for (const attempt of [
     skipped,
     history('skipped', false, 'cancelled'),
     history('failure', true),
   ])
     assert.equal(resume([attempt]), 'upload=true');
-  const duplicate = history('skipped');
-  duplicate.jobs[0].steps.push(...accepted.jobs[0].steps);
-  const missing = history('skipped');
-  missing.jobs[0].steps.splice(1, 1);
-  const wrong = history('skipped');
-  wrong.jobs[0].head_sha = base;
-  const noRejection = history('skipped');
-  noRejection.jobs[0].steps.pop();
+  const [plan, job] = skipped.jobs;
   for (const attempt of [
-    noRejection,
+    page('jobs', [job]),
+    page('jobs', [plan, plan, job]),
+    page('jobs', [plan, { ...job, steps: job.steps.slice(1) }]),
+    page('jobs', [plan, { ...job, steps: [...job.steps, job.steps[4]] }]),
+    page('jobs', [
+      plan,
+      {
+        ...job,
+        steps: job.steps.with(1, { ...job.steps[1], name: 'Renamed' }),
+      },
+    ]),
     history('skipped', true),
-    duplicate,
-    missing,
-    wrong,
     { jobs: [] },
-    { ...skipped, total_count: 2 },
-    { total_count: 2, jobs: [...accepted.jobs, ...skipped.jobs] },
+    { ...skipped, total_count: 3 },
   ])
     assert.equal(resume([attempt]), 'upload=false');
   for (const conclusion of ['success', 'failure', 'cancelled', null]) {

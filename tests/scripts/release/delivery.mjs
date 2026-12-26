@@ -1,3 +1,4 @@
+import { publicationJobs } from '../publication.mjs';
 import {
   base,
   head,
@@ -32,18 +33,8 @@ export function createDelivery() {
     isCrossRepository: false,
     mergeCommit: { oid: merge },
   };
-  const prepare = 'Verify downloaded bytes, reconcile npm and bind the tag';
-  const verify = 'Verify registry metadata, downloaded bytes and remote tag';
   const success = { status: 'completed', conclusion: 'success' };
-  const steps = [
-    { name: 'Download the approved PR tarball', ...success },
-    { name: prepare, ...success },
-    { name: 'Upload if authorized', ...success },
-    { name: 'Confirm rejected upload', ...success, conclusion: 'skipped' },
-    { name: verify, ...success },
-  ];
-  const plan = { name: 'plan', ...success };
-  const job = { name: 'Publish to npm', steps, ...success };
+  const { plan, job, steps } = publicationJobs();
   const run = {
     ...success,
     databaseId: 3,

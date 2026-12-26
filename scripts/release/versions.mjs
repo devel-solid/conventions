@@ -43,7 +43,6 @@ async function versions(io, { base, explicit, revision }) {
   const { main, tags, recovery, data, latest, release } = await releaseState(
     io,
     base,
-    candidate.name,
   );
   const head = git(['rev-parse', 'HEAD']);
   assert.match(head, sha);

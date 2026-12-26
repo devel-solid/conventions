@@ -95,7 +95,7 @@ test('missing proof or an unrelated branch prevents branch changes', (t) => {
   ]) {
     const { calls } = cleanup(
       patch,
-      /Release|success|failed|dedicated|positive PR number/,
+      /Release|publication|failed|dedicated|positive PR number/,
       args,
     );
     assert.deepEqual(writes(calls), []);
