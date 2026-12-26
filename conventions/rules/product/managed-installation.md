@@ -3,7 +3,7 @@ trigger:
   - Read when changing which resources installation may replace and which authored inputs it must preserve.
   - Read when creating or restoring default conventions from packaged templates.
   - Read when recognizing an installation, recovering missing or incomplete product skills, or replacing managed drift.
-reviewedHash: '2ee6513cc94fd76bb25e2b092b75422989e9a35581b32f5292c56770f1ed1c35'
+reviewedHash: '0c413ab3f1e97efeee1bbe72fcf8e00732a7de3d4d564fce337c2bcf7a9df046'
 ---
 
 # Managed installation

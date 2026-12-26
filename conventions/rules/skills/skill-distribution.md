@@ -5,7 +5,7 @@ trigger:
   - Read when locating canonical skill sources or deciding which files belong in a skill tree.
   - Read when adding runtime prerequisites or checking that distributed skills run offline with their complete support.
   - Read before loading a skill runtime or diagnosing missing or mismatched support.
-reviewedHash: '46c2a70cc63cde76e06e67fa67931d2fa7ee10de49b114b42a1cb3ecb839d7a8'
+reviewedHash: '362626742e4c6e1c6584a3ac369fad5725766e66fcb977e4ef4ce3e0a6045ae7'
 ---
 
 # Skill distribution

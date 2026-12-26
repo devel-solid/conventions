@@ -2,7 +2,7 @@
 trigger:
   - Read when naming, registering or validating checkout scripts in package.json.
   - Read when handling command arguments, usage errors or checkout paths.
-reviewedHash: 'ceb919e97923eee36f0149305c3eb7016429b5c686430156a7284ecc587bea82'
+reviewedHash: '14c21d9826d7fae98425035d840163bb1f1e85bbb3485828b2d3d0f33e3ef40b'
 ---
 
 # Checkout commands

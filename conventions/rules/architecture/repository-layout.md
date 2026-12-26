@@ -2,7 +2,7 @@
 trigger:
   - Read when choosing where to put product code, resource templates or repository automation.
   - Read when changing the root package, its entry points or the implementation language.
-reviewedHash: 'c42d793d0cb1f085e22924c9205d189b47973ca0a10ecf4166e87bb613e564bd'
+reviewedHash: '7219ae43d201d38df449ee0ee79761b789dce676c9f8f7680c6e6add6d0a55ae'
 ---
 
 # Repository layout

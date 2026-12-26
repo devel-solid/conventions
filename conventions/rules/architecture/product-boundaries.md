@@ -3,7 +3,7 @@ trigger:
   - Read when assigning behavior to the CLI, skills, default conventions or shared utilities.
   - Read when reviewing dependencies between product modules, tests and repository automation.
   - Read when deciding whether logic belongs to a single caller or a shared utility.
-reviewedHash: '53c68ac71fc4a18b5378a9f188ac22cc0ff9ea9a43ff013af47345c233208744'
+reviewedHash: '580528d4884212cabb05947278612a4b25336a76c2e333dd508601e4ee1b43d6'
 ---
 
 # Product boundaries

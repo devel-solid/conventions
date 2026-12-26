@@ -3,7 +3,7 @@ trigger:
   - Read when naming or moving tests and fixtures for product code or automation.
   - Read when assigning cases to their owning suites or removing duplicate coverage.
   - Read when checking test coverage for individual product skills.
-reviewedHash: '818ccc7850403fba677bd98acd555e099f58c8b239fc3f899c0d738d18667e2d'
+reviewedHash: '1f2dcd2d95cdfbc034928b0ccda0a5ffd680afc08c4827ee3ae41531182daba5'
 ---
 
 # Test suite ownership

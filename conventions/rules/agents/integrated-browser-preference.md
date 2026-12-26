@@ -3,7 +3,7 @@ trigger:
   - Read before selecting a browser for opening or interacting with a web page.
   - Read when an integrated browser is unavailable, fails, or lacks a needed capability.
   - Read before switching to a host browser or inferring permission for fallback from missing session capabilities.
-reviewedHash: '0e56aa0a5c4139f5b921626c9bca750c466f9c28afc57d8891394986c8f0ab67'
+reviewedHash: '8bc40359d279c804d2376e6a6e564358b9dd03e26d5dd1d6561cdd328b2e411f'
 ---
 
 # Integrated browser preference

@@ -3,7 +3,7 @@ trigger:
   - Read when discovering or running unit tests.
   - Read when selecting test boundaries, injected adapters or fixtures for filesystem, Git, npm and archive behavior.
   - Read when considering subprocess, installation, network, integration or end-to-end coverage.
-reviewedHash: '4085c0835a9f5aa74aaa24a1380799311cae1fc7bbbb133ecce5a74630d3375a'
+reviewedHash: '0ab03a8f1b91235a439d79ac3c013bd3781b8df609822a8ff5ad4face6dc92b0'
 ---
 
 # Unit test boundaries

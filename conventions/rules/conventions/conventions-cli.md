@@ -4,7 +4,7 @@ trigger:
   - Read before updating `@devel-solid/conventions`.
   - Read before installing, updating, editing or repairing skills distributed by Conventions.
   - Read before using skills.sh or changing `skills-lock.json` in this project.
-reviewedHash: 'b3f05ba2015ed650156698f9031c644f71699313f80a9b8b671c85b3d1e95530'
+reviewedHash: 'd42da572947208b66fd935207976983bba1bcd8a6e552817afdf8c4ae6311f99'
 ---
 
 # Conventions CLI

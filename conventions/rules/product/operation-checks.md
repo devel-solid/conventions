@@ -3,7 +3,7 @@ trigger:
   - Read when assigning a check to a skill operation or defining when its failures block continuation.
   - Read when separating input validation, authorized input repair, and index-ownership checks.
   - Read when coordinating validation and a single final index sync after multiple authors finish.
-reviewedHash: 'e44b17527e798c9ee36a204899f1cdb375cd652ae2f7865571cbf0b1949664ac'
+reviewedHash: 'a30a3c902eda195be0d1ea6a08c73852423b5f1347bbf61ffbc856c3f4bae372'
 ---
 
 # Operation checks

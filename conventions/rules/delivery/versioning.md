@@ -2,7 +2,7 @@
 trigger:
   - Read when assessing the release impact of a completed contract or resource-inventory change.
   - Read when choosing the CLI package version or deciding whether to promote a beta to production.
-reviewedHash: 'b4264c9491b333e2b32718be1ac80900ac99b2494acbef52c1f25248bfc7422b'
+reviewedHash: 'c59d634d60fbe0a51c2b9cd8c2d6980433e455692ef574c742251804247bcf6d'
 ---
 
 # Versioning
