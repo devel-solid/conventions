@@ -1,12 +1,15 @@
 import { readArgs } from '../utils/arguments.mjs';
-import { execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readFileSync, readdirSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { parsers } from 'prettier/plugins/markdown';
 import { assembleResources } from '../../src/utils/assembly.mjs';
 import { validate } from '../../src/utils/candidate.mjs';
 import { checkResources } from '../utils/check-resources.mjs';
+import { checkNode } from '../utils/checkout.mjs';
 import { getProductSkills } from '../../src/utils/support.mjs';
 import { checkManifest } from '../utils/manifests.mjs';
 import { livePackage } from '../utils/release.mjs';
@@ -20,6 +23,29 @@ function filesIn(root) {
   return readdirSync(root, { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile())
     .map((e) => join(e.parentPath, e.name));
+}
+
+async function checkSyntax(files) {
+  // The source parser also accepts syntax outside Node's ESM grammar.
+  const pending = files
+    .values()
+    .filter((file) => /^(?:src\/utils|scripts)\/.*\.mjs$/u.test(file));
+  async function worker() {
+    for (const file of pending) {
+      const child = spawn(process.execPath, ['--check', file], {
+        stdio: 'inherit',
+      });
+      const [status, signal] = await once(child, 'close');
+      if (status !== 0)
+        throw Object.assign(
+          new Error(`Syntax check failed for ${file} (${signal ?? status})`),
+          { status },
+        );
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(4, availableParallelism()) }, worker),
+  );
 }
 
 async function checkCallers(scripts) {
@@ -45,6 +71,7 @@ async function checkCallers(scripts) {
 }
 
 readArgs();
+checkNode();
 const pkg = livePackage();
 const files = new Set([
   'install',
@@ -53,12 +80,9 @@ const files = new Set([
 checkManifest(pkg, parse(read('pnpm-lock.yaml')), files);
 checkSkillTests(files, getProductSkills());
 checkModules(pkg, files, read);
-// The source parser also accepts syntax outside Node's ESM grammar.
-for (const file of files)
-  if (/^(?:src\/utils|scripts)\/.*\.mjs$/u.test(file))
-    execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
-await checkCallers(pkg.scripts);
 try {
+  await checkSyntax(files);
+  await checkCallers(pkg.scripts);
   run('pnpm', ['dev:check-format']);
   run('pnpm', ['dev:test']);
   const { candidate } = validate('.');
