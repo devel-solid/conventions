@@ -30,17 +30,40 @@ function checkEvidence(jobs) {
     assert.equal(matches.length, 1, 'Expected one publish step named ' + name);
     return matches[0];
   }
-  assert.match(step(DOWNLOAD_STEP).uses, /^actions\/download-artifact@/u);
-  assert.equal(step(PREPARE_STEP).run, 'pnpm ci:prepare');
-  assert.equal(step(UPLOAD_STEP).run, 'pnpm ci:upload');
-  assert.match(step(REJECTION_STEP).if, /steps\.upload\.outputs\.rejected/u);
-  assert.equal(step(VERIFY_STEP).run, 'pnpm ci:verify');
+  const download = step(DOWNLOAD_STEP);
+  const prepare = step(PREPARE_STEP);
+  const upload = step(UPLOAD_STEP);
+  const rejection = step(REJECTION_STEP);
+  const verify = step(VERIFY_STEP);
+  const ordered = [download, prepare, upload, rejection, verify];
+  assert.deepEqual(
+    jobs.publish.steps.filter((item) => ordered.includes(item)),
+    ordered,
+  );
+  for (const item of ordered) {
+    assert.ok(!item['continue-on-error'], item.name);
+    if (item !== rejection) assert.equal(item.if, undefined, item.name);
+  }
+  assert.match(download.uses, /^actions\/download-artifact@/u);
+  assert.equal(download.with.path, '${{ runner.temp }}/pr-release');
+  assert.equal(prepare.run, 'pnpm ci:prepare');
+  assert.equal(prepare.id, 'prepare');
+  assert.equal(prepare.env.PR_ARTIFACT, '${{ needs.plan.outputs.artifact }}');
+  assert.equal(upload.run, 'pnpm ci:upload');
+  assert.equal(upload.id, 'upload');
+  assert.equal(
+    upload.env.UPLOAD_ALLOWED,
+    '${{ steps.prepare.outputs.upload }}',
+  );
+  assert.equal(
+    rejection.if,
+    "failure() && steps.upload.outputs.rejected == 'true'",
+  );
+  assert.equal(verify.run, 'pnpm ci:verify');
 }
 
-test('release recovery can identify each publication job and step unambiguously', () => {
-  const { jobs } = parse(
-    readFileSync(getWorkspace() + '/.github/workflows/publish.yml', 'utf8'),
-  );
+test('publication binds upload authorization and rejection to the correct steps', () => {
+  const { jobs } = workflows().release;
   checkEvidence(jobs);
   const upload = jobs.publish.steps.find((step) => step.name === UPLOAD_STEP);
   for (const replacement of [
@@ -116,6 +139,13 @@ test('each job installs dependencies before running CI subcommands and only the 
     'id-token': 'write',
   });
   assert.equal(publish.needs, 'plan');
+  assert.equal(
+    plan.steps.find((step) => step.run === 'pnpm ci:plan').id,
+    'plan',
+  );
+  assert.equal(plan.outputs.artifact, '${{ steps.plan.outputs.artifact }}');
+  assert.equal(publish.environment, 'npm');
+  assert.equal(publish.env.PNPM_CONFIG_REGISTRY, 'https://registry.npmjs.org/');
   const download = publish.steps.find(
     (step) => step.name === DOWNLOAD_STEP,
   ).with;
@@ -130,9 +160,14 @@ test('each job installs dependencies before running CI subcommands and only the 
   assert.equal(download['digest-mismatch'], 'error');
   assert.equal(download['skip-decompress'], true);
   assert.equal(
-    build.steps.find((step) => step.id === 'store').with.path,
-    '${{ steps.inspect.outputs.archive }}',
+    build.steps.find((step) => step.id === 'inspect').run,
+    'pnpm ci:inspect',
   );
+  const store = build.steps.find((step) => step.id === 'store');
+  assert.match(store.uses, /^actions\/upload-artifact@/u);
+  assert.equal(store.with.path, '${{ steps.inspect.outputs.archive }}');
+  assert.equal(store.with.archive, false);
+  assert.equal(store.with['if-no-files-found'], 'error');
   assert.equal(build.name, VALIDATION_JOB);
   assert.equal(build.if, undefined);
   const storage = build.steps.at(-1);
